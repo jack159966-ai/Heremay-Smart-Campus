@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>和美智慧校園｜中階主管首頁 v1.25</title>
+  <title>和美智慧校園｜中階主管首頁 v1.27</title>
   <style>
     :root{
       --bg1:#fff0e6;
@@ -621,6 +621,7 @@
 .leaderSelfEvalGrid .btn strong{font-size:20px}
 @media(max-width:380px){.leaderSelfEvalGrid .btn{min-height:142px}.leaderSelfEvalGrid .icon{width:60px;height:60px;flex-basis:60px;font-size:50px}.leaderSelfEvalGrid .btn strong{font-size:18px}}
 </style>
+  <style>.handbookHomeLink{display:inline-flex;align-items:center;gap:8px;margin:4px 0 10px;padding:7px 12px;border:1px solid #abc2d2;border-radius:12px;background:#f5faff;color:#234f69;text-decoration:none;font-weight:800}.handbookHomeLink:focus-visible{outline:2px solid #245d76;outline-offset:2px}</style>
 </head>
 <body>
   <main class="phone">
@@ -638,7 +639,7 @@
       </div>
     </header>
 
-    <div class="version-refresh-row"><span class="page-version">中階主管 v1.25</span><button class="refresh-sync-btn" id="refreshSyncBtn" type="button" onclick="refreshAndSync()">🔄 同步／檢查最新版</button></div>
+    <div class="version-refresh-row"><span class="page-version">中階主管 v1.27</span><button class="refresh-sync-btn" id="refreshSyncBtn" type="button" onclick="refreshAndSync()">🔄 同步／檢查最新版</button></div>
 
     <section class="section" id="messageCenterHomeSection">
       <button class="btn primary" style="width:100%" onclick="openMessageCenter()">
@@ -672,6 +673,7 @@
 
     <section class="section board">
       <div class="section-title"><span class="section-title-label"><img class="section-title-icon" src="assets/announcement.jpg?v=20260906b" alt="">園方公佈欄</span><span class="tag yellow">即時公告</span></div>
+      <a class="handbookHomeLink" href="handbook.html?home=leader"><span aria-hidden="true">📚</span> 園務手冊</a>
       <div id="dynamicNoticeBoard"><div class="announce"><p>正在讀取公告…</p></div></div>
       <button class="board-manage-btn" id="announcementAdminBtn" type="button" onclick="window.location.href='announcement.html'">管理公告 ›</button>
     </section>
