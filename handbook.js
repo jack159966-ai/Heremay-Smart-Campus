@@ -122,6 +122,31 @@
     }
   }
 
+  async function deleteFile(item, control) {
+    if (reload.disabled) return;
+    if (!window.confirm(`確定要從園務手冊刪除「${item.title}」嗎？Google Drive 原檔會保留。`)) return;
+    reload.disabled = true;
+    control.disabled = true;
+    control.textContent = '刪除中…';
+    try {
+      await request('handbook.delete', { id: item.id, revision: item.revision });
+      items = items.filter(existing => existing.id !== item.id);
+      if (uploadTarget?.id === item.id) {
+        form.reset();
+        form.hidden = true;
+        uploadTarget = null;
+      }
+      render();
+      showStatus(status, `已從園務手冊刪除「${item.title}」。`);
+    } catch (error) {
+      showError(status, error);
+    } finally {
+      reload.disabled = false;
+      control.disabled = false;
+      control.textContent = '刪除';
+    }
+  }
+
   function render() {
     const query = $('search').value.trim().toLocaleLowerCase('zh-TW');
     const matches = items.filter(item => (item.title + ' ' + item.filename).toLocaleLowerCase('zh-TW').includes(query));
@@ -142,7 +167,11 @@
         actions.append(button('預覽', control => openFile(item, control, true)));
       }
       actions.append(button('下載原檔', control => openFile(item, control, false)));
-      if (canManage) actions.append(button('上傳新版', () => openForm(item)));
+      if (canManage) {
+        const remove = button('刪除', control => deleteFile(item, control));
+        remove.className = 'danger';
+        actions.append(button('上傳新版', () => openForm(item)), remove);
+      }
       card.append(details, actions);
       return card;
     }));
@@ -171,7 +200,7 @@
   }
 
   function openForm(item) {
-    if ($('save').disabled) return;
+    if (reload.disabled) return;
     uploadTarget = { id: item?.id || crypto.randomUUID(), revision: item?.revision || 0 };
     pendingFile = null;
     $('uploadTitle').textContent = item ? '上傳新版｜' + item.title : '上傳文件';
@@ -184,7 +213,7 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const file = fileInput.files[0];
-    if (!file || !uploadTarget) return;
+    if (reload.disabled || !file || !uploadTarget) return;
     if (!/\.(docx?|xlsx?|pdf|jpe?g)$/i.test(file.name) || file.size > maxBytes) {
       showStatus(uploadStatus, '請選擇 8 MB 以內的 Word、Excel、PDF 或 JPG 檔案。', true);
       return;

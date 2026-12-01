@@ -1,9 +1,8 @@
 {
-  "version": "1.6.0",
+  "version": "1.6.1",
   "releaseDate": "2026-12-01",
-  "title": "新增園務手冊",
+  "title": "園務手冊可刪除文件",
   "notes": [
-    "在各角色首頁的公佈欄旁開啟園務手冊，文件存於 Google Drive。",
-    "支援 Word、Excel、PDF 和 JPG 原檔，並顯示目前版本與更新日期。"
+    "主管可從園務手冊刪除不需要的文件，Google Drive 保留原檔。"
   ]
 }
