@@ -3,22 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>園務手冊 v1.0.2｜和美智慧校園</title>
+  <title>園務手冊 v1.0.3｜和美智慧校園</title>
   <style>
     *{box-sizing:border-box} [hidden]{display:none!important}
     body{margin:0;color:#223c4b;background:#f0f6f8;font:1rem/1.55 system-ui,"Microsoft JhengHei",sans-serif}
     main{max-width:880px;margin:auto;padding:20px 16px 36px}
     header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-    h1,h2,p{margin:0} h1{font-size:clamp(1.65rem,6vw,2.1rem)} h2{font-size:1.18rem;overflow-wrap:anywhere}
+    h1,h2,h3,p{margin:0} h1{font-size:clamp(1.65rem,6vw,2.1rem)} h2,h3{font-size:1.18rem;overflow-wrap:anywhere}
     .muted{color:#546e7a;font-size:.9rem}.meta{margin-top:4px;color:#546e7a;font-size:.9rem}
     .tools,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tools{margin:18px 0 10px}
     button,.button,input{font:inherit;border-radius:10px} button,.button{display:inline-block;cursor:pointer;padding:8px 12px;border:1px solid #9db9c9;background:#fff;color:#20485f;text-decoration:none;text-align:center;font-weight:650}
     button:disabled{cursor:wait;opacity:.65}.primary{background:#245d76;color:#fff;border-color:#245d76}
     .danger{color:#923139;border-color:#d8b1b1}
+    .categories{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 10px}
+    .category-urgent{color:#812b26;background:#fff2ec;border-color:#d89382}
+    .category-urgent[aria-pressed=true]{color:#fff;background:#8e332a;border-color:#8e332a}
+    .category-filter[aria-pressed=true]{color:#fff;background:#245d76;border-color:#245d76}
+    .document-group{margin-top:20px}.document-group h2{color:#20485f}
+    .category-fields{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+    .category-fields label{display:flex;flex-direction:column;gap:4px;font-weight:650}
+    .category-manager{margin:10px 0;padding:16px;background:#fff;border:1px solid #d2e1e9;border-radius:14px}
+    .category-manager form{padding:0;border:0;margin:10px 0;background:transparent}
+    .category-manager ul{list-style:none;padding:0;margin:8px 0}.category-manager li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #e4edf1;overflow-wrap:anywhere}
+    .category-manager input,.category-fields select{font:inherit;padding:7px 10px;border:1px solid #9db9c9;border-radius:10px;background:#fff;color:inherit;width:100%;max-width:100%}
     input[type=search]{flex:1;min-width:150px;padding:9px 12px;border:1px solid #9db9c9;background:#fff;color:inherit}
     input[type=file]{max-width:100%;margin:8px 0;color:inherit}
     .file,form{margin:10px 0;padding:16px;background:#fff;border:1px solid #d2e1e9;border-radius:14px}
-    .file{display:flex;justify-content:space-between;align-items:center;gap:12px}.file .actions{flex-shrink:0}
+    .file{display:flex;justify-content:space-between;align-items:center;gap:12px}.file>div:first-child{min-width:0}.file .actions{flex:0 1 auto}
     #status,#uploadStatus{min-height:1.5em;color:#4b6573}.error{color:#923139!important}
     dialog{width:min(840px,calc(100% - 24px));border:1px solid #a7c1ce;border-radius:14px;color:inherit}
     dialog::backdrop{background:#133243a8}dialog header{align-items:center;margin-bottom:8px}dialog .actions{margin-bottom:8px}
@@ -26,7 +37,7 @@
     #previewBody iframe{display:block;width:100%;height:64vh;border:0}
     @media(max-width:590px){.file{align-items:stretch;flex-direction:column}.tools input{flex-basis:100%}}
   </style>
-  <script defer src="handbook.js?v=1.0.2"></script>
+  <script defer src="handbook.js?v=1.0.3"></script>
 </head>
 <body>
   <main>
@@ -34,15 +45,31 @@
       <div><h1>園務手冊</h1><p class="muted">SOP・作業流程・常用表單</p></div>
       <a class="button" id="back" href="index.html">返回</a>
     </header>
+    <nav id="categoryFilters" class="categories" aria-label="依分類查閱" hidden></nav>
     <div class="tools">
-      <input type="search" id="search" placeholder="搜尋手冊檔名" aria-label="搜尋手冊檔名">
+      <input type="search" id="search" placeholder="搜尋文件或分類" aria-label="搜尋文件或分類">
       <button type="button" id="uploadNew" class="primary" hidden>上傳文件</button>
+      <button type="button" id="manageCategories" hidden>管理分類</button>
       <button type="button" id="reload">重新整理</button>
     </div>
+    <section class="category-manager" id="categoryManager" aria-labelledby="categoryManagerTitle" hidden>
+      <header><h2 id="categoryManagerTitle">管理分類</h2><button type="button" id="closeCategories">關閉</button></header>
+      <form id="newCategoryForm">
+        <label>新分類名稱 <input id="newCategoryName" type="text" maxlength="28" required></label>
+        <button type="submit" id="addCategory" class="primary">新增分類</button>
+      </form>
+      <p id="categoryStatus" role="status"></p>
+      <ul id="categoryList"></ul>
+    </section>
     <form id="uploadForm" hidden>
       <h2 id="uploadTitle">上傳文件</h2>
-      <p class="muted" id="formats">Word、Excel、PDF 或 JPG，單檔 8 MB 以內。</p>
-      <input id="uploadFile" type="file" accept=".doc,.docx,.xls,.xlsx,.pdf,.jpg,.jpeg" aria-label="選擇原始檔案" aria-describedby="formats" required>
+      <div id="categoryFields" class="category-fields" hidden>
+        <label><span id="categoryLabel">文件分類</span><select id="categorySelect" aria-labelledby="categoryLabel"></select></label>
+      </div>
+      <div id="fileFields">
+        <p class="muted" id="formats">Word、Excel、PDF 或 JPG，單檔 8 MB 以內。</p>
+        <input id="uploadFile" type="file" accept=".doc,.docx,.xls,.xlsx,.pdf,.jpg,.jpeg" aria-label="選擇原始檔案" aria-describedby="formats" required>
+      </div>
       <div class="actions">
         <button class="primary" type="submit" id="save">上傳</button>
         <button type="button" id="cancel">取消</button>
@@ -52,7 +79,7 @@
     <p id="status" role="status">正在讀取園務手冊…</p>
     <a class="button" id="login" href="index.html" hidden>重新登入</a>
     <div id="files"></div>
-    <footer class="tools muted"><span>園務手冊 v1.0.2｜2026-12-01</span><button type="button" id="update">檢查更新</button></footer>
+    <footer class="tools muted"><span>園務手冊 v1.0.3｜2026-12-01</span><button type="button" id="update">檢查更新</button></footer>
   </main>
   <dialog id="preview" aria-labelledby="previewTitle">
     <header><h2 id="previewTitle"></h2><button type="button" id="closePreview" autofocus>關閉</button></header>
