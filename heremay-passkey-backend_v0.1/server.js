@@ -17,7 +17,7 @@ app.use(helmet());
 app.use(express.json({ limit: '1mb' }));
 
 const PORT = Number(process.env.PORT || 8080);
-const SERVICE_VERSION = '1.4.1';
+const SERVICE_VERSION = '1.4.2';
 const RP_NAME = process.env.RP_NAME || '和美智慧校園';
 const RP_ID = process.env.RP_ID || 'jack159966-ai.github.io';
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://jack159966-ai.github.io')
@@ -587,12 +587,25 @@ app.post('/api/attendance', async (req,res) => {
   res.setHeader('Cache-Control', 'no-store');
   const {action,token,month,punchMonth,payload} = req.body || {};
   const isPunch = ATTENDANCE_PUNCH_ACTIONS.has(action);
-  if (!isPunch && action !== 'getAttendanceBundle') {
+  const isBundle = action === 'getAttendanceBundle';
+  const isLeave = action === 'submitLeave' || action === 'cancelLeave';
+  if (!isPunch && !isBundle && !isLeave) {
     return res.status(400).json({ok:false,message:'不支援的出勤操作'});
   }
   const validMonth = value => typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
-  if (isPunch ? !/^\d{4}-\d{2}-\d{2}$/.test(clean(payload?.date)) : !validMonth(month) || !validMonth(punchMonth)) {
+  const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if ((isPunch && !validDate(clean(payload?.date))) ||
+      (isBundle && (!validMonth(month) || !validMonth(punchMonth)))) {
     return res.status(400).json({ok:false,message:'出勤日期格式不正確'});
+  }
+  if (action === 'submitLeave' && (!validDate(payload?.date) || !['全天','上午','下午'].includes(payload.period)
+      || typeof payload.type !== 'string' || !payload.type.trim()
+      || (payload.reason != null && typeof payload.reason !== 'string')
+      || (clean(payload.type) !== '特休' && !clean(payload.reason)))) {
+    return res.status(400).json({ok:false,message:'請確認日期、時段、假別及請假原因'});
+  }
+  if (action === 'cancelLeave' && (typeof payload?.leaveId !== 'string' || !payload.leaveId.trim())) {
+    return res.status(400).json({ok:false,message:'缺少要取消的假單編號'});
   }
   const loginRequired = () => res.status(401).json({ok:false,loginRequired:true,message:'登入已逾時，請返回登入首頁重新登入'});
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return loginRequired();
@@ -606,10 +619,18 @@ app.post('/api/attendance', async (req,res) => {
     if (!employee?.canLogin || !employee.role || employee.account !== session.account) return loginRequired();
 
     const url = new URL(ATTENDANCE_API_URL);
-    url.searchParams.set('action', action);
+    const request = { signal:AbortSignal.timeout(45000) };
     internalGrant = await issueSensitiveToken(employee, 'attendance');
     const auth = {sensitiveToken:internalGrant.token,sensitivePurpose:'attendance',authAccount:employee.account || employee.employeeNo};
-    if (isPunch) {
+    if (isLeave) {
+      const self = { employeeId:employee.employeeNo, employeeName:employee.name, identity:employee.category, pool:employee.department };
+      const fields = action === 'submitLeave'
+        ? { date:payload.date, period:payload.period, type:payload.type.trim(), reason:clean(payload.reason) }
+        : { leaveId:payload.leaveId.trim(), reason:'員工自行取消' };
+      request.method = 'POST';
+      request.body = new URLSearchParams({ action, payload:JSON.stringify({ ...self, ...fields, ...auth }) });
+    } else if (isPunch) {
+      url.searchParams.set('action', action);
       // 跟隨當日既有紀錄的識別值，以相同身分補齊上、下班打卡。
       const aliases = [employee.employeeNo,employee.account].filter(Boolean);
       const recordId = clean(payload.employeeId);
@@ -622,10 +643,11 @@ app.post('/api/attendance', async (req,res) => {
         identity:employee.category, ...auth
       }));
     } else {
+      url.searchParams.set('action', action);
       const query = {employeeId:employee.employeeNo,pool:employee.department,month,punchMonth,...auth};
       for (const [key,value] of Object.entries(query)) url.searchParams.set(key, value);
     }
-    const response = await fetch(url, {signal:AbortSignal.timeout(45000)});
+    const response = await fetch(url, request);
     if (!response.ok) throw new Error('Attendance upstream returned HTTP ' + response.status);
     const result = await response.json();
     if (typeof result?.ok !== 'boolean') throw new Error('Attendance upstream returned an invalid response');
