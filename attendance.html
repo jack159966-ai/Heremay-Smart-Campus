@@ -81,7 +81,7 @@
   <header class="top">
     <div class="title"><h1>差勤管理</h1><p>和美智慧校園｜員工個人頁面</p></div>
     <button class="back" onclick="goBack()">← 返回</button>
-    <span class="version">v2.12.7｜2026-11-28｜打卡結果與離線補傳</span>
+    <span class="version">v2.12.8｜2026-12-02｜請假沿用首頁登入</span>
   </header>
 
   <section class="card who">
@@ -117,7 +117,7 @@
   </section>
 
   <div id="attendanceDataStatus" role="status" style="padding:10px;color:#995319;font-weight:850">尚未同步，畫面可能是手機暫存資料</div>
-  <div class="warning" id="attendanceLoginNotice" hidden>請返回登入首頁重新登入，登入後可直接打卡與查看紀錄。 <a href="index.html">返回登入首頁</a></div>
+  <div class="warning" id="attendanceLoginNotice" hidden>請返回登入首頁重新登入，登入後可直接打卡、請假與查看紀錄。 <a href="index.html">返回登入首頁</a></div>
   <button class="sync-btn" id="syncBtn" type="button" onclick="refreshAttendancePage()">
     🔄 同步出勤資料／檢查最新版
   </button>
@@ -1358,7 +1358,14 @@ function renderPersonalBalances(){
   function closePeriodModal(e){if(e.target.id==='periodModal')hidePeriodModal()}
   function renderSelected(){selectedList.innerHTML='';[...selectedDates.entries()].sort().forEach(([d,p])=>{const el=document.createElement('div');el.className='selected-item';el.innerHTML=`<div><strong>${d}</strong><span>${p}</span></div><button class="remove" onclick="removeDate('${d}')">移除</button>`;selectedList.append(el)})}
   function removeDate(d){selectedDates.delete(d);renderCalendar()}
-  async function submitLeave(){if(pendingCloudAction){toastMsg('請假正在處理，請稍候');return}if(!selectedDates.size){toastMsg('請先從月曆選擇日期');return}const type=leaveType.value,reasonText=reason.value.trim();if(type!=='特休'&&!reasonText){toastMsg('其他假別請填寫申請原因');return}if(!await requireSensitiveAuth()){toastMsg('已取消本人驗證，未送出請假');return}const items=[...selectedDates.entries()];submitLeaveQueue(items,type,reasonText,0,[])}
+  function submitLeave(){
+    if(pendingCloudAction){toastMsg('請假正在處理，請稍候');return}
+    if(!selectedDates.size){toastMsg('請先從月曆選擇日期');return}
+    const type=leaveType.value,reasonText=reason.value.trim();
+    if(type!=='特休'&&!reasonText){toastMsg('其他假別請填寫申請原因');return}
+    if(!requireHomepageAttendance()){toastMsg('登入已逾時，請返回登入首頁重新登入');return}
+    return submitLeaveQueue([...selectedDates.entries()],type,reasonText,0,[]);
+  }
   async function submitLeaveQueue(items,type,reasonText,index,results){
     if(index>=items.length){
       selectedDates.clear();
@@ -1381,11 +1388,9 @@ function renderPersonalBalances(){
       return;
     }
     const [date,period]=items[index];
-    postAttendance('submitLeave',{
-      employeeId:employeeKey(),employeeName:employeeNameText(),identity:employee.identityCategory||'',
-      pool:leavePool(),date,period,type,reason:reasonText,dailyHours:employee.dailyHours||8,
-      isTest:employee.isTest||'否'
-    },'submitLeave',{next:(result)=>submitLeaveQueue(items,type,reasonText,index+1,[...(results||[]),result])});
+    return postAttendance('submitLeave',{date,period,type,reason:reasonText},'submitLeave',{
+      next:result=>submitLeaveQueue(items,type,reasonText,index+1,[...(results||[]),result])
+    });
   }
   function addRecord(title,note){const key=`heremay.activityRecords.${employeeKey()}`,arr=JSON.parse(localStorage.getItem(key)||'[]');arr.unshift({title,note,time:new Date().toLocaleString('zh-TW',{hour12:false})});localStorage.setItem(key,JSON.stringify(arr.slice(0,30)))}
   function allPunches(){
@@ -1433,7 +1438,7 @@ function renderPersonalBalances(){
     const leaveDate=String(row.date||'').slice(0,10);
     return !['已取消','駁回','已駁回'].includes(status) && !!leaveDate && leaveDate>=todayKey();
   }
-  async function cancelLeaveById(leaveId){
+  function cancelLeaveById(leaveId){
     const row=(cloudReady?cloudMyLeaves:JSON.parse(localStorage.getItem(leaveKey())||'[]')).find(x=>String(x.leaveId||'')===String(leaveId||''));
     if(row&&String(row.date||'').slice(0,10)<todayKey()){
       toastMsg('過去日期的請假已成為考勤紀錄，不能自行取消');
@@ -1441,8 +1446,8 @@ function renderPersonalBalances(){
     }
     if(!row||!canCancelLeave(row)){toastMsg('找不到這筆可取消的請假，請重新整理後再試');return}
     if(!confirm(`確定取消 ${row.date} ${row.period}的${row.type}嗎？`))return;
-    if(!await requireSensitiveAuth()){toastMsg('已取消本人驗證，請假紀錄未變更');return}
-    postAttendance('cancelLeave',{leaveId,employeeId:employeeKey(),reason:'員工自行取消'},'cancelLeave');
+    if(!requireHomepageAttendance()){toastMsg('登入已逾時，請返回登入首頁重新登入');return}
+    return postAttendance('cancelLeave',{leaveId},'cancelLeave');
   }
   function leaveCardHtml(x,withCancel=true){
     const stateClass=x.status==='待審核'?'pending':'';
@@ -1489,10 +1494,6 @@ function renderPersonalBalances(){
   }
   function fetchAttendanceBundle(month,punchMonth,timeoutMs){
     return homepageAttendanceRequest('getAttendanceBundle',{month,punchMonth},timeoutMs);
-  }
-  function sendAttendance(action,fields,timeoutMs){
-    const payload=encodeURIComponent(JSON.stringify({...fields,...sensitiveAuthFields()}));
-    return jsonp(`${SERVICE_URL}?action=${encodeURIComponent(action)}&payload=${payload}`,timeoutMs);
   }
   function punchTime(punch,kind){
     if(!punch)return '';
@@ -1688,7 +1689,7 @@ function renderPersonalBalances(){
     toastMsg('正在寫入雲端…');
 
     try{
-      const result=await sendAttendance(action,fields,60000);
+      const result=await homepageAttendanceRequest(action,{payload:fields},60000);
       if(employeeKey()!==account){clearPendingAction();return}
       const current=pendingCloudAction;
 
