@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>和美智慧校園｜請假管理 v1.8.5</title>
+<title>和美智慧校園｜請假設定 v1.8.6</title>
 <style>
 [hidden]{display:none!important}body[data-view="management"] #settingsCard,body[data-view="management"] #personalCard,body[data-view="management"] #balanceCard{display:none!important}body[data-view="settings"] .daily-management{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tabs button{flex:1}.tab-active{background:#245fc2!important;color:white!important}.status{position:sticky;top:0;z-index:2;background:#edf4ff;padding:12px;border-radius:12px;margin:12px 0;white-space:pre-wrap}.daily-form{padding:12px;border:1px solid #dfe8f6;border-radius:16px;margin-bottom:14px}
 
@@ -46,13 +46,52 @@ input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfe
 .quota-grid label{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:16px}.quota-grid input{flex:1;width:0;margin:6px 0 12px;padding:10px 4px;text-align:center}.quota-grid label span{font-weight:800}.quota-grid{gap:8px}
 .date-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.date-grid label{min-width:0}.date-grid input{display:block;min-width:0;max-width:100%;width:100%;padding:10px 4px;font-size:14px;-webkit-appearance:none;appearance:none}
 .compact-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.compact-grid label{min-width:0;font-size:15px}.compact-grid input,.compact-grid select{min-width:0;width:100%;max-width:100%;padding:10px 4px;font-size:14px}.compact-grid input[type=date]{display:block;-webkit-appearance:none;appearance:none}.compact-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.compact-actions .back{min-width:0;margin:0;padding:12px 4px;font-size:15px}
+.balance-toolbar,.report-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.balance-toolbar .back,.report-toolbar .back{margin:0}
+.report-primary{background:#245fc2;color:#fff;border-color:#245fc2}
+.report-primary:disabled{opacity:.55;cursor:default}
+.leave-report{width:min(880px,calc(100% - 24px));max-height:calc(100% - 24px);padding:20px;border:1px solid var(--line);border-radius:20px;color:#20323d}
+.leave-report::backdrop{background:#122a3a55}
+.report-toolbar{position:sticky;top:0;justify-content:space-between;background:#fff;padding:4px 0}
+.report-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px;background:#f5f8ff;border-radius:14px}
+.report-controls > p{grid-column:1/-1}
+.report-controls fieldset{min-width:0;margin:0;padding:0;border:0}
+.report-controls legend{font-weight:800;padding:0}
+.report-month-fields{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:4px}
+.report-controls input,.report-controls select{margin-bottom:0}
+.report-controls .back{justify-self:start}
+.report-controls p{margin:0;font-size:13px}
+.leave-report h2{margin:0;color:#153e72;font-size:24px}
+.report-meta,.report-note{font-size:13px;line-height:1.5}
+.report-group h3{margin:18px 0 6px;font-size:18px;color:#153e72}
+.report-table-wrap{overflow-x:auto}
+.report-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.report-table caption{text-align:left;font-weight:800;margin:12px 0 4px}
+.report-table th,.report-table td{padding:6px;border:1px solid #b9c8d9;text-align:left}
+.report-table thead{background:#edf4ff}
+.report-table th[scope=row]{font-weight:500}
+.report-table th,.report-table td:not(:first-child){white-space:nowrap}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body.print-leave-report{margin:0;background:#fff;color:#000;min-height:0}
+  body.print-leave-report > :not(.leave-report){display:none!important}
+  .leave-report[open]{position:static;inset:auto;width:100%;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;padding:0;border:0;border-radius:0;color:#000}
+  .leave-report::backdrop,.report-toolbar,.report-controls{display:none}
+  .leave-report h2,.report-group h3{color:#000}
+  .report-meta,.report-note,.report-table{font-size:10pt}
+  .report-table-wrap{overflow:visible}
+  .report-table thead{display:table-header-group;background:none}
+  .report-table th,.report-table td{border-color:#888;padding:1.5mm 1.2mm}
+  .report-table tr{break-inside:avoid}
+  .report-group h3,.report-table caption{break-after:avoid}
+}
 </style>
 </head>
 <body data-view="settings">
 <main class="app">
   <header class="header">
     <button class="campus-return" type="button" onclick="location.href='leave_admin.html'" aria-label="返回請假管理" title="返回請假管理">← 返回</button>
-    <div><h1>⚙️ 請假設定</h1><small>主管專用｜平常名額、特殊期間與個人額度</small><span class="header-version">v1.8.5｜2026-10-15</span></div>
+    <div><h1>⚙️ 請假設定</h1><small>主管專用｜平常名額、特殊期間與個人額度</small><span class="header-version">v1.8.6｜2026-12-02</span></div>
     <div class="headerActions"><button class="back" type="button" onclick="location.href='leave_admin.html'">📋 請假管理</button>
       
       <button class="back" id="refreshBtn" type="button">🔄 重新整理</button>
@@ -68,7 +107,7 @@ input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfe
     <div class="daily-settings"><h2 class="title">平常名額</h2><div class="hint">幼兒部與安親部分別設定上午、下午名額。特殊期間優先；期間以外沿用平常名額。全天占用兩個時段。</div><div id="dailyRules"></div></div>
   </section>
 <section class="card" id="personalCard" style="display:none"><h2 class="title">個人假別額度與期限</h2><div class="hint">主管核定總天數與可用期間。事件日期（例如結婚日期）與可開始日分開記錄；待審核先預留，核准後列入已使用。天數與期限請依個案核定。</div><form id="personalForm"><input type="hidden" id="grantId"><div class="grid2 compact-grid"><label>員工<select id="grantEmployee" required></select></label><label>假別<select id="grantType"><option>婚假</option><option>產假</option><option>陪產檢及陪產假</option><option>喪假</option><option>補休</option><option>考試週補休</option><option>事假</option><option>病假</option><option>公假</option></select></label></div><div class="grid2 compact-grid"><label>開始日<input type="date" id="grantStart" required></label><label>截止日<input type="date" id="grantEnd" required></label></div><div class="grid2 compact-grid"><label>事件日期（選填）<input type="date" id="grantEvent"></label><label>總天數（每半天）<input type="number" id="grantTotal" min="0" max="500" step="0.5" required></label></div><label>備註<input id="grantNote" maxlength="500"></label><div class="compact-actions"><button class="back" type="submit">儲存個人假別</button><button class="back" type="button" onclick="newPersonalGrant()">新增另一筆</button></div><div id="grantSaveStatus" role="status"></div></form><div id="personalList"></div></section>
-  <section class="card" id="balanceCard" style="display:none"><h2 class="title">特休應有天數與剩餘額度</h2><p class="hint">年資結算日：幼兒部7／31、安親部8／31。首次請核定實際剩餘天數；人工調整僅限選定年度。往後新年度依結算日有效年資自動給額，不沿用前一年調整或未休餘額。留停請至員工管理登錄，會持續納入各年計算。</p><form id="balanceForm"><label>年度起始年（幼兒部8月、安親部9月起算）<input type="number" id="balanceYear" min="2000" max="2100" required></label><button class="back" type="button" id="loadYear">查看該學年度</button><label>員工<select id="balanceEmployee" required></select></label><div id="annualReference" class="hint" style="white-space:pre-wrap;margin:12px 0"></div><div id="balanceCurrent" class="hint"></div><label>調整後剩餘天數<input type="number" id="balanceDays" min="0" max="500" step="0.5" required></label><label>調整理由<input id="balanceReason" placeholder="例如：中途導入系統，補登實際餘額" required></label><button class="back" type="submit">儲存剩餘天數</button></form></section>
+  <section class="card" id="balanceCard" style="display:none"><h2 class="title">特休應有天數與剩餘額度</h2><p class="hint">年資結算日：幼兒部7／31、安親部8／31。首次請核定實際剩餘天數；人工調整僅限選定年度。往後新年度依結算日有效年資自動給額，不沿用前一年調整或未休餘額。留停請至員工管理登錄，會持續納入各年計算。</p><form id="balanceForm"><label>年度起始年（幼兒部8月、安親部9月起算）<input type="number" id="balanceYear" min="2000" max="2100" required></label><div class="balance-toolbar"><button class="back" type="button" id="loadYear">查看該學年度</button><button class="back report-primary" type="button" id="openAnnualReport">請假報表</button></div><label>員工<select id="balanceEmployee" required></select></label><div id="annualReference" class="hint" style="white-space:pre-wrap;margin:12px 0"></div><div id="balanceCurrent" class="hint"></div><label>調整後剩餘天數<input type="number" id="balanceDays" min="0" max="500" step="0.5" required></label><label>調整理由<input id="balanceReason" placeholder="例如：中途導入系統，補登實際餘額" required></label><button class="back" type="submit">儲存剩餘天數</button></form></section>
   <section class="card daily-management">
     <h2 class="title">近期請假</h2>
     <div class="grid2">
@@ -91,10 +130,30 @@ input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfe
     <div class="calendar" id="calendar"></div>
   </section>
 
-  <div class="version">請假管理 v1.8.5｜2026-10-15｜統一右上返回鍵</div>
+  <div class="version">請假設定 v1.8.6｜2026-12-02｜請假報表</div>
 </main>
 
 <div class="mask" id="mask" onclick="if(event.target.id==='mask')closeModal()"><section class="modal" id="modal"></section></div>
+<dialog class="leave-report" id="annualReportDialog" aria-labelledby="annualReportTitle">
+  <div class="report-toolbar">
+    <button class="back report-primary" id="printAnnualReport" type="button" disabled>列印／另存 PDF</button>
+    <form method="dialog"><button class="back" type="submit">關閉</button></form>
+  </div>
+  <h2 id="annualReportTitle">全體人員請假報表</h2>
+  <form class="report-controls" id="leaveReportForm">
+    <fieldset>
+      <legend>起始年月</legend>
+      <div class="report-month-fields"><input name="startYear" type="number" min="2000" max="2100" aria-label="起始年" required><select name="startMonth" aria-label="起始月"></select></div>
+    </fieldset>
+    <fieldset>
+      <legend>結束年月</legend>
+      <div class="report-month-fields"><input name="endYear" type="number" min="2000" max="2100" aria-label="結束年" required><select name="endMonth" aria-label="結束月"></select></div>
+    </fieldset>
+    <button class="back report-primary" type="submit">產生報表</button>
+    <p id="leaveReportStatus" role="status"></p>
+  </form>
+  <div id="annualReportBody"></div>
+</dialog>
 
 <script>
 const SERVICE_URL='https://script.google.com/macros/s/AKfycbzQIkRS3hLLiDMQj6WV6SyeEmFHO80f_Sl9qHciPkWpXZfuzggmfdTRLjtbvhhMZ624Zw/exec';
@@ -107,6 +166,154 @@ const pad=n=>String(n).padStart(2,'0');
 const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 function dateKey(offset=0){const d=new Date();d.setDate(d.getDate()+offset);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
 function jsonp(action,params={}){return new Promise((resolve,reject)=>{const cb='leaveCb_'+Date.now()+'_'+Math.random().toString(36).slice(2),s=document.createElement('script'),t=setTimeout(()=>{cleanup();reject(new Error('讀取逾時'))},45000);function cleanup(){clearTimeout(t);delete window[cb];s.remove()}window[cb]=d=>{cleanup();resolve(d)};s.onerror=()=>{cleanup();reject(new Error('雲端連線失敗'))};s.src=SERVICE_URL+'?'+new URLSearchParams({action,callback:cb,...params,_:Date.now()});document.head.appendChild(s)})}
+async function fetchLeaveManagement(view,year){
+  const result=await jsonp('getLeaveManagementBundle',{payload:JSON.stringify({...adminAuth(),view,year:`${year}學年度`})});
+  if(!result?.ok)throw new Error(result?.message||'讀取失敗');
+  return result;
+}
+const leaveReportDialog=document.getElementById('annualReportDialog');
+const leaveReportForm=document.getElementById('leaveReportForm');
+const leaveReportBody=document.getElementById('annualReportBody');
+const leaveReportStatus=document.getElementById('leaveReportStatus');
+const leaveReportPrint=document.getElementById('printAnnualReport');
+const leaveReportMonthOptions=Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1} 月</option>`).join('');
+let leaveReportRequest=0;
+
+function clearLeaveReport(){
+  leaveReportRequest++;
+  leaveReportBody.replaceChildren();
+  leaveReportPrint.disabled=true;
+  leaveReportStatus.textContent='';
+  leaveReportForm.querySelector('button').disabled=false;
+  document.title='和美智慧校園｜請假設定 v1.8.6';
+}
+
+function leaveReportSchoolYear(date,pool){
+  const startMonth=pool==='安親部'?9:8;
+  return Number(date.slice(0,4))-(Number(date.slice(5,7))<startMonth?1:0);
+}
+
+function reportDays(value,fallback='—'){
+  return value!=null&&value!==''&&Number.isFinite(Number(value))?Number(value):fallback;
+}
+
+function leaveReportTable(caption,columns,rows){
+  if(!rows.length)return `<p class="report-note">${esc(caption)}：無紀錄</p>`;
+  const headers=columns.map(label=>`<th scope="col">${esc(label)}</th>`).join('');
+  const contents=rows.map(([name,...cells])=>`<tr><th scope="row">${esc(name)}</th>${cells.map(cell=>`<td>${esc(cell)}</td>`).join('')}</tr>`).join('');
+  return `<div class="report-table-wrap"><table class="report-table"><caption>${esc(caption)}</caption><thead><tr>${headers}</tr></thead><tbody>${contents}</tbody></table></div>`;
+}
+
+function renderLeaveReport(start,end,settingsByYear,leaves){
+  const standardYear=leaveReportSchoolYear(end,'幼兒部');
+  const careYear=leaveReportSchoolYear(end,'安親部');
+  const standard=settingsByYear.get(standardYear);
+  const care=settingsByYear.get(careYear);
+  const employees=[...standard.employees.filter(e=>e.pool!=='安親部'),...care.employees.filter(e=>e.pool==='安親部')];
+  const byID=new Map(employees.map(employee=>[String(employee.employeeId),{employee,usage:new Map(),grants:[]}]));
+  for(const leave of leaves){
+    const info=byID.get(String(leave.employeeId));
+    const date=String(leave.date||'').slice(0,10);
+    if(!info||date<start||date>end||!leave.type)continue;
+    const pending=leave.status==='待審核';
+    if(!pending&&!['已核准','自動成立','已成立'].includes(leave.status))continue;
+    const days=leave.period==='全天' ? 1 : ['上午','下午'].includes(leave.period) ? 0.5 : 0;
+    if(!days)continue;
+    const usage=info.usage.get(leave.type)||{approved:0,pending:0};
+    usage[pending?'pending':'approved']+=days;
+    info.usage.set(leave.type,usage);
+  }
+  for(const [year,data] of settingsByYear){
+    for(const grant of data.personalGrants||[]){
+      const info=byID.get(String(grant.employeeId));
+      if(!info||year!==leaveReportSchoolYear(end,info.employee.pool)||grant.start>end||grant.end<start)continue;
+      info.grants.push(grant);
+    }
+  }
+  const groups=new Map();
+  for(const info of byID.values()){
+    const pool=info.employee.pool||'其他人員';
+    if(!groups.has(pool))groups.set(pool,[]);
+    groups.get(pool).push(info);
+  }
+  const dateFormat=date=>date.slice(0,7).replace('-',' 年 ')+' 月';
+  const stamp=new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+  const sections=[...groups].map(([pool,people])=>{
+    const annualRows=people.map(({employee,usage})=>{
+      const annual=usage.get('特休');
+      const balance=employee.balance;
+      const entitlement=balance?.entitlement;
+      return [employee.employeeName,annual?.approved??0,annual?.pending??0,entitlement?.available?reportDays(entitlement.days):'—',
+        balance?.configured?reportDays(balance.used):'—',balance?.configured?reportDays(balance.remaining):'尚未設定'];
+    });
+    const otherRows=people.flatMap(({employee,usage})=>[...usage].filter(([type])=>type!=='特休')
+      .map(([type,days])=>[employee.employeeName,type,days.approved,days.pending]));
+    const grantRows=people.flatMap(({employee,grants})=>grants.map(grant=>[employee.employeeName,grant.type,
+      `${grant.start} ～ ${grant.end}`,reportDays(grant.total),reportDays(grant.used),reportDays(grant.pending),reportDays(grant.available)]));
+    return `<section class="report-group"><h3>${esc(pool)}（${people.length} 人）</h3>
+      ${leaveReportTable(`特休｜${leaveReportSchoolYear(end,pool)} 學年度額度`,['姓名','期間已核准','期間待審','全年應有','年度已占用','年度剩餘'],annualRows)}
+      ${leaveReportTable('其他假別｜期間請假統計',['姓名','假別','已核准','待審'],otherRows)}
+      ${leaveReportTable('個人核定假別｜與統計期間重疊的額度',['姓名','假別','核定使用期間','總額','已用','待審','可申請'],grantRows)}
+    </section>`;
+  }).join('');
+  const grantNotice=[...settingsByYear.values()].some(data=>!Array.isArray(data.personalGrants))?'個人核定假別資料未由系統提供。':'';
+  return `<p class="report-meta">${dateFormat(start)} ～ ${dateFormat(end)}｜產表時間 ${esc(stamp)}</p>
+    <p class="report-note">單位為天。期間統計依請假日期計入所選月份，已核准含自動成立。特休年度額度取結束月份所屬學年度的目前數值，年度已占用含待審。個人核定假別顯示整段核定期間的目前額度。${grantNotice}</p>
+    ${sections||'<p class="report-note">沒有可管理的人員。</p>'}`;
+}
+
+document.getElementById('openAnnualReport').onclick=()=>{
+  if(loading||mutationBusy||leaveReportDialog.open)return;
+  try{adminAuth();}catch(error){authFailed(error.message);return;}
+  const dateParts=new Intl.DateTimeFormat('en',{timeZone:'Asia/Taipei',year:'numeric',month:'numeric'}).formatToParts(new Date());
+  const year=dateParts.find(part=>part.type==='year').value;
+  const month=dateParts.find(part=>part.type==='month').value;
+  for(const prefix of ['start','end']){
+    leaveReportForm.elements[`${prefix}Year`].value=year;
+    const select=leaveReportForm.elements[`${prefix}Month`];
+    select.innerHTML=leaveReportMonthOptions;
+    select.value=month;
+  }
+  clearLeaveReport();
+  leaveReportDialog.showModal();
+  document.body.classList.add('print-leave-report');
+};
+leaveReportForm.addEventListener('input',clearLeaveReport);
+leaveReportDialog.addEventListener('close',()=>{
+  clearLeaveReport();
+  document.body.classList.remove('print-leave-report');
+});
+leaveReportForm.onsubmit=async event=>{
+  event.preventDefault();
+  clearLeaveReport();
+  const request=leaveReportRequest;
+  const {startYear,startMonth,endYear,endMonth}=leaveReportForm.elements;
+  const start=`${startYear.value}-${pad(startMonth.value)}-01`;
+  const lastDay=new Date(Number(endYear.value),Number(endMonth.value),0).getDate();
+  const end=`${endYear.value}-${pad(endMonth.value)}-${lastDay}`;
+  if(start>end){leaveReportStatus.textContent='結束年月須在起始年月之後或為同一個月。';return;}
+  event.submitter.disabled=true;
+  leaveReportStatus.textContent='正在讀取請假資料…';
+  try{
+    const years=[...new Set([leaveReportSchoolYear(end,'幼兒部'),leaveReportSchoolYear(end,'安親部')])];
+    const [records,...settings]=await Promise.all([fetchLeaveManagement('management',years[0]),...years.map(year=>fetchLeaveManagement('settings',year))]);
+    if(request!==leaveReportRequest||!leaveReportDialog.open)return;
+    adminAuth();
+    if(!Array.isArray(records.leaves)||settings.some(data=>!Array.isArray(data.employees)))throw new Error('系統未回傳完整的請假資料');
+    leaveReportBody.innerHTML=renderLeaveReport(start,end,new Map(years.map((year,i)=>[year,settings[i]])),records.leaves);
+    leaveReportStatus.textContent='';
+    document.title=`和美智慧校園_請假報表_${start.slice(0,7)}至${end.slice(0,7)}`;
+    leaveReportPrint.disabled=false;
+  }catch(error){
+    if(request===leaveReportRequest)leaveReportStatus.textContent=`讀取報表失敗。${error.message}`;
+  }finally{
+    if(request===leaveReportRequest)event.submitter.disabled=false;
+  }
+};
+leaveReportPrint.onclick=()=>{
+  try{adminAuth();}catch(error){leaveReportDialog.close();authFailed(error.message);return;}
+  window.print();
+};
 function active(x){return !['已取消','駁回','已駁回'].includes(String(x.status||''))}
 async function loadData(){
   if(loading||mutationBusy)return;loading=true;
@@ -116,8 +323,7 @@ async function loadData(){
   if(status)status.textContent='正在連接雲端並讀取請假紀錄…';
   try{
     if(!adminGrant)throw new Error('請先驗證主管身分');
-    const r=await jsonp('getLeaveManagementBundle',{payload:JSON.stringify({...adminAuth(),view:PAGE_VIEW,year:document.getElementById('balanceYear').value+'學年度'})});
-    if(!r||!r.ok)throw new Error((r&&r.message)||'讀取失敗');
+    const r=await fetchLeaveManagement(PAGE_VIEW,document.getElementById('balanceYear').value);
     leaves=Array.isArray(r.leaves)?r.leaves:[];
     management=r;managementVerified=true;lockManagement(false);document.getElementById('authCard').hidden=true;if(PAGE_VIEW==='settings'){renderSettings();renderPersonalSettings();}
     if(PAGE_VIEW==='management')try{localStorage.setItem('heremay.sharedLeaveRecords',JSON.stringify(leaves));}catch(_){}
