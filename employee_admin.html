@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>和美智慧校園｜人員基本資料 v3.0 外聘兼任教師版</title>
+<title>和美智慧校園｜人員基本資料 v3.1.0</title>
 <style>
 :root{
   --bg:#f3f8ff; --card:#fff; --line:#dce7f7; --deep:#173f75;
@@ -122,6 +122,11 @@ textarea{min-height:84px;resize:vertical}
 </style>
 </head>
 <body>
+<dialog id="staffDialog"><form id="staffForm"><h2>主管人員資料驗證</h2>
+<label>智慧校園帳號<input id="staffAccount" required autocomplete="username"></label>
+<label>密碼<input id="staffPassword" required type="password" autocomplete="current-password"></label>
+<p id="staffStatus" role="status"></p><button class="btn" id="staffEnter">進入人員資料</button>
+<button type="button" class="btn secondary" onclick="location.href='settings_admin.html'">返回</button></form></dialog>
 <main class="app">
 
 <header class="top">
@@ -318,7 +323,7 @@ textarea{min-height:84px;resize:vertical}
 
     <div class="field">
       <label>臨時密碼</label>
-      <input id="tempPassword" placeholder="新帳號初始密碼">
+      <input type="password" autocomplete="new-password" id="tempPassword" placeholder="新帳號初始密碼；既有帳號留白即保留">
     </div>
   </div>
 
@@ -488,7 +493,7 @@ textarea{min-height:84px;resize:vertical}
   <button class="btn" type="button" onclick="previewSave()">儲存人員資料</button>
 </div>
 
-<div class="version">人員基本資料 v3.0 外聘兼任教師版｜2026-08-25｜儲存時強制校正首頁類型</div>
+<div class="version">人員基本資料 v3.1.0｜2026-12-03｜儲存時強制校正首頁類型</div>
 </main>
 
 <script>
@@ -497,7 +502,25 @@ let employeeAdminList = [];
 let pendingEmployeeSearch = '';
 let employeeSearchTimer = null;
 
+let staffToken = '';
+let loadedProfile = '';
+function openStaffDialog(){
+  const dialog = document.getElementById('staffDialog');
+  if(!dialog.open) dialog.showModal();
+}
+document.getElementById('staffForm').onsubmit = event => {
+  event.preventDefault();
+  const password = document.getElementById('staffPassword');
+  document.getElementById('staffStatus').textContent='驗證中…';
+  document.getElementById('staffEnter').disabled=true;
+  postEmployeeService({action:'personnelSignIn',account:document.getElementById('staffAccount').value,password:password.value});
+  password.value='';
+};
 function postEmployeeService(fields){
+  if(fields.action !== 'personnelSignIn'){
+    if(!staffToken){openStaffDialog();return;}
+    fields.staffToken=staffToken;
+  }
   const iframeName = `heremayEmployeeAdminFrame_${Date.now()}`;
 
   const iframe = document.createElement('iframe');
@@ -525,11 +548,33 @@ function postEmployeeService(fields){
   setTimeout(()=>{
     form.remove();
     iframe.remove();
-  },15000);
+    if(fields.action === 'personnelSignIn' && document.getElementById('staffEnter').disabled){
+      document.getElementById('staffEnter').disabled=false;
+      document.getElementById('staffStatus').textContent='驗證逾時，請再試一次。';
+    }
+  },60000);
 }
 
 window.addEventListener('message', event=>{
+  if(!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(event.origin)) return;
   const data = event.data || {};
+  if(data.type==='HEREMAY_PERSONNEL_AUTH'){
+    const result=data.payload || {};
+    document.getElementById('staffEnter').disabled=false;
+    document.getElementById('staffStatus').textContent=result.message || '';
+    if(result.ok && result.token){
+      staffToken=result.token;
+      document.getElementById('staffDialog').close();
+      loadAllEmployees();
+    }
+    return;
+  }
+  if(data.payload?.expired){staffToken='';openStaffDialog();}
+  if(data.type==='HEREMAY_EMPLOYEE_EXPORT_RESULT'){
+    if(data.payload?.ok) saveEmployeeCsv(data.payload.employees);
+    else alert(data.payload?.message || '匯出失敗');
+    return;
+  }
   const acceptedTypes = [
     'HEREMAY_EMPLOYEE_ADMIN_LIST_RESULT',
     'HEREMAY_EMPLOYEE_FULL_PROFILE_RESULT',
@@ -603,6 +648,7 @@ function toggleSeniorityFields(){
 }
 
 function startNewEmployee(){
+  loadedProfile='';
   clearForm();
 
   const banner=document.getElementById('employeeModeBanner');
@@ -727,8 +773,8 @@ function loadAllEmployees(){
     const count = document.getElementById('employeeCount');
     const body = document.getElementById('employeeTableBody');
     if(count) count.textContent = '讀取失敗';
-    if(body) body.innerHTML = '<tr><td colspan="7" class="emptyRow">雲端讀取超過 15 秒仍沒有回應。</td></tr>';
-  },15000);
+    if(body) body.innerHTML = '<tr><td colspan="7" class="emptyRow">雲端讀取超過 60 秒仍沒有回應。</td></tr>';
+  },60000);
 }
 
 function filterEmployeeList(autoLoadSingle = false){
@@ -788,7 +834,7 @@ function renderEmployeeTable(list){
   }
 
   body.innerHTML = rows.map((emp,index)=>`
-    <tr onclick="loadEmployeeById('${escapeJs(emp['員工編號'] || '')}')">
+    <tr data-employee="${escapeHtml(emp['員工編號'] || '')}" onclick="loadEmployeeById(this.dataset.employee)">
       <td>${escapeHtml(emp['員工編號'] || '')}</td>
       <td><strong>${escapeHtml(emp['姓名'] || '')}</strong></td>
       <td>${escapeHtml(emp['職稱'] || '')}</td>
@@ -855,6 +901,7 @@ function chooseEmployeeMatch(index){
 }
 
 function loadEmployeeRecord(emp){
+  loadedProfile='pending';
   const banner=document.getElementById('employeeModeBanner');
   if(banner) banner.style.display='none';
 
@@ -949,6 +996,8 @@ function handleFullProfileResult(payload){
     return;
   }
 
+  if(payload.employeeId !== document.getElementById('employeeId').value.trim()) return;
+  loadedProfile=payload.employeeId;
   const attendance = payload.attendance || {};
   const seniorityRecords = Array.isArray(payload.seniorityRecords)
     ? payload.seniorityRecords
@@ -1053,6 +1102,7 @@ function escapeHtml(value){
 }
 
 function previewSave(){
+  if(loadedProfile==='pending'){alert('請等完整人事資料載入後再儲存。');return;}
   // v2.9：儲存前直接計算正式首頁值，payload 不再依賴畫面殘留的舊選項。
   const resolvedHomeType=syncHomeTypeByRole();
 
@@ -1134,8 +1184,8 @@ function previewSave(){
 
   window.__employeeSaveTimer=setTimeout(()=>{
     if(btn){btn.disabled=false;btn.textContent='儲存人員資料';}
-    alert('雲端儲存超過 15 秒沒有回應，請確認 Apps Script 已部署含 saveEmployeeFullProfile 的新版本。');
-  },15000);
+    alert('雲端儲存超過 60 秒沒有回應，請先重新查詢資料，確認儲存結果。');
+  },60000);
 }
 
 function handleEmployeeSaveResult(payload){
@@ -1161,12 +1211,14 @@ function handleEmployeeSaveResult(payload){
 }
 
 function csvEscape(value){
-  const s = String(value ?? '');
+  const raw = String(value ?? '');
+  const s = /^[=+@\-\t\r]/.test(raw) ? "'"+raw : raw;
   if(/[",\r\n]/.test(s)) return '"' + s.replace(/"/g,'""') + '"';
   return s;
 }
 
-function downloadEmployeeCsv(){
+function downloadEmployeeCsv(){postEmployeeService({action:'exportPersonnel'});}
+function saveEmployeeCsv(employeeAdminList){
   if(!employeeAdminList.length){
     alert('人員資料尚未載入完成。');
     return;
@@ -1174,7 +1226,7 @@ function downloadEmployeeCsv(){
 
   const preferredHeaders = [
     '員工編號','姓名','登入帳號','職稱','身分類別','編組','首頁類型',
-    '是否可登入','臨時密碼','公告管理','排班管理','班別','職級'
+    '是否可登入','公告管理','排班管理','班別','職級'
   ];
 
   const extraHeaders = [];
@@ -1302,11 +1354,12 @@ function compareImportedCsv(text){
     emp
   ]));
 
-  const importantFields = [
+  const standardFields = [
     '姓名','登入帳號','職稱','身分類別','編組','首頁類型',
     '是否可登入','公告管理','排班管理','班別','職級'
   ];
 
+  const importantFields=headers.filter(h=>standardFields.includes(h) || h.startsWith('出勤・') || h==='年資異動紀錄');
   const results = [];
 
   uploaded.forEach(emp=>{
@@ -1406,8 +1459,9 @@ document.addEventListener('DOMContentLoaded', ()=>{
   });
   document.getElementById('group')?.addEventListener('change', syncHomeTypeByRole);
   document.getElementById('managementLevel')?.addEventListener('change', syncHomeTypeByRole);
-  loadAllEmployees();
+  openStaffDialog();
 });
 </script>
 </body>
 </html>
+
