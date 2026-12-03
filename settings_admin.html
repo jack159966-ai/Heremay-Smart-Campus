@@ -69,7 +69,7 @@ details.targetDetails[open] summary::after{transform:rotate(180deg)}
   </div>
 </details></div><div class="field"><label>狀態</label><select id="pActive"><option>啟用</option><option>停用</option></select></div>
     <div class="field"><label>科目性質 *</label><select id="pContinuity"><option value="延續性">延續性</option><option value="臨時性">臨時性</option></select><div class="inlineHelp">延續性：每月持續帶入，直到條件改變。臨時性：只在需要的月份使用，例如團購、旅遊眷屬自費。</div></div></div><div class="field" style="margin-top:10px"><label>備註</label><textarea id="pNote"></textarea></div><div class="actions"><button class="btn primary" id="salarySaveBtn" onclick="saveSalary()">＋ 新增科目</button><button class="btn" id="salaryCancelBtn" style="display:none" onclick="cancelSalaryEdit()">取消編輯</button><button class="btn" onclick="clearSalaryForm()">清除</button></div><div class="tableWrap"><table><thead><tr><th>科目名稱</th><th>加減項</th><th>科目性質</th><th>適用對象</th><th>狀態</th><th>備註</th><th>操作</th></tr></thead><tbody id="salaryBody"></tbody></table></div></section>
-<div class="version">大量參數設定 v2.0.0｜2026-12-03｜正式配班與生效日</div></main>
+<div class="version">大量參數設定 v2.0.1｜2026-12-03｜正式配班與生效日</div></main>
 <script>
 
 const KEYS={
@@ -105,7 +105,7 @@ function closePanel(id){
 }
 
 const field=id=>document.getElementById(id);
-const bands=[['A','大班',3],['B','中班',3],['C','小班',3],['Y','幼幼班',3],['P','安親班',5]];
+const bands=[['A','大班',3],['B','中班',3],['C','小班',3],['Y','幼幼班',3],['P','安親班',6]];
 const catalog=bands.flatMap(([prefix,grade,count])=>Array.from({length:count},(_,i)=>({code:prefix+(i+1),grade,dept:prefix==='P'?'安親部':'幼兒部'})));
 const roles=['主教','助教','助教2'];
 let plan=null, ticket='', busy=false;
@@ -161,7 +161,11 @@ function draw(){
   if(grades.length===1)field('cGrade').value=grades[0];
   options('classPicker',catalog.filter(x=>x.dept===dept && x.grade===field('cGrade').value).map(x=>({value:x.code,label:x.code})),'請選班別');
   const people=plan?.people || [],code=field('classPicker').value;
-  const personOption=p=>({value:p.id,label:p.name+' ｜ '+p.id+(p.code?' ｜ '+p.code:'')});
+  const personOption=p=>{
+    const sameName=people.some(other=>other.id!==p.id && other.name===p.name);
+    const label=p.name+(sameName?'（員編 '+p.id+'）':'');
+    return {value:p.id,label:label+' ｜ '+(p.code?'班別 '+p.code:'未配班')};
+  };
   roles.forEach((role,i)=>{
     const id='cTeacher'+(i+1);
     options(id,people.filter(p=>p.dept===dept).map(personOption),'未指定');
