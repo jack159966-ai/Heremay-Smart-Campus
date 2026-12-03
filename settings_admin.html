@@ -31,7 +31,7 @@ details.targetDetails[open] summary::after{transform:rotate(180deg)}
 <button class="tool" onclick="openPanel('salaryPanel')"><span class="icon">💰</span><strong>薪資科目設定</strong><span>建立薪資計算會使用的科目名稱與加減項類型。</span></button>
 </div></section>
 <section class="card panel" id="classPanel"><div class="panelHead"><h2>班級管理</h2><button class="btn" onclick="closePanel('classPanel')">收起</button></div>
-<form id="planLogin" onsubmit="signInPlan(event)"><label>主管帳號 <input id="planAccount" required autocomplete="username"></label> <label>密碼 <input id="planPassword" type="password" required autocomplete="current-password"></label> <button class="btn" id="authSubmit">登入</button></form>
+<form id="planLogin" onsubmit="signInPlan(event)"><label>主管帳號 <input id="planAccount" required autocomplete="username"></label> <label>密碼 <input id="planPassword" type="password" required autocomplete="current-password"></label> <button class="btn" id="authSubmit">身分認證</button></form>
 <fieldset id="planControls" style="border:0;padding:0"><label>查閱／生效日期 <input type="date" id="planDate" onchange="if(ticket)operation(reloadPlan)"></label> <button class="btn" onclick="if(ticket)operation(reloadPlan)">重新整理名單</button>
 <div id="classStatus" role="status"></div><small id="pendingDates"></small><div class="grid"><label>部門<select id="cDept" onchange="draw()"><option value="">請選擇</option><option>幼兒部</option><option>安親部</option></select></label><label>年級<select id="cGrade" onchange="draw()"><option value="">請選擇</option></select></label><label>班別<select id="classPicker" onchange="draw()"><option value="">請選擇</option></select></label><label>主教<select id="cTeacher1"><option value="">請選擇</option></select></label><label>助教<select id="cTeacher2"><option value="">請選擇</option></select></label><label>助教 2<select id="cTeacher3"><option value="">請選擇</option></select></label></div><button class="btn primary" onclick="commitPlan(false)">儲存本班配置</button>
 <details><summary>跨部門正式調任</summary><p>先在上方選擇新部門、年級及班別，再選原部門老師及新職務。</p><select id="transferTeacher"></select><select id="transferRole"><option>主教</option><option>助教</option><option>助教2</option></select> <button class="btn" onclick="commitPlan(true)">登記正式調任</button></details>
@@ -76,7 +76,7 @@ details.targetDetails[open] summary::after{transform:rotate(180deg)}
   </div>
 </details></div><div class="field"><label>狀態</label><select id="pActive"><option>啟用</option><option>停用</option></select></div>
     <div class="field"><label>科目性質 *</label><select id="pContinuity"><option value="延續性">延續性</option><option value="臨時性">臨時性</option></select><div class="inlineHelp">延續性：每月持續帶入，直到條件改變。臨時性：只在需要的月份使用，例如團購、旅遊眷屬自費。</div></div></div><div class="field" style="margin-top:10px"><label>備註</label><textarea id="pNote"></textarea></div><div class="actions"><button class="btn primary" id="salarySaveBtn" onclick="saveSalary()">＋ 新增科目</button><button class="btn" id="salaryCancelBtn" style="display:none" onclick="cancelSalaryEdit()">取消編輯</button><button class="btn" onclick="clearSalaryForm()">清除</button></div><div class="tableWrap"><table><thead><tr><th>科目名稱</th><th>加減項</th><th>科目性質</th><th>適用對象</th><th>狀態</th><th>備註</th><th>操作</th></tr></thead><tbody id="salaryBody"></tbody></table></div></section>
-<div class="version">大量參數設定 v2.1.1｜2026-12-03｜正式配班與生效日</div></main>
+<div class="version">大量參數設定 v2.1.2｜2026-12-03｜正式配班與生效日</div></main>
 <script>
 
 const KEYS={
@@ -187,7 +187,7 @@ function draw(){
     const members=people.filter(p=>p.code===x.code);
     return '<tr>'+[x.dept,x.grade,title(x),...roles.map(role=>members.find(p=>p.role===role)?.name || '—'),members.filter(p=>!p.role).map(p=>p.name).join('、')].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
   });
-  field('classBody').innerHTML=plan?list.join(''):'<tr><td colspan="7">請使用主管帳號登入，即可查看全園配班。</td></tr>';
+  field('classBody').innerHTML=plan?list.join(''):'<tr><td colspan="7">請輸入主管帳號與密碼，按「身分認證」即可查看全園配班。</td></tr>';
   field('outside').textContent=people.filter(p=>p.code && !catalog.some(c=>c.code===p.code)).map(p=>p.name+'（'+p.code+'）').join('、');
 }
 function roomFields(){
