@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>和美智慧校園｜差勤管理 v2.12.7</title>
+  <title>和美智慧校園｜差勤管理 v2.12.11</title>
   <style>
     :root{
       --bg:#f4f9ff;--card:#fff;--blue:#438fd1;--blue2:#75b9e8;--ink:#2f3f4b;
@@ -81,7 +81,7 @@
   <header class="top">
     <div class="title"><h1>差勤管理</h1><p>和美智慧校園｜員工個人頁面</p></div>
     <button class="back" onclick="goBack()">← 返回</button>
-    <span class="version">v2.12.10｜2026-12-02｜請假自動成立與每日名額</span>
+    <span class="version">v2.12.11｜2026-12-03｜下班前更正晚值</span>
   </header>
 
   <section class="card who">
@@ -748,6 +748,12 @@
     const x=todayPunchRecord();
     return Boolean(String(x.in||x.dutyIn||'').trim());
   }
+  function canCorrectLateShift(record){
+    return attendanceDepartment()==='幼兒部' && Boolean(record.in) &&
+      !record.dutyIn && !record.out && !record.dutyOut &&
+      (record.dutyType==='正常班' || (!record.dutyType && (!record.shift || /正常班/.test(record.shift))));
+  }
+  function correctionKey(){return punchKey()+'.lateShift'}
   function lockAttendanceSelectors(locked){
     ['kindergartenShift','afterSchoolMode','afterSchoolDuty'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=locked});
     const box=document.getElementById('attendanceModeBox');if(!box)return;
@@ -756,6 +762,13 @@
     if(!locked&&note)note.remove();
   }
   function saveAttendanceMode(){
+    const record=todayPunchRecord();
+    if(canCorrectLateShift(record)){
+      if(selectedDutyType()==='晚值')localStorage.setItem(correctionKey(),'晚值');
+      else localStorage.removeItem(correctionKey());
+      loadPunch();
+      return;
+    }
     if(hasStartedToday()){
       toastMsg('⚠️ 今日已開始打卡，不能再切換班別');
       renderAttendanceMode();
@@ -783,7 +796,7 @@
     }
     if(attendanceDepartment()==='幼兒部'){
       const saved=localStorage.getItem('heremay.kindergartenShift')||'正常班';
-      box.innerHTML=`<div class="mode-row"><label><strong>幼兒部今日班別</strong><select class="input" id="kindergartenShift" onchange="saveAttendanceMode()"><option>正常班</option><option>07:00早值</option><option>07:30輪值</option><option>晚值</option></select></label><div class="shift-info">幼兒部不分寒暑假｜第一次打卡前可依實際換班調整</div></div>`;
+      box.innerHTML=`<div class="mode-row"><label><strong>幼兒部今日班別</strong><select class="input" id="kindergartenShift" onchange="saveAttendanceMode()"><option>正常班</option><option>07:00早值</option><option>07:30輪值</option><option>晚值</option></select></label><div class="shift-info">幼兒部不分寒暑假｜下班前可將正常班更正為晚值，送出下班卡時一併儲存</div></div>`;
       document.getElementById('kindergartenShift').value=saved
     }else{
       const mode=localStorage.getItem('heremay.afterSchoolMode')||'學期中',duty=localStorage.getItem('heremay.afterSchoolDuty')||'一般班';
@@ -855,7 +868,8 @@
     const department=attendanceDepartment();
     const recorded=todayPunchRecord();
     const started=Boolean(recorded.in||recorded.dutyIn);
-    const duty=started?(recorded.dutyType||(department==='幼兒部'?'正常班':'一般班')):selectedDutyType();
+    const corrected=canCorrectLateShift(recorded)&&localStorage.getItem(correctionKey())==='晚值';
+    const duty=corrected?'晚值':started?(recorded.dutyType||(department==='幼兒部'?'正常班':'一般班')):selectedDutyType();
     const mode=started?(department==='幼兒部'?duty:(recorded.attendanceMode||selectedAttendanceMode())):selectedAttendanceMode();
     if(isFlexibleCleaner())return{department:'庶務組',mode:'責任制',dutyType:'戶外清潔',name:'戶外清潔責任制',scheduledIn:'',scheduledOut:'',requiredMinutes:0,flexibleCleaner:true};
 
@@ -954,7 +968,13 @@
     const needsConfirmation=punchToConfirm?.date===todayKey()&&!punchToConfirm.confirmed;
     const checkingIn=needsConfirmation&&['clockIn','dutyIn'].includes(punchToConfirm.kind);
     const checkingOut=needsConfirmation&&['clockOut','dutyOut'].includes(punchToConfirm.kind);
-    lockAttendanceSelectors(hi||hdi||pendingIn);
+    const editable=canCorrectLateShift(record);
+    const selector=document.getElementById('kindergartenShift');
+    if(selector){
+      for(const option of selector.options)option.disabled=editable&&!['正常班','晚值'].includes(option.value);
+      if(hi)selector.value=workSchedule().dutyType;
+    }
+    lockAttendanceSelectors((hi&&!editable)||pendingIn||pendingOut||checkingIn||checkingOut);
 
     inTime.textContent=hi?x.in:'--:--';
     outTime.textContent=ho?x.out:'--:--';
@@ -971,7 +991,7 @@
     }
 
     // 已有打卡資料時，以實際記錄的班別為準；尚未打卡時，依目前下拉選單決定。
-    const dutyMode=recordedDuty||(!hi&&usesDutyPunch());
+    const dutyMode=recordedDuty||workSchedule().dutyType==='晚值'||(!hi&&usesDutyPunch());
     const label=recordedDuty?(String(x.dutyType||x.shift||activeShiftLabel()).includes('早值')?'早值':String(x.dutyType||x.shift||'').includes('晚值')?'晚值':activeShiftLabel()):activeShiftLabel();
 
     if(!hi){
@@ -1146,7 +1166,7 @@
     };
   }
   function clockIn(){const s=workSchedule();postAttendance('attendanceClockIn',{employeeId:employeeKey(),employeeName:employeeNameText(),identity:employee.identityCategory||employee.role||'',pool:s.department,date:todayKey(),shift:s.name,attendanceMode:s.mode,dutyType:s.dutyType,scheduledIn:s.scheduledIn,scheduledOut:s.scheduledOut,requiredMinutes:s.requiredMinutes,isSupplemental:s.supplemental?'是':'否',isTest:employee.isTest||'否',...punchMeta()},'clockIn')}
-  function clockOut(){const s=workSchedule();postAttendance('attendanceClockOut',{employeeId:employeeKey(),employeeName:employeeNameText(),pool:s.department,date:todayKey(),attendanceMode:s.mode,dutyType:s.dutyType,requiredMinutes:s.requiredMinutes,isSupplemental:s.supplemental?'是':'否',...punchMeta()},'clockOut')}
+  function clockOut(){const s=workSchedule();postAttendance('attendanceClockOut',{correctLateShift:canCorrectLateShift(todayPunchRecord())&&s.dutyType==='晚值'?'是':'否',employeeId:employeeKey(),employeeName:employeeNameText(),pool:s.department,date:todayKey(),attendanceMode:s.mode,dutyType:s.dutyType,requiredMinutes:s.requiredMinutes,isSupplemental:s.supplemental?'是':'否',...punchMeta()},'clockOut')}
   function dutyIn(){const s=workSchedule();postAttendance('attendanceDutyIn',{employeeId:employeeKey(),employeeName:employeeNameText(),pool:s.department,date:todayKey(),attendanceMode:s.mode,dutyType:s.dutyType,...punchMeta()},'dutyIn')}
   function dutyOut(){const s=workSchedule();const reason=s.department==='安親部'&&s.dutyType==='晚值'?(prompt('晚值結束原因','學生已全數離園')||'學生已全數離園'):'';postAttendance('attendanceDutyOut',{employeeId:employeeKey(),employeeName:employeeNameText(),pool:s.department,date:todayKey(),attendanceMode:s.mode,dutyType:s.dutyType,dutyEndReason:reason,...punchMeta()},'dutyOut')}
 
