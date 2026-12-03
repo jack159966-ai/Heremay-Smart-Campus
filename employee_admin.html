@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>和美智慧校園｜人員基本資料 v3.1.0</title>
+<title>和美智慧校園｜人員基本資料 v3.2.0</title>
 <style>
 :root{
   --bg:#f3f8ff; --card:#fff; --line:#dce7f7; --deep:#173f75;
@@ -265,14 +265,14 @@ textarea{min-height:84px;resize:vertical}
 
     <div class="field">
       <label>班別</label>
-      <select id="classGroup">
+      <select id="classGroup" disabled>
         <option value="">無／未指定</option>
         <option>A1</option><option>A2</option><option>A3</option>
         <option>B1</option><option>B2</option><option>B3</option>
         <option>C1</option><option>C2</option><option>C3</option>
         <option>Y1</option>
       </select>
-      <small>使用固定選單，避免大小寫、漏字或多字。</small>
+      <small>班別依今天正式配班顯示。<a href="settings_admin.html#classPanel">前往班級管理</a></small>
     </div>
     <div class="field">
       <label>職級</label>
@@ -493,7 +493,7 @@ textarea{min-height:84px;resize:vertical}
   <button class="btn" type="button" onclick="previewSave()">儲存人員資料</button>
 </div>
 
-<div class="version">人員基本資料 v3.1.0｜2026-12-03｜儲存時強制校正首頁類型</div>
+<div class="version">人員基本資料 v3.2.0｜2026-12-03｜儲存時強制校正首頁類型</div>
 </main>
 
 <script>
@@ -675,6 +675,7 @@ function startNewEmployee(){
 }
 
 function clearForm(){
+  document.getElementById('group').disabled=false;
   document.querySelectorAll('input').forEach(el=>{
     if(el.type==='checkbox') el.checked = ['canLogin','includeStats'].includes(el.id);
     else if(el.type==='radio') el.checked = false;
@@ -912,6 +913,7 @@ function loadEmployeeRecord(emp){
   setSelectValue('identity', emp['身分類別']);
   setSelectValue('group', emp['編組']);
   setSelectValue('homeType', emp['首頁類型']);
+  document.getElementById('group').disabled=['幼兒部','安親部'].includes(emp['編組']);
   setSelectValue('classGroup', emp['班別']);
   setSelectValue('grade', emp['職級']);
 
@@ -1086,7 +1088,8 @@ function setSelectValue(id,value){
   if(!el) return;
   const target = String(value || '').trim();
   const exists = Array.from(el.options).some(option=>option.value === target || option.text === target);
-  if(exists) el.value = target;
+  if(!exists && id==='classGroup' && target)el.add(new Option(target,target));
+  if(exists || id==='classGroup')el.value=target;
 }
 
 function escapeJs(value){

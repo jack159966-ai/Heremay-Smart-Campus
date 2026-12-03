@@ -30,7 +30,13 @@ details.targetDetails[open] summary::after{transform:rotate(180deg)}
 <button class="tool" onclick="openPanel('leavePanel')"><span class="icon">🏖️</span><strong>假別設定</strong><span>建立假別名稱、計算單位、審核與備註。</span></button>
 <button class="tool" onclick="openPanel('salaryPanel')"><span class="icon">💰</span><strong>薪資科目設定</strong><span>建立薪資計算會使用的科目名稱與加減項類型。</span></button>
 </div></section>
-<section class="card panel" id="classPanel"><div class="panelHead"><div><h2>🏫 班級管理</h2><div class="status" id="classStatus">尚未儲存</div></div><button class="btn" onclick="closePanel('classPanel')">收起</button></div><div class="grid"><div class="field"><label for="cDept">部門</label><select id="cDept" onchange="departmentChanged()"><option value="">請選擇</option><option>幼兒部</option><option>安親部</option></select></div><div class="field"><label for="cGrade">年級</label><select id="cGrade" onchange="gradeChanged()"><option value="">請選擇</option></select></div><div class="field"><label for="classPicker">班別</label><select id="classPicker" onchange="chooseClass(this.value)"><option value="">請選擇</option></select></div><div class="field"><label for="cTeacher1">主教</label><select id="cTeacher1"><option value="">未指定</option></select></div><div class="field"><label for="cTeacher2">助教</label><select id="cTeacher2"><option value="">未指定</option></select></div><div class="field"><label for="cTeacher3">助教 2</label><select id="cTeacher3"><option value="">未指定</option></select></div></div><div id="customClass" hidden><label>其他班別代碼 <input id="customCode"></label><label>班級名稱 <input id="customName"></label></div><small id="rosterStatus" role="status"></small> <button type="button" class="smallBtn" id="retryRoster" hidden onclick="loadRoster()">重新讀取老師名單</button><div class="actions"><button class="btn primary" id="classSaveBtn" onclick="saveClass()">＋ 新增班級</button><button class="btn" id="classCancelBtn" style="display:none" onclick="cancelClassEdit()">取消編輯</button><button class="btn" onclick="cancelClassEdit()">清除</button></div><div class="tableWrap"><table><thead><tr><th>部門</th><th>年級</th><th>班別</th><th>主教</th><th>助教</th><th>助教 2</th><th>操作</th></tr></thead><tbody id="classBody"></tbody></table></div></section>
+<section class="card panel" id="classPanel"><div class="panelHead"><h2>班級管理</h2><button class="btn" onclick="closePanel('classPanel')">收起</button></div>
+<form id="planLogin" onsubmit="signInPlan(event)"><label>主管帳號 <input id="planAccount" required autocomplete="username"></label> <label>密碼 <input id="planPassword" type="password" required autocomplete="current-password"></label> <button class="btn" id="authSubmit">讀取正式配班</button></form>
+<fieldset id="planControls" style="border:0;padding:0"><label>查閱／生效日期 <input type="date" id="planDate" onchange="if(ticket)operation(reloadPlan)"></label> <button class="btn" onclick="if(ticket)operation(reloadPlan)">重新讀取</button>
+<div id="classStatus" role="status"></div><small id="pendingDates"></small><div class="grid"><label>部門<select id="cDept" onchange="draw()"><option value="">請選擇</option><option>幼兒部</option><option>安親部</option></select></label><label>年級<select id="cGrade" onchange="draw()"><option value="">請選擇</option></select></label><label>班別<select id="classPicker" onchange="draw()"><option value="">請選擇</option></select></label><label>主教<select id="cTeacher1"><option value="">請選擇</option></select></label><label>助教<select id="cTeacher2"><option value="">請選擇</option></select></label><label>助教 2<select id="cTeacher3"><option value="">請選擇</option></select></label></div><button class="btn primary" onclick="commitPlan(false)">儲存本班配置</button>
+<details><summary>跨部門正式調任</summary><p>先在上方選擇新部門、年級及班別，再選原部門老師及新職務。</p><select id="transferTeacher"></select><select id="transferRole"><option>主教</option><option>助教</option><option>助教2</option></select> <button class="btn" onclick="commitPlan(true)">登記正式調任</button></details>
+</fieldset><h3>所選日期的全園配班</h3><div class="tableWrap"><table><thead><tr><th>部門</th><th>年級</th><th>班別</th><th>主教</th><th>助教</th><th>助教 2</th><th>原班別・職務待確認</th></tr></thead><tbody id="classBody"></tbody></table></div><small id="outside"></small>
+<details id="oldPlans" hidden><summary>舊瀏覽器配班（供核對）</summary><pre id="oldRows"></pre></details></section>
 <section class="card panel" id="seniorityPanel"><div class="panelHead"><div><h2>🧑‍🍼 年資異動管理</h2><div class="status" id="seniorityStatus">尚未儲存</div></div><button class="btn" onclick="closePanel('seniorityPanel')">收起</button></div><div class="grid"><div class="field"><label>員工編號 *</label><input id="sId" placeholder="例如 E21"></div><div class="field"><label>姓名 *</label><input id="sName"></div><div class="field"><label>異動類型 *</label><select id="sType"><option value="">請選擇</option><option>育嬰留職停薪</option><option>一般留職停薪</option><option>復職</option><option>年資基準調整</option><option>其他</option></select></div><div class="field"><label>開始日期 *</label><input id="sStart" type="date"></div><div class="field"><label>結束日期</label><input id="sEnd" type="date"></div><div class="field"><label>是否影響年資</label><select id="sAffect"><option>是</option><option>否</option></select></div></div><div class="field" style="margin-top:10px"><label>備註</label><textarea id="sNote"></textarea></div><div class="actions"><button class="btn primary" id="senioritySaveBtn" onclick="saveSeniority()">＋ 新增異動</button><button class="btn" id="seniorityCancelBtn" style="display:none" onclick="cancelSeniorityEdit()">取消編輯</button><button class="btn" onclick="clearSeniorityForm()">清除</button></div><div class="tableWrap"><table><thead><tr><th>員工編號</th><th>姓名</th><th>異動類型</th><th>開始</th><th>結束</th><th>影響年資</th><th>備註</th><th>操作</th></tr></thead><tbody id="seniorityBody"></tbody></table></div></section>
 <section class="card panel" id="leavePanel"><div class="panelHead"><div><h2>🏖️ 假別設定</h2><div class="status" id="leaveStatus">尚未儲存</div></div><button class="btn" onclick="closePanel('leavePanel')">收起</button></div><div class="grid"><div class="field"><label>假別名稱 *</label><input id="lName" placeholder="例如 病假"></div><div class="field"><label>計算單位</label><select id="lUnit"><option>日</option><option>半日</option><option>小時</option><option>分鐘</option></select></div><div class="field"><label>是否需主管審核</label><select id="lApproval"><option>是</option><option>否</option></select><div class="inlineHelp">選「是」＝送出後需主管核准；選「否」＝依系統規則直接成立。</div></div><div class="field"><label>薪資處理</label><select id="lPay"><option>依規則</option><option>給薪</option><option>不給薪</option><option>部分給薪</option></select></div><div class="field"><label>年度上限數值</label><input id="lLimit" type="number" min="0" step="0.5" placeholder="例如 12 或 30"><div class="inlineHelp">只填數字，單位請在右側選擇。</div></div>
     <div class="field"><label>年度上限單位</label><select id="lLimitUnit"><option>日</option><option>半日</option><option>小時</option><option>分鐘</option></select></div><div class="field"><label>適用對象 *</label>
@@ -63,7 +69,7 @@ details.targetDetails[open] summary::after{transform:rotate(180deg)}
   </div>
 </details></div><div class="field"><label>狀態</label><select id="pActive"><option>啟用</option><option>停用</option></select></div>
     <div class="field"><label>科目性質 *</label><select id="pContinuity"><option value="延續性">延續性</option><option value="臨時性">臨時性</option></select><div class="inlineHelp">延續性：每月持續帶入，直到條件改變。臨時性：只在需要的月份使用，例如團購、旅遊眷屬自費。</div></div></div><div class="field" style="margin-top:10px"><label>備註</label><textarea id="pNote"></textarea></div><div class="actions"><button class="btn primary" id="salarySaveBtn" onclick="saveSalary()">＋ 新增科目</button><button class="btn" id="salaryCancelBtn" style="display:none" onclick="cancelSalaryEdit()">取消編輯</button><button class="btn" onclick="clearSalaryForm()">清除</button></div><div class="tableWrap"><table><thead><tr><th>科目名稱</th><th>加減項</th><th>科目性質</th><th>適用對象</th><th>狀態</th><th>備註</th><th>操作</th></tr></thead><tbody id="salaryBody"></tbody></table></div></section>
-<div class="version">大量參數設定 v1.8.1｜2026-12-03｜班別與師資配置</div></main>
+<div class="version">大量參數設定 v2.0.0｜2026-12-03｜正式配班與生效日</div></main>
 <script>
 
 const KEYS={
@@ -90,7 +96,7 @@ function openPanel(id){
   const p=document.getElementById(id);
   if(!p) return;
   p.classList.add('show');
-  if(id==='classPanel'){refreshClassPicker();if(!roster.length)loadRoster();}
+  if(id==='classPanel' && ticket)operation(reloadPlan);
   p.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function closePanel(id){
@@ -98,147 +104,101 @@ function closePanel(id){
   if(p) p.classList.remove('show');
 }
 
-/* 班級管理 */
-let classEditIndex=-1;
-const classPresets=[];
-for(const [prefix,grade,count] of [['A','大班',3],['B','中班',3],['C','小班',3],['Y','幼幼班',3],['P','安親班',5]]){
-  for(let n=1;n<=count;n++){
-    const code=prefix+n;
-    classPresets.push({code,name:code,grade,dept:prefix==='P'?'安親部':'幼兒部'});
-  }
-}
-const classField=id=>document.getElementById(id);
-function populateGrades(selected=''){
-  const dept=classField('cDept').value;
-  const grades=new Set([...classPresets,...classes].filter(x=>x.dept===dept).map(x=>x.grade));
-  const field=classField('cGrade');
-  field.replaceChildren(new Option('請選擇年級',''),...Array.from(grades,g=>new Option(g,g)));
-  field.disabled=!dept;
-  field.value=selected || (grades.size===1?[...grades][0]:'');
-}
-function refreshClassPicker(){
-  const picker=classField('classPicker'),previous=picker.value;
-  const all=new Map([...classPresets,...classes].map(x=>[x.code,x]));
-  const grade=classField('cGrade').value,dept=classField('cDept').value;
-  picker.replaceChildren(new Option('請選擇班別',''));
-  for(const x of all.values())if(x.grade===grade && x.dept===dept){
-    picker.add(new Option(x.name && x.name!==x.code?x.code+' ｜ '+x.name:x.code,x.code));
-  }
-  picker.disabled=!grade;
-  if(grade)picker.add(new Option('其他班別','__custom'));
-  picker.value=Array.from(picker.options).some(o=>o.value===previous)?previous:'';
-}
-function resetAssignment(){
-  classEditIndex=-1;
-  for(const id of ['cTeacher1','cTeacher2','cTeacher3'])teacherOptions(classField(id),'');
-  classField('customClass').hidden=true;
-  classField('customCode').value=classField('customName').value='';
-  classField('classSaveBtn').textContent='＋ 新增班級';
-  classField('classCancelBtn').style.display='none';
-  classField('classStatus').textContent=classes.length?'已儲存在此瀏覽器':'尚未儲存';
-}
-function departmentChanged(){populateGrades();gradeChanged();}
-function gradeChanged(){resetAssignment();classField('classPicker').value='';refreshClassPicker();}
-function chooseClass(code){
-  resetAssignment();
-  const i=classes.findIndex(x=>x.code===code);
-  if(i>=0)editClass(i);
-  else classField('customClass').hidden=code!=='__custom';
-}
-let roster=[];
-let rosterBusy=false;
-function teacherOptions(select,value){
-  select.replaceChildren(new Option('未指定',''));
-  for(const emp of roster){
-    select.add(new Option([emp.name,emp.employeeId,emp.group].filter(Boolean).join(' ｜ '),emp.employeeId));
-  }
-  if(value && !Array.from(select.options).some(o=>o.value===value))select.add(new Option(value+'（原紀錄）',value));
-  select.value=value || '';
-}
-function teacherLabel(value){
-  return roster.find(emp=>emp.employeeId===value)?.name || value || '';
-}
-function loadRoster(){
-  if(rosterBusy)return;
-  rosterBusy=true;
-  const status=document.getElementById('rosterStatus'),retry=document.getElementById('retryRoster');
-  status.textContent='正在讀取校園人員名單…';retry.hidden=true;
-  const frame=document.createElement('iframe'),form=document.createElement('form');
-  frame.hidden=true;frame.name='classContacts'+Date.now();
-  form.hidden=true;form.method='POST';form.target=frame.name;
-  form.action='https://script.google.com/macros/s/AKfycbzbZ6r6c8XjHuKad0U5TIJXr8i141fCBwNJcVsKnoGa1-NXG_JOzapeRF5cVlnGI4F7/exec';
-  const action=document.createElement('input');action.name='action';action.value='getPrivateMessageContacts';
-  form.append(action);
-  function finish(ok){
-    clearTimeout(timer);window.removeEventListener('message',receive);
-    form.remove();frame.remove();rosterBusy=false;retry.hidden=ok;
-    status.textContent=ok?'':'未取得人員名單，請重新讀取。';
-  }
-  function receive(event){
-    if(!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(event.origin))return;
-    if(event.data?.type!=='HEREMAY_PRIVATE_CONTACTS_RESULT')return;
-    const data=event.data.payload;
-    if(!data?.ok || !Array.isArray(data.employees) || !data.employees.length){finish(false);return;}
-    roster=data.employees.filter(e=>e.name && e.employeeId).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant'));
-    for(const id of ['cTeacher1','cTeacher2','cTeacher3']){
-      const select=document.getElementById(id);teacherOptions(select,select.value);
+const field=id=>document.getElementById(id);
+const bands=[['A','大班',3],['B','中班',3],['C','小班',3],['Y','幼幼班',3],['P','安親班',5]];
+const catalog=bands.flatMap(([prefix,grade,count])=>Array.from({length:count},(_,i)=>({code:prefix+(i+1),grade,dept:prefix==='P'?'安親部':'幼兒部'})));
+const roles=['主教','助教','助教2'];
+let plan=null, ticket='', busy=false;
+const taipeiDate=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+function requestPlan(action,params={}){
+  return new Promise((resolve,reject)=>{
+    const frame=document.createElement('iframe'),form=document.createElement('form');
+    frame.hidden=form.hidden=true;frame.name='plan'+crypto.randomUUID();form.target=frame.name;
+    form.method='POST';form.action='https://script.google.com/macros/s/AKfycbzbZ6r6c8XjHuKad0U5TIJXr8i141fCBwNJcVsKnoGa1-NXG_JOzapeRF5cVlnGI4F7/exec';
+    for(const [name,value] of Object.entries({action,staffToken:ticket,...params})){
+      const input=document.createElement('input');input.name=name;input.value=value;form.append(input);
     }
-    renderClasses();finish(roster.length>0);
-  }
-  const timer=setTimeout(()=>finish(false),60000);
-  window.addEventListener('message',receive);document.body.append(frame,form);form.submit();
+    function clean(){window.removeEventListener('message',receive);clearTimeout(timer);form.remove();frame.remove();}
+    function receive(e){
+      if(!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(e.origin))return;
+      if(e.data?.type!==(action==='personnelSignIn'?'HEREMAY_PERSONNEL_AUTH':'HEREMAY_CLASS_PLAN'))return;
+      clean();const p=e.data.payload;
+      if(p.expired){ticket='';plan=null;field('planLogin').hidden=false;draw();}
+      if(p.ok)resolve(p);else reject(Error(p.message || '讀取失敗'));
+    }
+    const timer=setTimeout(()=>{clean();reject(Error('連線逾時，請重新讀取以確認結果。'));},60000);
+    window.addEventListener('message',receive);document.body.append(frame,form);form.submit();
+  });
 }
-function saveClass(){
-  const choice=classField('classPicker').value;
-  const custom=choice==='__custom';
-  const code=custom?classField('customCode').value.trim():choice;
-  const row={
-    ...(classes[classEditIndex] || {}),code,
-    name:custom?(classField('customName').value.trim() || code):(classes[classEditIndex]?.name || code),
-    grade:document.getElementById('cGrade').value,
-    dept:document.getElementById('cDept').value,
-    t1:document.getElementById('cTeacher1').value.trim(),
-    t3:classField('cTeacher3').value,
-    t2:document.getElementById('cTeacher2').value.trim()
-  };
-  if(!row.code||!row.name||!row.grade||!row.dept)return alert('請先選擇部門、年級及班別');
-  const dup=classes.findIndex((x,i)=>x.code===row.code&&i!==classEditIndex);
-  if(dup>=0)return alert('班級代碼不可重複');
-  if(classEditIndex>=0) classes[classEditIndex]=row; else classes.push(row);
-  save(KEYS.classes,classes,'classStatus');
-  renderClasses();
-  cancelClassEdit();
+async function operation(fn){
+  if(busy)return;
+  busy=true;field('planControls').disabled=true;field('authSubmit').disabled=true;
+  try{await fn();}catch(e){field('classStatus').textContent=e.message;}
+  finally{busy=false;field('planControls').disabled=false;field('authSubmit').disabled=false;}
 }
-function editClass(i){
-  const x=classes[i]; classEditIndex=i;
-  classField('cDept').value=x.dept;
-  populateGrades(x.grade);refreshClassPicker();classField('classPicker').value=x.code;
-  classField('customClass').hidden=true;
-  teacherOptions(classField('cTeacher3'),x.t3);
-  teacherOptions(document.getElementById('cTeacher1'),x.t1);
-  teacherOptions(document.getElementById('cTeacher2'),x.t2);
-  document.getElementById('classSaveBtn').textContent='💾 儲存修改';
-  document.getElementById('classCancelBtn').style.display='inline-block';
-  document.getElementById('classStatus').textContent='✏️ 正在編輯 '+(x.name||x.code);
+async function reloadPlan(){
+  plan=null;draw();
+  plan=await requestPlan('getClassPlan',{date:field('planDate').value});draw();
+  field('classStatus').textContent=(plan.date===plan.today?'目前編班':'查閱配班')+' ｜ '+plan.date;
+  field('pendingDates').textContent=plan.future.length?'已排定異動：'+plan.future.join('、'):'';
 }
-function cancelClassEdit(){
-  classField('cDept').value='';departmentChanged();
+function signInPlan(e){
+  e.preventDefault();operation(async()=>{
+    const password=field('planPassword').value;field('planPassword').value='';
+    const p=await requestPlan('personnelSignIn',{account:field('planAccount').value,password});
+    ticket=p.token;field('planLogin').hidden=true;await reloadPlan();
+  });
 }
-function renderClasses(){
-  refreshClassPicker();
-  const body=document.getElementById('classBody');
-  body.innerHTML=classes.length?classes.map((x,i)=>`<tr>
-    <td>${esc(x.dept)}</td><td>${esc(x.grade)}</td><td>${esc(x.name && x.name!==x.code?x.code+" ｜ "+x.name:x.code)}</td>
-    <td>${esc(teacherLabel(x.t1))}</td><td>${esc(teacherLabel(x.t2))}</td><td>${esc(teacherLabel(x.t3))}</td>
-    <td><button class="smallBtn" onclick="editClass(${i})">編輯</button> <button class="smallBtn danger" onclick="delClass(${i})">刪除</button></td>
-  </tr>`).join(''):'<tr><td colspan="7" class="empty">尚無班級資料</td></tr>';
+function options(id,items,blank){
+  const select=field(id),old=select.value;
+  select.replaceChildren(new Option(blank,''),...items.map(x=>new Option(x.label,x.value)));
+  if(items.some(x=>x.value===old))select.value=old;
 }
-function delClass(i){
-  if(confirm('確定刪除此班級？')){
-    classes.splice(i,1);
-    if(classEditIndex===i)cancelClassEdit(); else if(classEditIndex>i)classEditIndex--;
-    save(KEYS.classes,classes,'classStatus');renderClasses();
-  }
+function draw(){
+  const dept=field('cDept').value;
+  const grades=[...new Set(catalog.filter(x=>x.dept===dept).map(x=>x.grade))];
+  options('cGrade',grades.map(g=>({value:g,label:g})),'請選年級');
+  if(grades.length===1)field('cGrade').value=grades[0];
+  options('classPicker',catalog.filter(x=>x.dept===dept && x.grade===field('cGrade').value).map(x=>({value:x.code,label:x.code})),'請選班別');
+  const people=plan?.people || [],code=field('classPicker').value;
+  const personOption=p=>({value:p.id,label:p.name+' ｜ '+p.id+(p.code?' ｜ '+p.code:'')});
+  roles.forEach((role,i)=>{
+    const id='cTeacher'+(i+1);
+    options(id,people.filter(p=>p.dept===dept).map(personOption),'未指定');
+    field(id).value=people.find(p=>p.code===code && p.role===role)?.id || '';
+  });
+  options('transferTeacher',people.filter(p=>dept && p.dept!==dept).map(personOption),'選擇原部門老師');
+  const list=catalog.map(x=>{
+    const members=people.filter(p=>p.code===x.code);
+    return '<tr>'+[x.dept,x.grade,x.code,...roles.map(role=>members.find(p=>p.role===role)?.name || '—'),members.filter(p=>!p.role).map(p=>p.name).join('、')].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
+  });
+  field('classBody').innerHTML=plan?list.join(''):'<tr><td colspan="7">請驗證後讀取正式配班。</td></tr>';
+  field('outside').textContent=people.filter(p=>p.code && !catalog.some(c=>c.code===p.code)).map(p=>p.name+'（'+p.code+'）').join('、');
+}
+function commitPlan(transfer){
+  operation(async()=>{
+    const code=field('classPicker').value,dept=field('cDept').value;
+    if(!plan || !code || plan.date!==field('planDate').value)throw Error('請先讀取生效日的配班並選擇班別。');
+    const changes=[];
+    if(transfer){
+      const id=field('transferTeacher').value,role=field('transferRole').value;
+      if(!id)throw Error('請選擇要正式調任的老師。');
+      changes.push({id,dept,code,role});
+    }else{
+      const ids=roles.map((_,i)=>field('cTeacher'+(i+1)).value);
+      if(new Set(ids.filter(Boolean)).size!==ids.filter(Boolean).length)throw Error('同一位老師只能擔任一個職務。');
+      for(const p of plan.people){
+        const i=ids.indexOf(p.id);
+        if(i>=0 && (p.code!==code || p.role!==roles[i]))changes.push({id:p.id,dept,code,role:roles[i]});
+        if(i<0 && p.code===code && p.role)changes.push({id:p.id,dept,code:'',role:''});
+      }
+    }
+    if(!changes.length)throw Error('沒有需要儲存的異動。');
+    const summary=changes.map(c=>{const p=plan.people.find(x=>x.id===c.id);return p.name+'：'+p.dept+' '+(p.code||'未配班')+' → '+c.dept+' '+(c.code || '未配班')+' '+c.role;}).join('\n');
+    if(!confirm('確認以下正式配班自 '+plan.date+' 生效？\n'+summary))return;
+    await requestPlan('saveClassPlan',{date:plan.date,revision:plan.revision,changes:JSON.stringify(changes),transfer:transfer?'yes':'no'});
+    await reloadPlan();
+  });
 }
 
 /* 年資異動 */
@@ -447,8 +407,8 @@ function delSalary(i){
 }
 
 document.addEventListener('DOMContentLoaded',()=>{
-  populateGrades();renderClasses();renderSeniority();renderLeaves();renderSalary();
-  if(classes.length)document.getElementById('classStatus').textContent='已讀取本機資料';
+  field('planDate').value=taipeiDate();draw();if(location.hash==='#classPanel')openPanel('classPanel');renderSeniority();renderLeaves();renderSalary();
+  if(classes.length){field('oldPlans').hidden=false;field('oldRows').textContent=classes.map(c=>[c.code,c.t1,c.t2,c.t3].filter(Boolean).join(' ｜ ')).join('\n');}
   if(seniority.length)document.getElementById('seniorityStatus').textContent='已讀取本機資料';
   if(leaves.length)document.getElementById('leaveStatus').textContent='已讀取本機資料';
   if(salary.length)document.getElementById('salaryStatus').textContent='已讀取本機資料';
