@@ -35,7 +35,14 @@ details.targetDetails[open] summary::after{transform:rotate(180deg)}
 <fieldset id="planControls" style="border:0;padding:0"><label>查閱／生效日期 <input type="date" id="planDate" onchange="if(ticket)operation(reloadPlan)"></label> <button class="btn" onclick="if(ticket)operation(reloadPlan)">重新讀取</button>
 <div id="classStatus" role="status"></div><small id="pendingDates"></small><div class="grid"><label>部門<select id="cDept" onchange="draw()"><option value="">請選擇</option><option>幼兒部</option><option>安親部</option></select></label><label>年級<select id="cGrade" onchange="draw()"><option value="">請選擇</option></select></label><label>班別<select id="classPicker" onchange="draw()"><option value="">請選擇</option></select></label><label>主教<select id="cTeacher1"><option value="">請選擇</option></select></label><label>助教<select id="cTeacher2"><option value="">請選擇</option></select></label><label>助教 2<select id="cTeacher3"><option value="">請選擇</option></select></label></div><button class="btn primary" onclick="commitPlan(false)">儲存本班配置</button>
 <details><summary>跨部門正式調任</summary><p>先在上方選擇新部門、年級及班別，再選原部門老師及新職務。</p><select id="transferTeacher"></select><select id="transferRole"><option>主教</option><option>助教</option><option>助教2</option></select> <button class="btn" onclick="commitPlan(true)">登記正式調任</button></details>
-</fieldset><h3>所選日期的全園配班</h3><div class="tableWrap"><table><thead><tr><th>部門</th><th>年級</th><th>班別</th><th>主教</th><th>助教</th><th>助教 2</th><th>原班別・職務待確認</th></tr></thead><tbody id="classBody"></tbody></table></div><small id="outside"></small>
+<details><summary>班別設定（新增、改名、停用）</summary>
+<label>操作 <select id="roomKind" onchange="roomFields()"><option value="add">新增班級</option><option value="rename">更改名稱</option><option value="stop">停用班級</option><option value="resume">重新啟用</option></select></label>
+<span id="roomNew"><label>部門 <select id="roomDept" onchange="roomFields()"><option>幼兒部</option><option>安親部</option></select></label>
+<label>年級 <select id="roomGrade"></select></label><label>班碼 <input id="roomCode" placeholder="例如 Y4" maxlength="20"></label></span>
+<select id="roomExisting" aria-label="要調整的班級"></select>
+<label id="roomNameLabel">顯示名稱 <input id="roomName" placeholder="留白沿用班碼" maxlength="40"></label>
+<button class="btn" type="button" onclick="saveRoom()">儲存班別設定</button>
+</details></fieldset><h3>所選日期的全園配班</h3><div class="tableWrap"><table><thead><tr><th>部門</th><th>年級</th><th>班別</th><th>主教</th><th>助教</th><th>助教 2</th><th>原班別・職務待確認</th></tr></thead><tbody id="classBody"></tbody></table></div><small id="outside"></small>
 <details id="oldPlans" hidden><summary>舊瀏覽器配班（供核對）</summary><pre id="oldRows"></pre></details></section>
 <section class="card panel" id="seniorityPanel"><div class="panelHead"><div><h2>🧑‍🍼 年資異動管理</h2><div class="status" id="seniorityStatus">尚未儲存</div></div><button class="btn" onclick="closePanel('seniorityPanel')">收起</button></div><div class="grid"><div class="field"><label>員工編號 *</label><input id="sId" placeholder="例如 E21"></div><div class="field"><label>姓名 *</label><input id="sName"></div><div class="field"><label>異動類型 *</label><select id="sType"><option value="">請選擇</option><option>育嬰留職停薪</option><option>一般留職停薪</option><option>復職</option><option>年資基準調整</option><option>其他</option></select></div><div class="field"><label>開始日期 *</label><input id="sStart" type="date"></div><div class="field"><label>結束日期</label><input id="sEnd" type="date"></div><div class="field"><label>是否影響年資</label><select id="sAffect"><option>是</option><option>否</option></select></div></div><div class="field" style="margin-top:10px"><label>備註</label><textarea id="sNote"></textarea></div><div class="actions"><button class="btn primary" id="senioritySaveBtn" onclick="saveSeniority()">＋ 新增異動</button><button class="btn" id="seniorityCancelBtn" style="display:none" onclick="cancelSeniorityEdit()">取消編輯</button><button class="btn" onclick="clearSeniorityForm()">清除</button></div><div class="tableWrap"><table><thead><tr><th>員工編號</th><th>姓名</th><th>異動類型</th><th>開始</th><th>結束</th><th>影響年資</th><th>備註</th><th>操作</th></tr></thead><tbody id="seniorityBody"></tbody></table></div></section>
 <section class="card panel" id="leavePanel"><div class="panelHead"><div><h2>🏖️ 假別設定</h2><div class="status" id="leaveStatus">尚未儲存</div></div><button class="btn" onclick="closePanel('leavePanel')">收起</button></div><div class="grid"><div class="field"><label>假別名稱 *</label><input id="lName" placeholder="例如 病假"></div><div class="field"><label>計算單位</label><select id="lUnit"><option>日</option><option>半日</option><option>小時</option><option>分鐘</option></select></div><div class="field"><label>是否需主管審核</label><select id="lApproval"><option>是</option><option>否</option></select><div class="inlineHelp">選「是」＝送出後需主管核准；選「否」＝依系統規則直接成立。</div></div><div class="field"><label>薪資處理</label><select id="lPay"><option>依規則</option><option>給薪</option><option>不給薪</option><option>部分給薪</option></select></div><div class="field"><label>年度上限數值</label><input id="lLimit" type="number" min="0" step="0.5" placeholder="例如 12 或 30"><div class="inlineHelp">只填數字，單位請在右側選擇。</div></div>
@@ -69,7 +76,7 @@ details.targetDetails[open] summary::after{transform:rotate(180deg)}
   </div>
 </details></div><div class="field"><label>狀態</label><select id="pActive"><option>啟用</option><option>停用</option></select></div>
     <div class="field"><label>科目性質 *</label><select id="pContinuity"><option value="延續性">延續性</option><option value="臨時性">臨時性</option></select><div class="inlineHelp">延續性：每月持續帶入，直到條件改變。臨時性：只在需要的月份使用，例如團購、旅遊眷屬自費。</div></div></div><div class="field" style="margin-top:10px"><label>備註</label><textarea id="pNote"></textarea></div><div class="actions"><button class="btn primary" id="salarySaveBtn" onclick="saveSalary()">＋ 新增科目</button><button class="btn" id="salaryCancelBtn" style="display:none" onclick="cancelSalaryEdit()">取消編輯</button><button class="btn" onclick="clearSalaryForm()">清除</button></div><div class="tableWrap"><table><thead><tr><th>科目名稱</th><th>加減項</th><th>科目性質</th><th>適用對象</th><th>狀態</th><th>備註</th><th>操作</th></tr></thead><tbody id="salaryBody"></tbody></table></div></section>
-<div class="version">大量參數設定 v2.0.1｜2026-12-03｜正式配班與生效日</div></main>
+<div class="version">大量參數設定 v2.1.0｜2026-12-03｜正式配班與生效日</div></main>
 <script>
 
 const KEYS={
@@ -105,8 +112,6 @@ function closePanel(id){
 }
 
 const field=id=>document.getElementById(id);
-const bands=[['A','大班',3],['B','中班',3],['C','小班',3],['Y','幼幼班',3],['P','安親班',6]];
-const catalog=bands.flatMap(([prefix,grade,count])=>Array.from({length:count},(_,i)=>({code:prefix+(i+1),grade,dept:prefix==='P'?'安親部':'幼兒部'})));
 const roles=['主教','助教','助教2'];
 let plan=null, ticket='', busy=false;
 const taipeiDate=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -155,11 +160,17 @@ function options(id,items,blank){
   if(items.some(x=>x.value===old))select.value=old;
 }
 function draw(){
+  const rooms=plan?.catalog || [];
+  const catalog=rooms.filter(x=>x.active);
+  const title=x=>x.name===x.code?x.code:x.code+'（'+x.name+'）';
+  options('roomExisting',rooms.map(x=>({value:x.code,label:title(x)+(x.active?'':'（已停用）')})),'選擇班別');
+  roomFields();
+
   const dept=field('cDept').value;
   const grades=[...new Set(catalog.filter(x=>x.dept===dept).map(x=>x.grade))];
   options('cGrade',grades.map(g=>({value:g,label:g})),'請選年級');
   if(grades.length===1)field('cGrade').value=grades[0];
-  options('classPicker',catalog.filter(x=>x.dept===dept && x.grade===field('cGrade').value).map(x=>({value:x.code,label:x.code})),'請選班別');
+  options('classPicker',catalog.filter(x=>x.dept===dept && x.grade===field('cGrade').value).map(x=>({value:x.code,label:title(x)})),'請選班別');
   const people=plan?.people || [],code=field('classPicker').value;
   const personOption=p=>{
     const sameName=people.some(other=>other.id!==p.id && other.name===p.name);
@@ -174,10 +185,33 @@ function draw(){
   options('transferTeacher',people.filter(p=>dept && p.dept!==dept).map(personOption),'選擇原部門老師');
   const list=catalog.map(x=>{
     const members=people.filter(p=>p.code===x.code);
-    return '<tr>'+[x.dept,x.grade,x.code,...roles.map(role=>members.find(p=>p.role===role)?.name || '—'),members.filter(p=>!p.role).map(p=>p.name).join('、')].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
+    return '<tr>'+[x.dept,x.grade,title(x),...roles.map(role=>members.find(p=>p.role===role)?.name || '—'),members.filter(p=>!p.role).map(p=>p.name).join('、')].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
   });
   field('classBody').innerHTML=plan?list.join(''):'<tr><td colspan="7">請驗證後讀取正式配班。</td></tr>';
   field('outside').textContent=people.filter(p=>p.code && !catalog.some(c=>c.code===p.code)).map(p=>p.name+'（'+p.code+'）').join('、');
+}
+function roomFields(){
+  const kind=field('roomKind').value;
+  field('roomNew').hidden=kind!=='add';
+  field('roomExisting').hidden=kind==='add';
+  field('roomNameLabel').hidden=!['add','rename'].includes(kind);
+  const grades=field('roomDept').value==='安親部'?['安親班']:['幼幼班','小班','中班','大班'];
+  options('roomGrade',grades.map(g=>({value:g,label:g})),'請選年級');
+  if(grades.length===1)field('roomGrade').value=grades[0];
+}
+function saveRoom(){
+  operation(async()=>{
+    if(!plan || plan.date!==field('planDate').value)throw Error('請先讀取生效日的配班');
+    const kind=field('roomKind').value;
+    const code=(kind==='add'?field('roomCode'):field('roomExisting')).value.trim().toUpperCase();
+    const name=field('roomName').value.trim() || code;
+    if(!code)throw Error('請指定班碼');
+    const operationName=field('roomKind').selectedOptions[0].text;
+    if(!confirm(plan.date+' 起'+operationName+'：'+code+(['add','rename'].includes(kind)?' ｜ '+name:'')))return;
+    await requestPlan('editClassCatalog',{kind,code,name,grade:field('roomGrade').value,dept:field('roomDept').value,date:plan.date,revision:plan.revision});
+    field('roomCode').value='';field('roomName').value='';
+    await reloadPlan();
+  });
 }
 function commitPlan(transfer){
   operation(async()=>{
