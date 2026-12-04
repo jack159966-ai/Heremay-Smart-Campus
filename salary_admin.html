@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html data-password-locked lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v1.3</title>
+<title>和美智慧校園｜薪資計算 v1.3.1</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -97,11 +97,12 @@ main,
   min-width:135px;
 }
 </style>
+<style>html[data-password-locked] body > :not(dialog){display:none!important}dialog::backdrop{background:#eef3f8}dialog{border:1px solid #c8d6e4;border-radius:14px;padding:24px;color:#17324d}dialog button{margin:4px;padding:8px}</style>
 </head>
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>基本薪資、加班費、勞健保、請假扣款與固定／臨時代扣</p></div>
+  <div><h1>薪資計算</h1><p>v1.3.1｜基本薪資、加班費、勞健保、請假扣款與固定／臨時代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -181,6 +182,7 @@ main,
  </div>
 </div>
 
+<script src="desktop-password.js?v=1"></script>
 <script>
 const SERVICE_URL='https://script.google.com/macros/s/AKfycbzQIkRS3hLLiDMQj6WV6SyeEmFHO80f_Sl9qHciPkWpXZfuzggmfdTRLjtbvhhMZ624Zw/exec';
 let data={employees:[],profiles:[],fixedDeductions:[],temporaryDeductions:[],monthly:[],leaveHours:{}};
@@ -467,7 +469,8 @@ function deleteDeduction(kind,id){
  render();
  document.getElementById('status').textContent='刪除動作已暫存於本機，按「儲存薪資參數」後才會同步雲端。';
 }
-init();
+let initialized=false;
+desktopPassword.page(()=>{if(!initialized){initialized=true;init();}});
 </script>
 </body>
 </html>

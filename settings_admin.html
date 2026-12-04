@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>和美智慧校園｜大量參數設定 v1.3</title>
+<title>和美智慧校園｜大量參數設定 v2.1.3</title>
 <style>
 :root{--bg:#f3f8ff;--card:#fff;--line:#dce7f7;--deep:#173f75;--blue:#2f68d8;--soft:#edf4ff;--muted:#6d8095;--green:#27885f;--warn:#fff8e6;--warnline:#ffe0a0;--danger:#b84b4b;--shadow:0 10px 28px rgba(45,82,132,.10)}
 *{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",Arial,sans-serif;background:linear-gradient(180deg,#f6f9ff,#eef7ff);color:#20323d;min-height:100vh}.app{width:min(980px,100%);margin:0 auto;padding:18px 14px 38px}.top,.card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}.top{display:flex;align-items:center;gap:12px}.back,.btn{border:1px solid #cfe2ff;background:var(--soft);color:#245fc2;border-radius:14px;padding:10px 13px;font-weight:900;cursor:pointer}.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}.btn.danger{background:#fff1f1;color:var(--danger);border-color:#efcccc}h1,h2,h3{margin:0;color:var(--deep)}.sub{margin:5px 0 0;color:var(--muted);font-size:13px;font-weight:700}.note{background:var(--warn);border:1px solid var(--warnline);border-radius:18px;padding:12px;color:#755d2d;font-size:13px;line-height:1.6;margin-bottom:14px}.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.tool{min-height:122px;border:1px solid var(--line);border-radius:20px;background:#fff;padding:16px;text-align:left;cursor:pointer}.tool:hover{background:#f8fbff}.tool .icon{font-size:32px;display:block;margin-bottom:7px}.tool strong{display:block;color:var(--deep);font-size:18px}.tool span{display:block;color:var(--muted);font-size:13px;line-height:1.5;margin-top:5px}.panel{display:none}.panel.show{display:block}.panelHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.field label{display:block;font-size:12px;font-weight:900;color:#45627d;margin-bottom:5px}input,select,textarea{width:100%;border:1px solid #cfdef0;border-radius:12px;padding:10px 11px;font-size:14px;background:#fbfdff;color:#24384b}textarea{min-height:72px;resize:vertical}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.tableWrap{overflow:auto;border:1px solid #e3ebf6;border-radius:14px;margin-top:14px}table{width:100%;border-collapse:collapse;min-width:780px}th,td{padding:9px 10px;border-bottom:1px solid #edf1f7;text-align:left;font-size:12px;white-space:nowrap}th{background:#f5f9ff;color:#355d88;font-weight:900}.empty{text-align:center;color:#8295a9;padding:20px}.smallBtn{border:1px solid #d5e3f4;background:#f8fbff;color:#365d88;border-radius:10px;padding:6px 8px;font-weight:800;cursor:pointer}.smallBtn.danger{color:#a54747;background:#fff5f5;border-color:#efdddd}.status{font-size:12px;font-weight:900;color:#65809b}.version{text-align:center;color:#7890a6;font-size:12px;font-weight:800;margin-top:18px}.checks{display:grid;grid-template-columns:1fr;gap:8px;padding-top:2px}
@@ -20,6 +20,7 @@ details.targetDetails[open] summary::after{transform:rotate(180deg)}
 .targetSummary{font-size:12px;color:#6d8095;font-weight:800;margin-left:auto}
 @media(max-width:720px){.menu,.grid{grid-template-columns:1fr}.top{align-items:flex-start}.panelHead{align-items:flex-start;flex-direction:column}}
 #classPanel details>summary{cursor:pointer;list-style:none;border:1px solid #adc4e2;background:#f1f6fd;color:#244e80;border-radius:9px;padding:10px 14px;margin:9px 0 5px;font-weight:700;display:flex;align-items:center;justify-content:space-between}#classPanel details>summary::-webkit-details-marker{display:none}#classPanel details>summary::after{content:"展開";font-size:.85em}#classPanel details[open]>summary::after{content:"收起"}</style>
+<style>html[data-password-locked] body > :not(dialog){display:none!important}dialog::backdrop{background:#eef3f8}dialog{border:1px solid #c8d6e4;border-radius:14px;padding:24px;color:#17324d}dialog button{margin:4px;padding:8px}</style>
 </head><body><main class="app">
 <header class="top"><button class="back" onclick="location.href='admin.html'">← 返回主管首頁</button><div><h1>⚙️ 大量參數設定</h1><p class="sub">班級、人員、年資、假別與薪資參數集中在同一頁管理。</p></div></header>
 <div class="note">此版先把原本四個「尚未建置」入口做成可操作功能，資料先保存在目前瀏覽器，方便確認欄位與流程。<strong>尚未寫入正式 Google 雲端資料庫</strong>；介面確認後再接雲端，避免一開始就改動正式資料。</div>
@@ -76,7 +77,8 @@ details.targetDetails[open] summary::after{transform:rotate(180deg)}
   </div>
 </details></div><div class="field"><label>狀態</label><select id="pActive"><option>啟用</option><option>停用</option></select></div>
     <div class="field"><label>科目性質 *</label><select id="pContinuity"><option value="延續性">延續性</option><option value="臨時性">臨時性</option></select><div class="inlineHelp">延續性：每月持續帶入，直到條件改變。臨時性：只在需要的月份使用，例如團購、旅遊眷屬自費。</div></div></div><div class="field" style="margin-top:10px"><label>備註</label><textarea id="pNote"></textarea></div><div class="actions"><button class="btn primary" id="salarySaveBtn" onclick="saveSalary()">＋ 新增科目</button><button class="btn" id="salaryCancelBtn" style="display:none" onclick="cancelSalaryEdit()">取消編輯</button><button class="btn" onclick="clearSalaryForm()">清除</button></div><div class="tableWrap"><table><thead><tr><th>科目名稱</th><th>加減項</th><th>科目性質</th><th>適用對象</th><th>狀態</th><th>備註</th><th>操作</th></tr></thead><tbody id="salaryBody"></tbody></table></div></section>
-<div class="version">大量參數設定 v2.1.2｜2026-12-03｜正式配班與生效日</div></main>
+<div class="version">大量參數設定 v2.1.3｜2026-12-04｜正式配班與生效日</div></main>
+<script src="desktop-password.js?v=1"></script>
 <script>
 
 const KEYS={
@@ -98,7 +100,21 @@ let seniority=read(KEYS.seniority);
 let leaves=read(KEYS.leaves);
 let salary=read(KEYS.salary);
 
+let protectedPanel = '';
 function openPanel(id){
+  if(protectedPanel){desktopPassword.exit();protectedPanel='';}
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));
+  if(id==='seniorityPanel' || id==='salaryPanel'){
+    protectedPanel=id;
+    desktopPassword.start({
+      verify:desktopPassword.personnel,
+      lock(){document.getElementById(id).classList.remove('show');},
+      unlock(){showPanel(id);},
+      back(){protectedPanel='';}
+    });
+  }else showPanel(id);
+}
+function showPanel(id){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));
   const p=document.getElementById(id);
   if(!p) return;
@@ -107,6 +123,7 @@ function openPanel(id){
   p.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function closePanel(id){
+  if(id===protectedPanel){desktopPassword.exit();protectedPanel='';}
   const p=document.getElementById(id);
   if(p) p.classList.remove('show');
 }
