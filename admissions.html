@@ -2,7 +2,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f7f5ed;color:#203c3c;font:16px/1.65 "Noto Sans TC","Microsoft JhengHei",sans-serif}main{max-width:880px;margin:auto;padding:18px}header,section,dialog{background:white;border:1px solid #d9e3dd;border-radius:18px;padding:clamp(16px,4vw,30px);margin:12px 0}header{display:flex;align-items:center;gap:18px;background:#ecf5ef}header img{width:80px;height:80px;object-fit:contain;border-radius:16px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(22px,4vw,32px)}label{display:block;margin:8px 0;font-weight:600}input,select,textarea,button{font:inherit;border-radius:8px}input,select,textarea{width:100%;border:1px solid #93aba1;padding:8px;background:white;color:inherit}textarea{min-height:80px}button,.link{display:inline-block;background:#245f4e;color:white;padding:9px 14px;border:0;margin:4px 5px 4px 0;cursor:pointer;text-decoration:none;border-radius:8px}button:disabled{opacity:.55}button.light,.link{background:#e2eee7;color:#204d40}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:4px 14px}.slot,fieldset{border:1px solid #d4ded7;padding:10px;border-radius:10px;margin:8px 0}.slot input{width:auto;margin-right:12px}.note{white-space:pre-wrap}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #ccd8d2;padding:7px}.scroll{overflow-x:auto}footer{font-size:14px}.error{color:#8d301c}dialog{position:fixed;margin:auto;max-width:90vw}dialog::backdrop{background:#1236}[hidden]{display:none!important}#printArea{display:none}@media print{main,dialog{display:none!important}#printArea{display:block}thead{display:table-header-group}tr{break-inside:avoid}body{background:white;font-size:11pt}th img{width:44px;vertical-align:middle;margin-right:8px}}
 </style></head><body><main><header><img src="assets/logo.png" alt="和美幼兒園城堡標誌"><div>私立和美幼兒園<h1>招生說明會報名</h1></div><button type="button" class="light" style="margin-left:auto;align-self:flex-start;white-space:nowrap" onclick="leavePage()">退出</button></header>
 <section id="intro">讀取場次中…</section><section id="content" hidden></section>
-<footer>和美招生說明會 v1.3.4 <button class="light" onclick="location.reload()">檢查更新</button></footer></main><p id="progress" hidden style="position:fixed;bottom:8px;left:20px;background:white;padding:10px" role="status">資料處理中…</p><dialog id="feedback"><p id="msg" class="note"></p><button onclick="this.closest('dialog').close()">確定</button></dialog>
+<footer>和美招生說明會 v1.3.5 <button class="light" onclick="location.reload()">檢查更新</button></footer></main><p id="progress" hidden style="position:fixed;bottom:8px;left:20px;background:white;padding:10px" role="status">資料處理中…</p><dialog id="feedback"><p id="msg" class="note"></p><button onclick="this.closest('dialog').close()">確定</button></dialog>
 <script>const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const publicService='https://script.google.com/macros/s/AKfycbzEhAC1y7rSc9mQavqdaTAz-3j_B7jlqVOd-b4CPwcxEAc4xrNHiHL754yM4qlT27hO/exec';
@@ -48,11 +48,16 @@ let kidId=0;
 function addKid(c){
  const n=++kidId,k=document.createElement('fieldset');k.dataset.id=n;
  k.innerHTML='<legend>幼兒資料</legend><div class="grid">'+field('name'+n,'幼兒姓名','text',c.name)+field('birth'+n,'出生年月日','date',c.birth)+pick('sex'+n,'性別',['','男','女'],c.sex)+pick('care'+n,'目前照顧情形',['','家人','保母','托嬰中心','其他幼兒園'],c.care)+'</div><output></output> <button class="light" type="button">移除此位</button>';
- $('kids').append(k);const render=()=>{const b=val('birth'+n);k.querySelector('output').textContent=b?(config.grades.find(g=>b>=g.from&&b<=g.to)?.label||'年級請洽園方確認'):'';};$('birth'+n).oninput=render;render();k.querySelector('button').onclick=()=>{if($('kids').children.length>1)k.remove();};
+ $('kids').append(k);const render=()=>{const b=val('birth'+n);k.querySelector('output').textContent=b?(config.grades.find(g=>b>=g.from&&b<=g.to)?.label||'出生日期不符合本學年度招生範圍，無法報名。'):'';};$('birth'+n).oninput=render;render();k.querySelector('button').onclick=()=>{if($('kids').children.length>1)k.remove();};
 }
 function collect(){
  const d={};for(const id of ['parent','email','home','work','city','district','street'])d[id]=val(id);
- d.children=Array.from($('kids').children,k=>Object.fromEntries(['name','birth','sex','care'].map(id=>[id,val(id+k.dataset.id)])));return d;
+ d.children=Array.from($('kids').children,k=>Object.fromEntries(['name','birth','sex','care'].map(id=>[id,val(id+k.dataset.id)])));
+ for(const [i,child] of d.children.entries()){
+  if(!config.grades.some(g=>child.birth>=g.from&&child.birth<=g.to))
+   throw Error('第'+(i+1)+'位幼兒的出生日期須落在本學年度招生範圍內，請確認後再送出。');
+ }
+ return d;
 }
 const y=new URLSearchParams(location.search).get('year')||'';let config,record,phone,birth;
 const box=$('content');
