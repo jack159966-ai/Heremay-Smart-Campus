@@ -2,13 +2,13 @@
 *{box-sizing:border-box}body{margin:0;background:#f7f5ed;color:#203c3c;font:16px/1.65 "Noto Sans TC","Microsoft JhengHei",sans-serif}main{max-width:880px;margin:auto;padding:18px}header,section,dialog{background:white;border:1px solid #d9e3dd;border-radius:18px;padding:clamp(16px,4vw,30px);margin:12px 0}header{display:flex;align-items:center;gap:18px;background:#ecf5ef}header img{width:80px;height:80px;object-fit:contain;border-radius:16px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(22px,4vw,32px)}label{display:block;margin:8px 0;font-weight:600}input,select,textarea,button{font:inherit;border-radius:8px}input,select,textarea{width:100%;border:1px solid #93aba1;padding:8px;background:white;color:inherit}textarea{min-height:80px}button,.link{display:inline-block;background:#245f4e;color:white;padding:9px 14px;border:0;margin:4px 5px 4px 0;cursor:pointer;text-decoration:none;border-radius:8px}button:disabled{opacity:.55}button.light,.link{background:#e2eee7;color:#204d40}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:4px 14px}.slot,fieldset{border:1px solid #d4ded7;padding:10px;border-radius:10px;margin:8px 0}.slot input{width:auto;margin-right:12px}.note{white-space:pre-wrap}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #ccd8d2;padding:7px}.scroll{overflow-x:auto}footer{font-size:14px}.error{color:#8d301c}dialog{position:fixed;margin:auto;max-width:90vw}dialog::backdrop{background:#1236}[hidden]{display:none!important}#printArea{display:none}@media print{main,dialog{display:none!important}#printArea{display:block}thead{display:table-header-group}tr{break-inside:avoid}body{background:white;font-size:11pt}th img{width:44px;vertical-align:middle;margin-right:8px}}
 .registerNow{display:block;width:100%;padding:14px 20px;margin:10px 0;background:#963d26;color:white;font-size:1.2rem;font-weight:700}.registerNow:focus-visible{outline:3px solid #173e66;outline-offset:3px}</style></head><body><main><header><img src="assets/logo.png" alt="和美幼兒園城堡標誌"><div>私立和美幼兒園<h1>招生說明會報名</h1></div><button type="button" class="light" style="margin-left:auto;align-self:flex-start;white-space:nowrap" onclick="leavePage()">退出</button></header>
 <section id="intro">讀取場次中…</section><section id="content" hidden></section>
-<footer>和美招生說明會 家長端 v1.4.0 <button class="light" onclick="location.reload()">檢查更新</button></footer></main><p id="progress" hidden style="position:fixed;bottom:8px;left:20px;background:white;padding:10px" role="status">資料處理中…</p><dialog id="feedback"><p id="msg" class="note"></p><button onclick="this.closest('dialog').close()">確定</button></dialog>
+<footer>和美招生說明會 家長端 v1.4.1 <button class="light" onclick="location.reload()">檢查更新</button></footer></main><p id="progress" hidden style="position:fixed;bottom:8px;left:20px;background:white;padding:10px" role="status">資料處理中…</p><dialog id="feedback"><p id="msg" class="note"></p><button onclick="this.closest('dialog').close()">確定</button></dialog>
 <script>const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const publicService='https://script.google.com/macros/s/AKfycbzEhAC1y7rSc9mQavqdaTAz-3j_B7jlqVOd-b4CPwcxEAc4xrNHiHL754yM4qlT27hO/exec';
 async function rpc(action,...args){
  const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),60000);
+ const timer=setTimeout(()=>controller.abort(),action==='transact'?20000:35000);
  let reply;
  try{
   const response=await fetch(publicService,{method:'POST',credentials:'omit',redirect:'follow',signal:controller.signal,
@@ -16,7 +16,7 @@ async function rpc(action,...args){
   if(!response.ok)throw Error();
   reply=await response.json();
  }catch{
-  throw Error(action==='transact'?'尚未收到送出結果。請用報名手機與幼兒生日查詢，再決定是否重送。':'讀取失敗，請確認網路後重新整理。');
+  const err=Error(action==='transact'?'尚未收到送出結果。請以原報名手機查詢。':'讀取失敗，請確認網路後重新整理。');err.uncertain=true;throw err;
  }finally{clearTimeout(timer);}
  if(!reply.ok)throw Error(reply.message||'請重新查詢。');
  return reply.value;
@@ -110,9 +110,25 @@ function parseRocBirth(value){
  }
  throw Error('請輸入民國出生年月日，例如 112 年 3 月 8 日請填 1120308。');
 }
-function entry(existing,number=''){
- screen('<h2>'+(existing?'查詢／改期／取消':'我要報名')+'</h2>'+field('mobile','報名手機（查詢、改期或取消報名時，用來驗證身分）','tel',number)+(existing?'<label>任一位已登記幼兒的生日（民國年月日）<input id="verifyBirth" inputmode="numeric" placeholder="例如 1120308" maxlength="7"></label>':'')+'<button id="next">下一步</button><button class="light" onclick="back()">返回</button>');
- $('next').onclick=()=>work(async()=>{phone=val('mobile');if(existing){birth=parseRocBirth(val('verifyBirth'));record=await rpc('lookup',y,phone,birth);config=await rpc('getPublic',y);form(true);}else if(await rpc('phoneExists',y,phone)){entry(true,phone);feedback('這支手機已報名，請輸入幼兒生日查詢。');}else{record=null;config=await rpc('getPublic',y);form(false);}});
+let device='';
+const deviceKeys=new Map();
+function onDevice(number){
+ const key='heremay.admissions.device.'+y+'.'+number.normalize('NFKC').replace(/[\s()-]/g,'').replace(/^\+886/,'0');
+ if(deviceKeys.has(key))return deviceKeys.get(key);
+ let token;try{token=localStorage.getItem(key);}catch{}
+ if(!token){token=crypto.randomUUID();try{localStorage.setItem(key,token);}catch{}}
+ deviceKeys.set(key,token);return token;
+}
+function entry(existing,number='',verify=false){
+ screen('<h2>'+(existing?'查詢／改期／取消':'我要報名')+'</h2>'+field('mobile','報名手機（查詢或修改報名用）','tel',number)+(verify?'<label>這支裝置首次查詢，請核對一次幼兒生日（民國年月日）<input id="verifyBirth" inputmode="numeric" placeholder="例如 1120308"></label>':'')+'<button id="next">下一步</button><button class="light" onclick="back()">返回</button>');
+ $('next').onclick=()=>work(async()=>{
+  phone=val('mobile');device=onDevice(phone);birth=verify?parseRocBirth(val('verifyBirth')):'';
+  if(existing || await rpc('phoneExists',y,phone)){
+   try{record=await rpc('lookup',y,phone,birth,device);}
+   catch(e){if(!verify && e.message.includes('裝置核對')){entry(true,phone,true);return;}throw e;}
+   config=await rpc('getPublic',y);form(true);
+  }else{record=null;config=await rpc('getPublic',y);form(false);}
+ });
 }
 function slots(manage){return config.sessions.map((s,i)=>'<label class="slot"><input type="radio" name="slot" value="'+i+'" '+(manage&&record.slot===i?'checked':!s.left&&!s.waitLeft?'disabled':'')+'>'+stamp(s.date)+'　'+(s.left?'正取剩 '+s.left+' 戶':s.waitLeft?'可候補，剩 '+s.waitLeft+' 戶':'正取與候補已滿')+'</label>').join('');}
 function form(manage){
@@ -124,12 +140,18 @@ function form(manage){
 function submit(op){work(async()=>{
  const selected=document.querySelector('input[name=slot]:checked');
  if(!selected&&op!=='取消')throw Error('請選擇場次。');
- const p={...(op==='新增'?collect():{}),op,y,phone,birth:birth||'',id:record?.id||'',rev:record?.rev||'',slot:Number(selected?.value||0),extra:$('extra').selectedIndex};
+ const p={...(op==='新增'?collect():{}),op,y,phone,device,requestId:crypto.randomUUID(),birth:birth||'',id:record?.id||'',rev:record?.rev||'',slot:Number(selected?.value||0),extra:$('extra').selectedIndex};
  if(op!=='取消'&&(!record||record.slot!==p.slot)&&!config.sessions[p.slot].left){
   if(!confirm('這場正取已滿，要登記候補嗎？有空位時會依序自動遞補。'))return;
   p.acceptWait=true;
  }
- let result;try{result=await rpc('transact',p);}catch(e){rpc('getPublic',y).then(next=>{config=next;if($('slots'))$('slots').innerHTML=slots(op!=='新增');home();}).catch(()=>{});throw e;}
+ let result;
+ try{result=await rpc('transact',p);}
+ catch(e){
+  if(!e.uncertain)throw e;
+  $('progress').textContent='正在確認這筆報名的送出結果…';
+  try{result=await rpc('transact',p);}finally{$('progress').textContent='資料處理中…';}
+ }
  const msg=op==='取消'?'已取消報名':result.waiting?'候補登記成功':op==='新增'?'報名成功！':'報名已更新！';
  screen('<h2>'+msg+'</h2><p>'+stamp(result.date)+'</p>'+(result.active&&result.waiting?'<p>有空位時將依序遞補，由園方電話通知。</p>':result.active?'<p>出席家長 '+(1+result.extra)+' 人。園方將於活動前幾天致電提醒您。</p>':'')+'<button onclick="back()">返回</button>');feedback(msg);rpc('getPublic',y).then(next=>{config=next;home();}).catch(()=>{});
 });}
