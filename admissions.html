@@ -2,7 +2,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f7f5ed;color:#203c3c;font:16px/1.65 "Noto Sans TC","Microsoft JhengHei",sans-serif}main{max-width:880px;margin:auto;padding:18px}header,section,dialog{background:white;border:1px solid #d9e3dd;border-radius:18px;padding:clamp(16px,4vw,30px);margin:12px 0}header{display:flex;align-items:center;gap:18px;background:#ecf5ef}header img{width:80px;height:80px;object-fit:contain;border-radius:16px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(22px,4vw,32px)}label{display:block;margin:8px 0;font-weight:600}input,select,textarea,button{font:inherit;border-radius:8px}input,select,textarea{width:100%;border:1px solid #93aba1;padding:8px;background:white;color:inherit}textarea{min-height:80px}button,.link{display:inline-block;background:#245f4e;color:white;padding:9px 14px;border:0;margin:4px 5px 4px 0;cursor:pointer;text-decoration:none;border-radius:8px}button:disabled{opacity:.55}button.light,.link{background:#e2eee7;color:#204d40}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:4px 14px}.slot,fieldset{border:1px solid #d4ded7;padding:10px;border-radius:10px;margin:8px 0}.slot input{width:auto;margin-right:12px}.note{white-space:pre-wrap}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #ccd8d2;padding:7px}.scroll{overflow-x:auto}footer{font-size:14px}.error{color:#8d301c}dialog{position:fixed;margin:auto;max-width:90vw}dialog::backdrop{background:#1236}[hidden]{display:none!important}#printArea{display:none}@media print{main,dialog{display:none!important}#printArea{display:block}thead{display:table-header-group}tr{break-inside:avoid}body{background:white;font-size:11pt}th img{width:44px;vertical-align:middle;margin-right:8px}}
 .registerNow{display:block;width:100%;padding:14px 20px;margin:10px 0;background:#963d26;color:white;font-size:1.2rem;font-weight:700}.registerNow:focus-visible{outline:3px solid #173e66;outline-offset:3px}#kids .grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}.kidPair{grid-column:1/-1;display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:14px}.kidPair select{min-width:0}.kidPair label:first-child select{padding-inline:5px}#kids fieldset{min-width:0}.gradeResult{display:block;padding:9px;border:1px solid #cadbd2;border-radius:8px;background:#edf5ef;color:#204d40}@media(max-width:720px){#kids .grid{grid-template-columns:1fr}} </style></head><body><main><header><img src="assets/logo.png" alt="和美幼兒園城堡標誌"><div>私立和美幼兒園<h1>新生參觀說明會報名系統</h1></div><button type="button" class="light" style="margin-left:auto;align-self:flex-start;white-space:nowrap" onclick="leavePage()">退出</button></header>
 <section id="intro">讀取場次中…</section><section id="content" hidden></section>
-<footer>和美新生參觀說明會 家長端 v1.5.18 <button class="light" onclick="location.reload()">檢查更新</button></footer></main><p id="progress" hidden style="position:fixed;bottom:8px;left:20px;background:white;padding:10px" role="status">資料處理中…</p><dialog id="feedback"><p id="msg" class="note"></p><button onclick="this.closest('dialog').close()">確定</button></dialog>
+<footer>和美新生參觀說明會 家長端 v1.5.19 <button class="light" onclick="location.reload()">檢查更新</button></footer></main><p id="progress" hidden style="position:fixed;bottom:8px;left:20px;background:white;padding:10px" role="status">資料處理中…</p><dialog id="feedback"><p id="msg" class="note"></p><button onclick="this.closest('dialog').close()">確定</button></dialog>
 <script>const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const publicService='https://script.google.com/macros/s/AKfycbzEhAC1y7rSc9mQavqdaTAz-3j_B7jlqVOd-b4CPwcxEAc4xrNHiHL754yM4qlT27hO/exec';
@@ -102,10 +102,17 @@ if(returnAdmin)document.querySelector('[onclick="leavePage()"]').textContent='�
 function leavePage(){
  if(!box.hidden && box.querySelector('input') && !confirm('退出後需重新填寫尚未送出的資料。確定退出？'))return;
  if(returnAdmin){location.replace(returnAdmin);return;}
- if(window.opener||history.length===1)window.close();
- if(window.closed)return;
- if(history.length>1){history.back();return;}
- location.replace('admissions-exit.html');
+ // Some in-app browsers ignore close or back without reporting an error.
+ const exitUrl=new URL('admissions-exit.html',location.href).href;
+ const fallback=setTimeout(()=>location.replace(exitUrl),1200);
+ window.addEventListener('pagehide',()=>clearTimeout(fallback),{once:true});
+ try{
+  if(window.opener||history.length===1)window.close();
+  if(window.closed)return;
+  if(history.length>1){history.back();return;}
+ }catch{}
+ clearTimeout(fallback);
+ location.replace(exitUrl);
 }
 function home(){const a=config;
  $('intro').innerHTML='<h2>'+esc(y)+' 學年度新生參觀說明會</h2>'+(a.state==='開放'?'<button class="registerNow" onclick="entry(false)">我要報名</button><button class="light" onclick="entry(true)">查詢／改期／取消</button>':'<strong>本學年度報名已'+esc(a.state)+'</strong>')+noticeView(a.blocks,a.notice)+'<table><tr><th>年級</th><th>出生日期（含起訖日）</th></tr>'+a.grades.map(g=>'<tr><td>'+g.label+'</td><td>'+stamp(g.from)+' ～ '+stamp(g.to)+'</td></tr>').join('')+'</table>'+a.sessions.map((s,i)=>'<p>第'+(i+1)+'場　'+stamp(s.date)+'　'+(s.left?'正取剩 '+s.left:s.waitLeft?'可候補，剩 '+s.waitLeft:'正取與候補已滿')+'</p>').join('');
