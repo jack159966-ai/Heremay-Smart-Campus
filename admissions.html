@@ -94,6 +94,7 @@ function screen(html){box.hidden=false;box.innerHTML=html;box.scrollIntoView();}
 function back(){box.hidden=true;$('intro').scrollIntoView();}
 const returnAdmin=(()=>{
  try{const u=new URL(new URLSearchParams(location.search).get('returnAdmin'));
+ if(u.origin===location.origin && u.pathname===new URL('admissions-office.html',location.href).pathname)return u.href;
  if(u.origin==='https://script.google.com' && /^\/macros\/s\/[\w-]+\/exec$/.test(u.pathname) && u.searchParams.get('page')==='admin')return u.href;
  }catch{}return '';
 })();

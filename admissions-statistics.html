@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-Hant"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}body{background:#f7f5ed;color:#203c3c;font:17px/1.6 system-ui;margin:0}main{max-width:900px;margin:auto;padding:18px}header{display:flex;align-items:center;justify-content:space-between}section{background:white;padding:18px;border-radius:16px;margin-bottom:12px}select,button{font:inherit;padding:8px;border-radius:8px}select{width:100%}label{display:block;margin:8px 0}button{background:#9e2751;color:white;border:0}a{color:#235746}table{border-collapse:collapse;white-space:nowrap}td,th{border:1px solid #aaa;padding:6px}#grid{overflow:auto}p{overflow-wrap:anywhere}
+.writing{width:100%;min-width:720px;table-layout:fixed;white-space:normal}.writing td{height:22mm;white-space:pre-line;overflow-wrap:anywhere}article h2{font-size:1.05rem}
+@media print{article+article{break-before:page}table.writing{min-width:0;font-size:18pt}#status{display:none}@page{size:A4 landscape;margin:8mm}header a,label,button,#sheet,main>p{display:none}section,main{padding:0;margin:0;max-width:none}#grid{overflow:visible}table{width:100%;white-space:normal;font-size:9pt}td,th{overflow-wrap:anywhere;padding:1mm}tr{break-inside:avoid}}
+.mainActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.mainActions>*{margin:0;text-align:center}
+</style><style id="reportOrientation" media="print"></style></head><body data-service="" data-year="" data-edit=""><main><header><h1>統計表</h1><a id="returnOffice" href="admissions-office.html">返回管理首頁</a></header><section>
+<label>場次<select id="slot"><option value="-1">全部場次</option></select></label>
+<label>格式<select id="format"><option>Excel</option><option>PDF</option></select></label>
+<label>表單<select id="kind"></select></label><button id="get" disabled>下載 Excel</button> <button id="paper" type="button" disabled>列印目前表單</button> <a id="sheet" target="_blank" hidden>開啟年度 Google 試算表</a>
+<p id="status" role="status"></p><div id="grid"></div></section><p>主管統計表 v1.5.14 <button onclick="location.reload()">檢查更新</button></p></main>
+<script src="admissions-office-api.js"></script><script>
+const year=document.body.dataset.year,el=id=>document.getElementById(id);
+document.getElementById('returnOffice').href=officeUrl.href+'?year='+encodeURIComponent(year);
+const call=campusCall;
+let tables={},data,busy=false;
+function options(){const pdf=el('format').value==='PDF';el('kind').replaceChildren(...(pdf?['報到簽名表','電話通知表']:['家庭名冊','幼兒明細','電話通知表']).map(x=>new Option(x,x)));draw();}
+function reportDate(s){return s.replace(/^(\d{4})-(\d\d)-(\d\d)T/,(_,y,m,d)=>(Number(y)-1911)+'年'+Number(m)+'月'+Number(d)+'日 ');}
+function draw(){
+ if(!data)return;
+ const slot=Number(el('slot').value),kind=el('kind').value,pdf=el('format').value==='PDF';
+ document.querySelector('header h1').textContent=kind==='報到簽名表'?'簽到表':'統計表';
+ el('reportOrientation').textContent=pdf&&kind==='報到簽名表'?'@page{size:A4 portrait;margin:8mm}':'';
+ el('get').textContent=pdf?'下載 PDF':'下載 Excel';
+ const grid=document.createElement('table'),rows=[];
+ if(tables[kind])rows.push(tables[kind][0],...tables[kind].slice(1).filter(r=>slot===-1||r[2]==='第'+(slot+1)+'場'));
+ else{
+  const sign=kind==='報到簽名表',body=document.createDocumentFragment();let count=0;
+  data.a.sessions.forEach((session,index)=>{
+   if(slot!==-1&&slot!==index)return;
+   const section=document.createElement('article'),title=document.createElement('h2'),table=document.createElement('table');
+   title.textContent=year+'學年度'+(sign?'':' '+kind)+'｜第'+(index+1)+'場 '+reportDate(session.date);section.append(title,table);
+   table.className='writing';const cols=document.createElement('colgroup');
+   for(const width of (sign?[20,20,18,42]:[10,10,14,12,12,17,25])){const col=document.createElement('col');col.style.width=width+'%';cols.append(col);}table.append(cols);
+   const header=table.createTHead().insertRow();for(const name of (sign?['幼兒','家長','出席人數','家長簽名']:['幼兒','家長','手機','住家市話','公司市話','聯絡結果','備註'])){const th=document.createElement('th');th.textContent=name;header.append(th);}
+   const records=data.records.filter(r=>r.active&&!r.waiting&&r.slot===index),tb=table.createTBody();
+   for(const r of records){const line=tb.insertRow();for(const value of [r.children.map(c=>c.name).join('、'),r.parent,...(sign?[1+r.extra,'']:[r.phone,r.home,r.work,'□ 完成\n□ 號碼有誤',''])])line.insertCell().textContent=value??'';}
+   count+=records.length;body.append(section);
+  });el('grid').replaceChildren(body);el('status').textContent='共 '+count+' 筆。';return;
+ }
+ for(const [i,row] of rows.entries()){const tr=grid.insertRow();for(const value of row){const c=document.createElement(i?'td':'th');c.textContent=value??'';tr.append(c);}}
+ if(kind==='家庭名冊'){
+ const lookup=new Map(data.records.filter(r=>r.active).map(r=>[r.number,r.id]));
+ for(let i=0;i<rows.length;i++){const cell=grid.rows[i].insertCell();if(!i){cell.textContent='管理';continue;}const id=lookup.get(rows[i][0]);if(id){const link=document.createElement('a');link.textContent='查看／修改';link.href=document.body.dataset.service+'?page=admin&year='+year+'&edit='+encodeURIComponent(id);cell.append(link);}}
+ }
+ el('grid').replaceChildren(grid);el('status').textContent='共 '+(rows.length-1)+' 筆。';
+}
+el('paper').onclick=()=>window.print();
+el('slot').onchange=draw;el('format').onchange=options;el('kind').onchange=draw;
+el('get').onclick=async()=>{
+ if(busy)return;busy=true;el('get').disabled=true;
+ try{const kind=el('kind').value,mode=el('format').value==='PDF'?(kind==='報到簽名表'?'signPdf':'contactPdf'):kind==='電話通知表'?'contactExcel':kind==='家庭名冊'?'familyExcel':'kidsExcel';
+ const r=await call('exportAdmissions',year,mode,Number(el('slot').value)),a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.bytes),c=>c.charCodeAt(0))],{type:r.type}));a.download=r.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ }catch(e){el('status').textContent=e.message;}finally{busy=false;el('get').disabled=false;}
+};
+(async()=>{try{const result=await call('fullRoster',year);tables=result.tables;data=await call('adminData',year);data.a.sessions.forEach((s,i)=>el('slot').add(new Option('第'+(i+1)+'場　'+reportDate(s.date),i)));el('sheet').href=result.url;el('sheet').hidden=false;options();el('get').disabled=false;el('paper').disabled=false;}catch(e){el('status').textContent=e.message;}})();
+</script></body></html>
+
