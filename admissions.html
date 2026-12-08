@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>和美幼兒園｜新生參觀說明會報名系統</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f7f5ed;color:#203c3c;font:16px/1.65 "Noto Sans TC","Microsoft JhengHei",sans-serif}main{max-width:880px;margin:auto;padding:18px}header,section,dialog{background:white;border:1px solid #d9e3dd;border-radius:18px;padding:clamp(16px,4vw,30px);margin:12px 0}header{display:flex;align-items:center;gap:18px;background:#ecf5ef}header img{width:80px;height:80px;object-fit:contain;border-radius:16px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(22px,4vw,32px)}label{display:block;margin:8px 0;font-weight:600}input,select,textarea,button{font:inherit;border-radius:8px}input,select,textarea{width:100%;border:1px solid #93aba1;padding:8px;background:white;color:inherit}textarea{min-height:80px}button,.link{display:inline-block;background:#245f4e;color:white;padding:9px 14px;border:0;margin:4px 5px 4px 0;cursor:pointer;text-decoration:none;border-radius:8px}button:disabled{opacity:.55}button.light,.link{background:#e2eee7;color:#204d40}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:4px 14px}.slot,fieldset{border:1px solid #d4ded7;padding:10px;border-radius:10px;margin:8px 0}.slot input{width:auto;margin-right:12px}.note{white-space:pre-wrap}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #ccd8d2;padding:7px}.scroll{overflow-x:auto}footer{font-size:14px}.error{color:#8d301c}dialog{position:fixed;margin:auto;max-width:90vw}dialog::backdrop{background:#1236}[hidden]{display:none!important}#printArea{display:none}@media print{main,dialog{display:none!important}#printArea{display:block}thead{display:table-header-group}tr{break-inside:avoid}body{background:white;font-size:11pt}th img{width:44px;vertical-align:middle;margin-right:8px}}
-.registerNow{display:block;width:100%;padding:14px 20px;margin:10px 0;background:#963d26;color:white;font-size:1.2rem;font-weight:700}.registerNow:focus-visible{outline:3px solid #173e66;outline-offset:3px}#kids .grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}.kidPair{grid-column:1/-1;display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:14px}.kidPair select{min-width:0}.kidPair label:first-child select{padding-inline:5px}#kids fieldset{min-width:0}.gradeResult{display:block;padding:9px;border:1px solid #cadbd2;border-radius:8px;background:#edf5ef;color:#204d40}@media(max-width:720px){#kids .grid{grid-template-columns:1fr}} </style></head><body><main><header><img src="assets/logo.png" alt="和美幼兒園城堡標誌"><div>私立和美幼兒園<h1>新生參觀說明會報名系統</h1></div><button type="button" class="light" style="margin-left:auto;align-self:flex-start;white-space:nowrap" onclick="leavePage()">退出</button></header>
+.registerNow{display:block;width:100%;padding:14px 20px;margin:10px 0;background:#963d26;color:white;font-size:1.2rem;font-weight:700}.registerNow:focus-visible{outline:3px solid #173e66;outline-offset:3px}#kids .grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}.kidPair{grid-column:1/-1;display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:14px}.kidPair select{min-width:0}.kidPair label:first-child select{padding-inline:5px}#kids fieldset{min-width:0}.gradeResult{display:block;padding:9px;border:1px solid #cadbd2;border-radius:8px;background:#edf5ef;color:#204d40}@media(max-width:720px){#kids .grid{grid-template-columns:1fr}} button:disabled{opacity:.5}#entryHint{display:block}</style></head><body><main><header><img src="assets/logo.png" alt="和美幼兒園城堡標誌"><div>私立和美幼兒園<h1>新生參觀說明會報名系統</h1></div><button type="button" class="light" style="margin-left:auto;align-self:flex-start;white-space:nowrap" onclick="leavePage()">退出</button></header>
 <section id="intro">讀取場次中…</section><section id="content" hidden></section>
-<footer>和美新生參觀說明會 家長端 v1.5.19 <button class="light" onclick="location.reload()">檢查更新</button></footer></main><p id="progress" hidden style="position:fixed;bottom:8px;left:20px;background:white;padding:10px" role="status">資料處理中…</p><dialog id="feedback"><p id="msg" class="note"></p><button onclick="this.closest('dialog').close()">確定</button></dialog>
+<footer>和美新生參觀說明會 家長端 v1.5.23 <button class="light" onclick="location.reload()">檢查更新</button></footer></main><p id="progress" hidden style="position:fixed;bottom:8px;left:20px;background:white;padding:10px" role="status">資料處理中…</p><dialog id="feedback"><p id="msg" class="note"></p><button onclick="this.closest('dialog').close()">確定</button></dialog>
 <script>const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const publicService='https://script.google.com/macros/s/AKfycbzEhAC1y7rSc9mQavqdaTAz-3j_B7jlqVOd-b4CPwcxEAc4xrNHiHL754yM4qlT27hO/exec';
@@ -40,14 +40,14 @@ function stamp(s){return s.replace(/^(\d{4})-(\d{2})-(\d{2})/,(_,y,m,d)=>(Number
 const grades=['幼幼班','小班','中班','大班'];
 const cities={"桃園市": ["觀音區", "中壢區", "新屋區", "大園區", "平鎮區", "龍潭區", "楊梅區", "桃園區", "龜山區", "八德區", "大溪區", "復興區", "蘆竹區"], "臺北市": ["中正區", "大同區", "中山區", "松山區", "大安區", "萬華區", "信義區", "士林區", "北投區", "內湖區", "南港區", "文山區"], "基隆市": ["仁愛區", "信義區", "中正區", "中山區", "安樂區", "暖暖區", "七堵區"], "新北市": ["萬里區", "金山區", "板橋區", "汐止區", "深坑區", "石碇區", "瑞芳區", "平溪區", "雙溪區", "貢寮區", "新店區", "坪林區", "烏來區", "永和區", "中和區", "土城區", "三峽區", "樹林區", "鶯歌區", "三重區", "新莊區", "泰山區", "林口區", "蘆洲區", "五股區", "八里區", "淡水區", "三芝區", "石門區"], "連江縣": ["南竿鄉", "北竿鄉", "莒光鄉", "東引鄉"], "宜蘭縣": ["宜蘭市", "壯圍鄉", "頭城鎮", "礁溪鄉", "員山鄉", "羅東鎮", "三星鄉", "大同鄉", "五結鄉", "冬山鄉", "蘇澳鎮", "南澳鄉", "釣魚臺"], "新竹市": ["東區", "北區", "香山區"], "新竹縣": ["寶山鄉", "竹北市", "湖口鄉", "新豐鄉", "新埔鎮", "關西鎮", "芎林鄉", "竹東鎮", "五峰鄉", "橫山鄉", "尖石鄉", "北埔鄉", "峨眉鄉"], "苗栗縣": ["竹南鎮", "頭份市", "三灣鄉", "南庄鄉", "獅潭鄉", "後龍鎮", "通霄鎮", "苑裡鎮", "苗栗市", "造橋鄉", "頭屋鄉", "公館鄉", "大湖鄉", "泰安鄉", "銅鑼鄉", "三義鄉", "西湖鄉", "卓蘭鎮"], "臺中市": ["中區", "東區", "南區", "西區", "北區", "北屯區", "西屯區", "南屯區", "太平區", "大里區", "霧峰區", "烏日區", "豐原區", "后里區", "石岡區", "東勢區", "和平區", "新社區", "潭子區", "大雅區", "神岡區", "大肚區", "沙鹿區", "龍井區", "梧棲區", "清水區", "大甲區", "外埔區", "大安區"], "彰化縣": ["彰化市", "芬園鄉", "花壇鄉", "秀水鄉", "鹿港鎮", "福興鄉", "線西鄉", "和美鎮", "伸港鄉", "員林市", "社頭鄉", "永靖鄉", "埔心鄉", "溪湖鎮", "大村鄉", "埔鹽鄉", "田中鎮", "北斗鎮", "田尾鄉", "埤頭鄉", "溪州鄉", "竹塘鄉", "二林鎮", "大城鄉", "芳苑鄉", "二水鄉"], "南投縣": ["南投市", "中寮鄉", "草屯鎮", "國姓鄉", "埔里鎮", "仁愛鄉", "名間鄉", "集集鎮", "水里鄉", "魚池鄉", "信義鄉", "竹山鎮", "鹿谷鄉"], "嘉義市": ["西區", "東區"], "嘉義縣": ["番路鄉", "梅山鄉", "竹崎鄉", "阿里山鄉", "中埔鄉", "大埔鄉", "水上鄉", "鹿草鄉", "太保市", "朴子市", "東石鄉", "六腳鄉", "新港鄉", "民雄鄉", "大林鎮", "溪口鄉", "義竹鄉", "布袋鎮"], "雲林縣": ["斗南鎮", "大埤鄉", "虎尾鎮", "土庫鎮", "褒忠鄉", "東勢鄉", "臺西鄉", "崙背鄉", "麥寮鄉", "斗六市", "林內鄉", "古坑鄉", "莿桐鄉", "西螺鎮", "二崙鄉", "北港鎮", "水林鄉", "口湖鄉", "四湖鄉", "元長鄉"], "臺南市": ["中西區", "東區", "南區", "北區", "安平區", "安南區", "永康區", "歸仁區", "新化區", "左鎮區", "玉井區", "楠西區", "南化區", "仁德區", "關廟區", "龍崎區", "官田區", "麻豆區", "佳里區", "西港區", "七股區", "將軍區", "學甲區", "北門區", "新營區", "後壁區", "白河區", "東山區", "六甲區", "下營區", "柳營區", "鹽水區", "善化區", "新市區", "大內區", "山上區", "安定區"], "高雄市": ["新興區", "前金區", "苓雅區", "鹽埕區", "鼓山區", "旗津區", "前鎮區", "三民區", "楠梓區", "小港區", "左營區", "仁武區", "大社區", "東沙群島", "南沙群島", "岡山區", "路竹區", "阿蓮區", "田寮區", "燕巢區", "橋頭區", "梓官區", "彌陀區", "永安區", "湖內區", "鳳山區", "大寮區", "林園區", "鳥松區", "大樹區", "旗山區", "美濃區", "六龜區", "內門區", "杉林區", "甲仙區", "桃源區", "那瑪夏區", "茂林區", "茄萣區"], "澎湖縣": ["馬公市", "西嶼鄉", "望安鄉", "七美鄉", "白沙鄉", "湖西鄉"], "金門縣": ["金沙鎮", "金湖鎮", "金寧鄉", "金城鎮", "烈嶼鄉", "烏坵鄉"], "屏東縣": ["屏東市", "三地門鄉", "霧臺鄉", "瑪家鄉", "九如鄉", "里港鄉", "高樹鄉", "鹽埔鄉", "長治鄉", "麟洛鄉", "竹田鄉", "內埔鄉", "萬丹鄉", "潮州鎮", "泰武鄉", "來義鄉", "萬巒鄉", "崁頂鄉", "新埤鄉", "南州鄉", "林邊鄉", "東港鎮", "琉球鄉", "佳冬鄉", "新園鄉", "枋寮鄉", "枋山鄉", "春日鄉", "獅子鄉", "車城鄉", "牡丹鄉", "恆春鎮", "滿州鄉"], "臺東縣": ["臺東市", "綠島鄉", "蘭嶼鄉", "延平鄉", "卑南鄉", "鹿野鄉", "關山鎮", "海端鄉", "池上鄉", "東河鄉", "成功鎮", "長濱鄉", "太麻里鄉", "金峰鄉", "大武鄉", "達仁鄉"], "花蓮縣": ["花蓮市", "新城鄉", "秀林鄉", "吉安鄉", "壽豐鄉", "鳳林鎮", "光復鄉", "豐濱鄉", "瑞穗鄉", "萬榮鄉", "玉里鎮", "卓溪鄉", "富里鄉"]};
 function household(d={}){
- const names=Object.keys(cities);$('details').innerHTML='<h3>家長聯絡資料</h3><div class="grid">'+field('parent','報名家長姓名','text',d.parent)+field('email','電子信箱（選填）','email',d.email)+field('home','住家市話（選填）','tel',d.home)+field('work','公司市話（選填）','tel',d.work)+pick('city','縣市',names,d.city)+pick('district','鄉鎮市區',cities[d.city||names[0]],d.district)+'</div>'+field('street','路名、巷弄、門牌及樓層','text',d.street)+'<h3>幼兒資料</h3><div id="kids"></div><button type="button" class="light" id="addkid">＋ 新增一位幼兒</button>';
+ const names=Object.keys(cities);$('details').innerHTML='<h3>家長聯絡資料</h3><div class="grid">'+field('parent','報名家長姓名','text',d.parent)+field('email','電子信箱（選填）｜可收到報名結果及活動前通知','email',d.email)+'<label>電話聯絡註記（選填，限15字）<input id="contactNote" maxlength="15" placeholder="例如：白天不便接聽，請午休來電" value="'+esc(d.contactNote||'')+'"></label>'+pick('city','縣市',names,d.city)+pick('district','鄉鎮市區',cities[d.city||names[0]],d.district)+'</div>'+'<h3>幼兒資料</h3><div id="kids"></div><button type="button" class="light" id="addkid">＋ 新增一位幼兒</button>';
  $('city').onchange=()=>{$('district').innerHTML=cities[val('city')].map(x=>'<option>'+esc(x)+'</option>').join('');};
  $('addkid').onclick=()=>addKid({});(d.children||[{}]).forEach(addKid);
 }
 let kidId=0;
 function addKid(c){
  const n=++kidId,k=document.createElement('fieldset');k.dataset.id=n;
- k.innerHTML='<legend>幼兒資料</legend><div class="grid">'+field('name'+n,'幼兒姓名','text',c.name)+'<fieldset><legend>出生年月日</legend><div style="display:flex;gap:4px"><select aria-label="出生年"></select><select aria-label="出生月"></select><select aria-label="出生日"></select></div><input type="hidden" id="birth'+n+'"></fieldset><label>應就讀年級<output class="gradeResult" aria-live="polite"></output></label><div class="kidPair">'+pick('sex'+n,'性別',['','男','女'],c.sex)+pick('care'+n,'目前照顧情形',['','家人','保母','托嬰中心','其他幼兒園'],c.care)+'</div></div> <button class="light" type="button">移除此位</button>';
+ k.innerHTML='<legend>幼兒資料</legend><div class="grid">'+field('name'+n,'幼兒姓名','text',c.name)+'<fieldset><legend>出生年月日</legend><div style="display:flex;gap:4px"><select aria-label="出生年"></select><select aria-label="出生月"></select><select aria-label="出生日"></select></div><input type="hidden" id="birth'+n+'"></fieldset><label>應就讀年級<output class="gradeResult" aria-live="polite"></output></label><div class="kidPair">'+pick('sex'+n,'性別（必填）',['','男','女'],c.sex)+'</div></div> <button class="light" type="button">移除此位</button>';
  $('kids').append(k);
  const [year,month,day]=k.querySelectorAll('fieldset select');
  const birth=$('birth'+n), output=k.querySelector('output');
@@ -79,9 +79,11 @@ function addKid(c){
  else remove.onclick=()=>k.remove();
 }
 function collect(){
- const d={};for(const id of ['parent','email','home','work','city','district','street'])d[id]=val(id);
- d.children=Array.from($('kids').children,k=>Object.fromEntries(['name','birth','sex','care'].map(id=>[id,val(id+k.dataset.id)])));
+ const d={};for(const id of ['parent','email','contactNote','city','district'])d[id]=val(id);
+ d.children=Array.from($('kids').children,k=>Object.fromEntries(['name','birth','sex'].map(id=>[id,val(id+k.dataset.id)])));
  for(const [i,child] of d.children.entries()){
+  if(!child.name.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g,''))throw Error('請填寫第'+(i+1)+'位幼兒的全名。');
+  if(!child.sex)throw Error('請選擇第'+(i+1)+'位幼兒的性別。');
   if(!child.birth)throw Error('請選完整第'+(i+1)+'位幼兒的出生年、月、日。');
   if(!config.grades.some(g=>child.birth>=g.from&&child.birth<=g.to))
    throw Error('第'+(i+1)+'位幼兒的出生日期須落在本學年度招生範圍內，請確認後再送出。');
@@ -118,10 +120,27 @@ function home(){const a=config;
  $('intro').innerHTML='<h2>'+esc(y)+' 學年度新生參觀說明會</h2>'+(a.state==='開放'?'<button class="registerNow" onclick="entry(false)">我要報名</button><button class="light" onclick="entry(true)">查詢／改期／取消</button>':'<strong>本學年度報名已'+esc(a.state)+'</strong>')+noticeView(a.blocks,a.notice)+'<table><tr><th>年級</th><th>出生日期（含起訖日）</th></tr>'+a.grades.map(g=>'<tr><td>'+g.label+'</td><td>'+stamp(g.from)+' ～ '+stamp(g.to)+'</td></tr>').join('')+'</table>'+a.sessions.map((s,i)=>'<p>第'+(i+1)+'場　'+stamp(s.date)+'　'+(s.left?'正取剩 '+s.left:s.waitLeft?'可候補，剩 '+s.waitLeft:'正取與候補已滿')+'</p>').join('');
 }
 function entry(existing,number=''){
- screen('<h2>'+(existing?'查詢／改期／取消':'我要報名')+'</h2>'+field('mobile','報名手機（查詢或修改報名用）','tel',number)+field('verifyName',existing?'幼兒姓名（同一筆報名中任一位幼兒的全名）':'幼兒姓名（全名）','text','')+'<p>日後查詢、修改或取消報名時，請輸入報名手機和幼兒全名。</p>'+'<button id="next">下一步</button><button class="light" onclick="back()">返回</button>');
+ screen('<h2>'+(existing?'查詢／改期／取消':'我要報名')+'</h2>'+field('mobile','報名手機（查詢或修改報名用）','tel',number)+field('verifyName',existing?'幼兒姓名（同一筆報名中任一位幼兒的全名）':'幼兒姓名（全名）','text','')+'<p>兩欄皆為必填。日後查詢、修改或取消報名時，請輸入報名手機和幼兒全名。</p>'+'<span id="entryHint" role="status"></span><button id="next">下一步</button><button class="light" onclick="back()">返回</button>');
+ const mobile=$('mobile'),name=$('verifyName'),next=$('next');
+ mobile.required=name.required=true;
+ name.maxLength=60;
+ function checkEntry(){
+  const number=mobile.value.normalize('NFKC').replace(/[\s()-]/g,'').replace(/^\+886/,'0');
+  const validPhone=/^09\d{8}$/.test(number);
+  const validName=Boolean(name.value.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g,''));
+  next.disabled=!validPhone||!validName;
+  $('entryHint').textContent=!validPhone?'請填寫完整的手機號碼。':!validName?'請填寫幼兒全名。':'';
+  return !next.disabled;
+ }
+ for(const input of [mobile,name]){
+  input.addEventListener('input',checkEntry);
+  input.addEventListener('change',checkEntry);
+ }
+ checkEntry();
  $('next').onclick=()=>work(async()=>{
-  phone=val('mobile');childName=val('verifyName').trim();
-  if(!phone||!childName)throw Error('請輸入報名手機和幼兒全名。');
+  if(!checkEntry())return;
+  phone=val('mobile').trim();childName=val('verifyName').trim();
+  if(!phone||!childName.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g,''))throw Error('請輸入報名手機和幼兒全名。');
   if(existing || await rpc('phoneExists',y,phone)){
    record=await rpc('lookup',y,phone,childName);
    config=await rpc('getPublic',y);form(true);
@@ -131,7 +150,10 @@ function entry(existing,number=''){
 function slots(manage){return config.sessions.map((s,i)=>'<label class="slot"><input type="radio" name="slot" value="'+i+'" '+(manage&&record.slot===i?'checked':!s.left&&!s.waitLeft?'disabled':'')+'>'+stamp(s.date)+'　'+(s.left?'正取剩 '+s.left:s.waitLeft?'可候補，剩 '+s.waitLeft:'正取與候補已滿')+'</label>').join('');}
 function form(manage){
  screen('<h2>'+(manage?'管理我的報名':'填寫報名資料')+'</h2><p>報名手機　'+esc(phone)+'　幼兒姓名　'+esc(childName)+'</p>'+(manage?'<p>'+(record.waiting?'候補':'正取')+'　目前場次　'+esc(stamp(record.date))+'</p>':'<div id="details"></div>')+'<h3>選擇場次</h3><div id="slots">'+slots(manage)+'</div>'+pick('extra','參加人數',['1人（本人）','2人（攜伴）'],manage&&Number(record.extra)===1?'2人（攜伴）':'')+'<button id="save">'+(manage?'確認更改':'送出報名')+'</button>'+(manage?'<button class="light" id="cancel">取消這筆報名</button>':'')+'<button class="light" onclick="back()">返回</button>');
- if(!manage)household({children:[{name:childName}]});
+ if(!manage){
+  household({children:[{name:childName}]});
+  $('kids').firstElementChild.querySelector('input').readOnly=true;
+ }
  $('save').onclick=()=>submit(manage?'改期':'新增');
  if(manage)$('cancel').onclick=()=>{if(confirm('確定取消 '+stamp(record.date)+' 的報名並釋出名額？'))submit('取消');};
 }
