@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>和美智慧校園｜差勤管理 v2.12.11</title>
+  <title>和美智慧校園｜差勤管理 v2.12.12</title>
   <style>
     :root{
       --bg:#f4f9ff;--card:#fff;--blue:#438fd1;--blue2:#75b9e8;--ink:#2f3f4b;
@@ -81,7 +81,7 @@
   <header class="top">
     <div class="title"><h1>差勤管理</h1><p>和美智慧校園｜員工個人頁面</p></div>
     <button class="back" onclick="goBack()">← 返回</button>
-    <span class="version">v2.12.11｜2026-12-03｜下班前更正晚值</span>
+    <span class="version">v2.12.12｜2026-12-08｜安親查看幼兒部請假</span>
   </header>
 
   <section class="card who">
@@ -137,6 +137,7 @@
     <div class="calendar-head"><button class="month-btn" onclick="changeMonth(-1)">‹</button><div class="month-title" id="monthTitle"></div><button class="month-btn" onclick="changeMonth(1)">›</button></div>
     <div class="week"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
     <div class="calendar" id="calendar"></div>
+    <section id="kindergartenPanel" hidden><h3>幼兒部請假一覽</h3><div id="kindergartenDays"></div><div id="kindergartenPeople"></div></section>
     <div class="selected-list" id="selectedList"></div>
     <div class="form-row">
       <select class="input" id="leaveType"><option value="特休">特休</option><option value="事假">事假</option><option value="病假">病假</option><option value="公假">公假</option><option value="婚假">婚假</option><option value="產假">產假</option><option value="陪產檢及陪產假">陪產檢及陪產假</option><option value="喪假">喪假</option><option value="補休">補休</option><option value="考試週補休">考試週補休</option></select>
@@ -680,6 +681,7 @@
     if(force||oldId!==newId){
       cloudReady=false;
       cloudMyLeaves=[];
+      kindergartenCalendar=null;kindergartenMonth='';
       cloudSharedLeaves=[];
       cloudPunches=[];
       selectedDates.clear();
@@ -1291,7 +1293,33 @@ function renderPersonalBalances(){
     if(n===2)return 'yellow';
     return 'blue';
   }
-  function renderCalendar(){publishSharedLeaves();const y=viewDate.getFullYear(),m=viewDate.getMonth();monthTitle.textContent=`${y} 年 ${m+1} 月｜${leavePool()}`;calendar.innerHTML='';const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();for(let i=0;i<first;i++){const e=document.createElement('div');e.className='day empty';calendar.append(e)}for(let n=1;n<=days;n++){const d=new Date(y,m,n),key=`${y}-${pad(m+1)}-${pad(n)}`,q=availability(key),el=document.createElement('button');const count=q.people,level=leaveCountClass(count),redAlert=!q.off&&(q.am<=0||q.pm<=0);el.className='day'+(q.off?' off':'')+(redAlert?' alert-red':'')+(selectedDates.has(key)?' selected':'');const people=count?`<span class="mark ${level}">${count}人</span>`:(selectedDates.has(key)?'<span class="mark blue">✓</span>':'');el.innerHTML=`<span class="num">${n}</span>${people}`;el.disabled=q.off;el.onclick=()=>selectDate(key);calendar.append(el)}renderSelected()}
+  let kindergartenCalendar=null, kindergartenMonth='', kindergartenDay='';
+  function renderKindergartenCalendar(month){
+    const panel=document.getElementById('kindergartenPanel');
+    const eligible=leavePool()==='安親部' && !/鐘點|庶務/.test([employee.category,employee.identityCategory,employee.jobTitle,employee.title,employee.group,employee.department,employee['身分類別']].join(' '));
+    panel.hidden=!eligible;
+    if(!eligible)return;
+    const box=document.getElementById('kindergartenDays');
+    const details=document.getElementById('kindergartenPeople');
+    box.replaceChildren();details.replaceChildren();
+    if(kindergartenMonth!==month || !kindergartenCalendar){
+      details.textContent='幼兒部名單尚未取得，請同步出勤資料。';return;
+    }
+    const days=Object.keys(kindergartenCalendar).sort();
+    if(!days.length){details.textContent='本月幼兒部沒有已成立的假單。';return;}
+    if(!days.includes(kindergartenDay))kindergartenDay=days.find(day=>day>=todayKey())||days[0];
+    const select=document.createElement('select');
+    select.setAttribute('aria-label','幼兒部請假日期');
+    for(const day of days)select.add(new Option(day+'｜'+kindergartenCalendar[day].length+' 人請假',day));
+    select.value=kindergartenDay;
+    select.onchange=()=>{kindergartenDay=select.value;renderKindergartenCalendar(month)};
+    box.append(select);
+    for(const person of kindergartenCalendar[kindergartenDay]){
+      const line=document.createElement('div');line.className='person-line';
+      line.textContent=person.name+'｜'+person.periods.join('、');details.append(line);
+    }
+  }
+  function renderCalendar(){publishSharedLeaves();const y=viewDate.getFullYear(),m=viewDate.getMonth();monthTitle.textContent=`${y} 年 ${m+1} 月｜${leavePool()}`;renderKindergartenCalendar(y+'-'+pad(m+1));calendar.innerHTML='';const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();for(let i=0;i<first;i++){const e=document.createElement('div');e.className='day empty';calendar.append(e)}for(let n=1;n<=days;n++){const d=new Date(y,m,n),key=`${y}-${pad(m+1)}-${pad(n)}`,q=availability(key),el=document.createElement('button');const count=q.people,level=leaveCountClass(count),redAlert=!q.off&&(q.am<=0||q.pm<=0);el.className='day'+(q.off?' off':'')+(redAlert?' alert-red':'')+(selectedDates.has(key)?' selected':'');const otherCount=kindergartenMonth===key.slice(0,7)?kindergartenCalendar?.[key]?.length:0;const people=count?`<span class="mark ${level}">${count}人</span>`:(selectedDates.has(key)?'<span class="mark blue">✓</span>':'');el.innerHTML=`<span class="num">${n}</span>${people}${otherCount?`<span class="mark blue">幼 ${otherCount}</span>`:''}`;el.disabled=q.off;el.onclick=()=>selectDate(key);calendar.append(el)}renderSelected()}
   function selectDate(key){
     if(selectedDates.has(key)){
       selectedDates.delete(key);
@@ -1589,6 +1617,8 @@ function renderPersonalBalances(){
       if(!result.ok)throw new Error(result.message||'讀取失敗');
       annualRules=Array.isArray(result.annualRules)?result.annualRules:[];personalBalances=Array.isArray(result.personalBalances)?result.personalBalances:null;renderPersonalBalances();
       document.getElementById('annualRemain').textContent=result.annualBalance?.configured?result.annualBalance.remaining+' 天':'尚未設定';
+      kindergartenMonth=month;
+      kindergartenCalendar=result.kindergartenCalendar||null;
       cloudSharedLeaves=Array.isArray(result.sharedLeaves)?result.sharedLeaves:[];
       cloudMyLeaves=Array.isArray(result.myLeaves)?result.myLeaves:[];
       if(Array.isArray(result.punches)){
@@ -1882,3 +1912,4 @@ function renderPersonalBalances(){
 
 </body>
 </html>
+
