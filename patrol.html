@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Heremay 和美智慧校園｜巡堂觀察優化版 v1.3.9</title>
+<title>Heremay 和美智慧校園｜巡堂觀察優化版 v1.3.10</title>
 <meta name="theme-color" content="#fff6fb" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -153,7 +153,7 @@ button{display:none!important}
 <body>
 <div id="patrolStorageStatus" role="status" style="padding:12px;text-align:center">正在讀取本機巡堂紀錄…</div>
 <main class="app">
-<header class="top"><div class="logo"><img src="assets/logo.png?v=20260720-2" alt="和美智慧校園 Logo" style="width:94%;height:94%;object-fit:contain;display:block" onerror="this.remove();this.parentElement.textContent='🏰'"></div><div class="title"><h1>Heremay 和美智慧校園</h1><p>巡堂觀察優化版 v1.3.9｜2026-11-18｜校內巡堂通知</p></div></header>
+<header class="top"><div class="logo"><img src="assets/logo.png?v=20260720-2" alt="和美智慧校園 Logo" style="width:94%;height:94%;object-fit:contain;display:block" onerror="this.remove();this.parentElement.textContent='🏰'"></div><div class="title"><h1>Heremay 和美智慧校園</h1><p>巡堂觀察優化版 v1.3.10｜2026-11-18｜校內巡堂通知</p></div></header>
 
 <section id="screenHome" class="screen active">
   <div class="patrol-return-row no-print"><button class="patrol-return" type="button" onclick="returnToPreviousPage()">← 返回主管首頁</button></div>
@@ -679,7 +679,7 @@ function shouldSendPatrolNotice(rec){
 
 async function sendPendingPatrolNotices(records,sessionKey){
   const pending=records.filter(rec=>rec.patrolNoticePending && shouldSendPatrolNotice(rec));
-  if(!pending.length)return 0;
+  if(!pending.length)return "";
 
   const payload=pending.map(rec=>{
     const body=cloudPayload(rec,sessionKey);
@@ -695,9 +695,10 @@ async function sendPendingPatrolNotices(records,sessionKey){
     };
   });
   const response=await HeremaySelfEval.call('selfEvalPatrolNotify',{payload});
+  if(!Array.isArray(response.receipts)||!payload.every(v=>response.receipts.some(x=>x.id===v.id&&x.names?.length)))throw Error('未取得收件名單，請確認訊息中心後端版本');
   pending.forEach(rec=>{delete rec.patrolNoticePending;});
   persist(false);
-  return response.count;
+  return response.receipts.map(x=>x.className+'：'+x.names.join('、')).join('\n');
 }
 
 async function syncSessionToCloud(sessionKey=currentSession,showAlert=true,className=null){
@@ -768,7 +769,7 @@ async function syncSessionToCloud(sessionKey=currentSession,showAlert=true,class
         return false;
       }
       const summary=`✅ 雲端已確認：${sessionName(sessionKey)} ${completed.length}/${completed.length} 班同步完成。`+
-        (count?` 已處理 ${count} 筆收件通知。`:'');
+        (count?`\n已寫入訊息中心（不代表已讀）\n${count}`:'');
       setCloudStatus(summary,'success');
       if(showAlert)alert(summary);
       return true;
@@ -1615,6 +1616,10 @@ function setItemMark(code,type){
   const cls=data.classes[currentIndex];
   const rec=ensureRec(cls);
   rec.itemMarks=rec.itemMarks||{};
+  if(type==='improvement'&&!rec.defects?.length&&!rec.cloudSyncSignature){
+    rec.notifyTargets=[...new Set([...getTargetsFromUI(),'本班教保人員','園長','主任'])];
+    renderNotifyOptions(rec);
+  }
   rec.itemMarks[code]=rec.itemMarks[code]===type?'':type;
   if(!rec.itemMarks[code])delete rec.itemMarks[code];
   syncMarksToLists(rec);
