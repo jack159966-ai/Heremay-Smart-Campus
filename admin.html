@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Heremay 和美智慧校園｜主管工作台 v24.75</title>
+  <title>Heremay 和美智慧校園｜主管工作台 v24.76</title>
   <style>
     :root{
       --bg1:#eaf7ff;
@@ -625,7 +625,7 @@
     </header>
 
     <div class="refreshVersionRow">
-      <div class="versionStamp">主管工作台 v24.75｜2026-12-01</div>
+      <div class="versionStamp">主管工作台 v24.76｜2026-12-09</div>
       <button class="refreshVersionBtn refreshVersionWide" type="button" onclick="refreshLatestVersion()">
         🔄 檢查並重新整理最新版
       </button>
@@ -751,8 +751,8 @@ function adminMessageIdentity(){
   return {employeeId:String(emp.employeeId||emp.employeeNo||emp.id||emp['員工編號']||'').trim(),account:String(emp.account||localStorage.getItem('heremay.lastFaceAccount')||'').trim(),name:String(emp.name||emp['姓名']||'主管').trim(),groups:[emp.group,emp.department,'主管'].filter(Boolean).join(',')};
 }
 function openMessageCenter(){const p=new URLSearchParams(adminMessageIdentity());p.set('back',location.href);p.set('privateUnread',String(Math.max(0,Number(adminUnreadState.private)||0)));p.set('discussionUnread',String(Math.max(0,Number(adminUnreadState.discussion)||0)));p.set('groupbuyUnread',String(Math.max(0,Number(adminUnreadState.groupbuy)||0)));sessionStorage.setItem('heremay.messageCenter.groupbuyIds',JSON.stringify(latestGroupbuyUnreadIds||[]));sessionStorage.setItem('heremay.messageCenter.groupbuyTokens',JSON.stringify(latestGroupbuyUnreadTokens||[]));location.href=MESSAGE_CENTER_PAGE+'?'+p.toString()}
-function openPrivateMessage(){location.href='private_message.html?back='+encodeURIComponent(location.href)}
-function adminMessageJsonp(action){return new Promise((resolve,reject)=>{const cb='hm_admin_msg_'+Date.now()+'_'+Math.random().toString(36).slice(2),s=document.createElement('script'),timer=setTimeout(()=>done(new Error('訊息中心連線逾時')),12000);function done(err){clearTimeout(timer);try{delete window[cb]}catch(e){}s.remove();if(err)reject(err)}window[cb]=r=>{done();r&&r.ok?resolve(r):reject(new Error(r?.error||'訊息中心連線失敗'))};s.onerror=()=>done(new Error('訊息中心連線失敗'));s.src=MESSAGE_CENTER_URL+'?'+new URLSearchParams({...adminMessageIdentity(),action,callback:cb,_:Date.now()}).toString();document.head.appendChild(s)})}
+function openPrivateMessage(){const {employeeId,name}=adminMessageIdentity();location.href='private_message.html?'+new URLSearchParams({employeeId,name,back:location.href})}
+function adminMessageJsonp(action){return new Promise((resolve,reject)=>{const cb='hm_admin_msg_'+Date.now()+'_'+Math.random().toString(36).slice(2),s=document.createElement('script'),timer=setTimeout(()=>done(new Error('訊息中心連線逾時')),12000);function done(err){clearTimeout(timer);try{delete window[cb]}catch(e){}s.remove();if(err)reject(err)}window[cb]=r=>{done();r&&r.ok?resolve(r):reject(new Error(r?.error||'訊息中心連線失敗'))};s.onerror=()=>done(new Error('訊息中心連線失敗'));s.src=MESSAGE_CENTER_URL+'?'+new URLSearchParams({...adminMessageIdentity(),action,limit:200,callback:cb,_:Date.now()}).toString();document.head.appendChild(s)})}
 let previousAdminMessageUnread=null;
 let adminMessageAudio=null,adminMessageSoundReady=false,pendingAdminMessageCount=0;
 async function unlockAdminMessageSound(showError=false){
@@ -808,16 +808,40 @@ function renderAdminTotalUnread(){
   if(badge){badge.textContent=n>99?'99+':String(n);badge.setAttribute('aria-label',n>0?`共 ${n} 則未讀訊息`:'目前沒有未讀訊息')}
   previousAdminMessageUnread=n;
 }
-async function refreshAdminMessageUnread(){const id=adminMessageIdentity();if(!id.employeeId&&!id.account&&!id.groups)return;try{const r=await adminMessageJsonp('unreadCount');adminUnreadState.general=Math.max(0,Number(r.generalUnread??r.unread)||0);renderAdminTotalUnread();alertNewAdminMessages(adminUnreadState.general)}catch(e){console.warn('訊息中心未讀提示：',e.message)}}
+let adminNoticeSeq=0;
+function noticeLocal(id,key,def){
+ try{return JSON.parse(localStorage.getItem('heremay.messageCenter.v154.'+JSON.stringify(id)+key))??def}catch(e){return def}
+}
+function restoreNoticeTotal(){
+ const id=adminMessageIdentity(),saved=noticeLocal(id,'.homeUnread',null);
+ if(saved?.state&&Date.now()-saved.updatedAt<600000){
+   adminNoticeSeq++;Object.assign(adminUnreadState,saved.state);renderAdminTotalUnread();
+ }
+}
+window.addEventListener('pageshow',restoreNoticeTotal);
+function filteredTotal(items,ids){
+ const pending=new Set(ids);
+ return items.filter(x=>!x.isRead&&x.source!=='私訊'&&!pending.has(x.id)).length;
+}
+async function refreshAdminMessageUnread(){
+ const id=adminMessageIdentity();if(!id.employeeId&&!id.account&&!id.groups)return;
+ const seq=++adminNoticeSeq;
+ try{
+  const r=await adminMessageJsonp('list');
+  if(seq!==adminNoticeSeq||JSON.stringify(id)!==JSON.stringify(adminMessageIdentity())||!Array.isArray(r.items))return;
+  adminUnreadState.general=filteredTotal(r.items,noticeLocal(id,'.reads',[]));
+  renderAdminTotalUnread();alertNewAdminMessages(adminUnreadState.general);
+ }catch(e){console.warn('訊息中心未讀提示：',e.message)}
+}
 async function refreshAdminPrivateUnread(){
   const id=adminMessageIdentity(),employeeId=id.employeeId||id.account,name=id.name;
   const c=document.getElementById('privateMessageCard'),b=document.getElementById('privateUnreadBadge');
   const showPrivateBadge=n=>{const show=n>0;c?.classList.toggle('hasUnread',show);if(b){b.hidden=!show;b.textContent=show?(n>99?'99+':String(n)):'';b.style.setProperty('display',show?'flex':'none','important')}};
   if(!employeeId||!name){adminUnreadState.private=0;showPrivateBadge(0);renderAdminTotalUnread();return}
   try{
-    const q=new URLSearchParams({employeeId,name,_:Date.now()}),response=await fetch(PRIVATE_MESSAGE_API+'/api/private/unread?'+q,{cache:'no-store'});
+    const q=new URLSearchParams({employeeId,name,_:Date.now()}),response=await fetch(PRIVATE_MESSAGE_API+'/api/private/threads?'+q,{cache:'no-store'});
     const r=await response.json();if(!response.ok||!r?.ok)throw new Error(r?.message||'私訊未讀讀取失敗');
-    const n=Math.max(0,Number(r.count)||0);adminUnreadState.private=n;showPrivateBadge(n);renderAdminTotalUnread();
+    if(!Array.isArray(r.items))return;const n=r.items.reduce((n,t)=>n+Math.max(0,Number(t.unread)||0),0);adminUnreadState.private=n;showPrivateBadge(n);renderAdminTotalUnread();
   }catch(e){console.warn('私訊未讀提示：',e.message)}
 }
 

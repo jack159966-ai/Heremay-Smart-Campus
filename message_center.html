@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>訊息中心 v1.5.7｜2026-11-18</title>
+  <title>訊息中心 v1.5.8｜2026-12-09</title>
   <style>
     :root{--blue:#4774b3;--ink:#23344e;--muted:#728096;--line:#d8e4f2;--bg:#edf5fc;--card:#fff;--new:#fff9e9}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
@@ -21,7 +21,7 @@
   <div class="person" id="person"></div>
   <div class="toolbar"><span class="count" id="count">讀取中…</span><button class="action" id="allRead" onclick="markAllRead()" hidden>全部已讀</button><button class="action" id="history" type="button" aria-pressed="false" onclick="toggleReadMessages()">查看已讀</button></div>
   <section class="list" id="list"><div class="loading">正在讀取訊息…</div></section>
-  <div style="text-align:center;color:#728096;font-size:12px;margin-top:20px">v1.5.7｜2026-11-18</div>
+  <div style="text-align:center;color:#728096;font-size:12px;margin-top:20px">v1.5.8｜2026-12-09</div>
 </main>
 <script src="./notification-read-sync.js?v=1.0.0"></script>
 <script>
@@ -43,7 +43,7 @@
   }).join('');}
   function openSource(key){const file={private:'private_message.html',discussion:'discussion.html',groupbuy:'groupbuy.html'}[key];if(!file)return;const url=new URL(buildAuthenticatedLink(file));url.searchParams.set('back',location.href);location.assign(url.toString());}
   async function refreshPrivate(){if(privateLoadPromise)return privateLoadPromise;privateLoadPromise=refreshPrivateUncached().finally(()=>{privateLoadPromise=null});return privateLoadPromise}
-  async function refreshPrivateUncached(){if(!identity.employeeId||!identity.name)return;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{const url=new URL('https://heremay-passkey-backend-943533867342.asia-east1.run.app/api/private/unread');url.searchParams.set('employeeId',identity.employeeId);url.searchParams.set('name',identity.name);const response=await fetch(url,{cache:'no-store',signal:controller.signal}),data=await response.json();if(!response.ok||!data.ok)throw new Error('私訊連線失敗');sourceCounts.private=Math.max(0,Number(data.count)||0);render();}catch(e){/* Keep the homepage count when its independent service is unavailable. */}finally{clearTimeout(timer);}}
+  async function refreshPrivateUncached(){if(!identity.employeeId||!identity.name)return;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{const url=new URL('https://heremay-passkey-backend-943533867342.asia-east1.run.app/api/private/threads');url.searchParams.set('employeeId',identity.employeeId);url.searchParams.set('name',identity.name);const response=await fetch(url,{cache:'no-store',signal:controller.signal}),data=await response.json();if(!response.ok||!data.ok)throw new Error('私訊連線失敗');if(!Array.isArray(data.items))return;sourceCounts.private=data.items.reduce((n,t)=>n+Math.max(0,Number(t.unread)||0),0);render();}catch(e){/* Keep the homepage count when its independent service is unavailable. */}finally{clearTimeout(timer);}}
 
   let audioContext=null, pendingSound=false, soundReady=false, loadedOnce=false, loading=false;
   const storageKey='heremay.messageCenter.v154.'+JSON.stringify(identity);
@@ -57,9 +57,15 @@
   async function flushReads(){
     if(syncingReads||!pendingReads.length)return;
     syncingReads=true;
-    try{for(const id of [...pendingReads]){await api('markRead',{notificationId:id});pendingReads=pendingReads.filter(v=>v!==id);save('.reads',pendingReads);}}
-    catch(e){/* Keep durable pending reads for the next visit or refresh. */}
-    finally{syncingReads=false;}
+    try{
+      for(const id of [...pendingReads]){
+        try{
+          const result=await api('markRead',{notificationId:id});
+          if(result.notificationId&&result.notificationId!==id)continue;
+          pendingReads=stored('.reads',[]).filter(v=>v!==id);save('.reads',pendingReads);
+        }catch(e){console.warn('已讀回傳待重試',e.message)}
+      }
+    }finally{syncingReads=false;render();}
   }
   const MEDIA_INBOX='https://heremay-8t.myqnapcloud.com:9444/admin.html';
   document.getElementById('person').textContent = identity.name ? identity.name + ' 的訊息' : '我的訊息';
@@ -80,7 +86,7 @@
     if(loading)return;
     loading=true;
     try{
-      const r=await api('list',{limit:100});
+      const r=await api('list',{limit:200});
       items=r.items||[];generalVerified=true;messageSyncNote='已同步 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});
       applyPending();saveItems();
       render(r.unread||0);
@@ -101,7 +107,7 @@
   function render(unread){
     const unreadItems=items.filter(x=>!x.isRead&&x.source!=='私訊');
     unread=unreadItems.length+Object.values(sourceCounts).filter(n=>n>0).length;
-    document.getElementById('count').textContent=(unread?'未讀 '+unread+' 則':(generalVerified?'目前沒有未讀訊息':'一般通知尚未確認'))+'｜'+messageSyncNote;
+    document.getElementById('count').textContent=(unread?'未讀 '+unread+' 則':(generalVerified?'目前沒有未讀訊息':'一般通知尚未確認'))+'｜'+messageSyncNote+(pendingReads.length?'｜'+pendingReads.length+' 筆已讀待回傳，將自動重試':'');
     try{save('.homeUnread',{state:{general:unreadItems.length,...sourceCounts},updatedAt:Date.now()})}catch(error){}
     document.getElementById('allRead').hidden=!unreadItems.length;
     const box=document.getElementById('list');
@@ -187,7 +193,7 @@
   }
   function isMediaInbox(url){return url.hostname==='heremay-8t.myqnapcloud.com'&&url.pathname==='/admin.html';}
   async function markAllRead(){
-    items.filter(x=>!x.isRead).forEach(x=>queueRead(x.id));await flushReads();
+    items.filter(x=>!x.isRead&&x.source!=='私訊').forEach(x=>queueRead(x.id));await flushReads();
   }
   function notifyNewest(allowSound){
     const ids=items.filter(v=>!v.isRead).map(v=>v.id);
