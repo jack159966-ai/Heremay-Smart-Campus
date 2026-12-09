@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Heremay 和美智慧校園｜巡堂觀察優化版 v1.3.10</title>
+<title>Heremay 和美智慧校園｜巡堂觀察優化版 v1.3.11</title>
 <meta name="theme-color" content="#fff6fb" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -153,7 +153,7 @@ button{display:none!important}
 <body>
 <div id="patrolStorageStatus" role="status" style="padding:12px;text-align:center">正在讀取本機巡堂紀錄…</div>
 <main class="app">
-<header class="top"><div class="logo"><img src="assets/logo.png?v=20260720-2" alt="和美智慧校園 Logo" style="width:94%;height:94%;object-fit:contain;display:block" onerror="this.remove();this.parentElement.textContent='🏰'"></div><div class="title"><h1>Heremay 和美智慧校園</h1><p>巡堂觀察優化版 v1.3.10｜2026-11-18｜校內巡堂通知</p></div></header>
+<header class="top"><div class="logo"><img src="assets/logo.png?v=20260720-2" alt="和美智慧校園 Logo" style="width:94%;height:94%;object-fit:contain;display:block" onerror="this.remove();this.parentElement.textContent='🏰'"></div><div class="title"><h1>Heremay 和美智慧校園</h1><p>巡堂觀察優化版 v1.3.11｜2026-11-18｜校內巡堂通知</p></div></header>
 
 <section id="screenHome" class="screen active">
   <div class="patrol-return-row no-print"><button class="patrol-return" type="button" onclick="returnToPreviousPage()">← 返回主管首頁</button></div>
@@ -170,9 +170,10 @@ button{display:none!important}
     <div id="cloudStatus" class="cloud-box no-print">☁️ 巡堂時先儲存在本機；同步時同一天、同時段、同班級會更新原紀錄，不會重複新增。</div>
     <div class="finish-sync-row no-print"><button class="primary finish-sync-button" type="button" onclick="finishAndSave()" aria-label="結束巡堂並確認同步目前時段"><span class="finish-sync-icon" aria-hidden="true">☁️</span><span>結束巡堂<br>確認同步</span></button></div>
     </div>
+    <div id="syncList" class="small no-print" aria-live="polite"></div>
   </div>
   <div class="card">
-    <h3>避免卡住的修正</h3>
+    <h3>巡堂操作</h3>
     <p class="muted">巡過的班級會變成淺色，尚未巡視的班級會保持深色。已巡過的班級仍可點回去修改，不需要整個時段重來。</p>
     <button class="danger full" onclick="resetSession()">重新開始本時段</button>
   </div>
@@ -180,7 +181,7 @@ button{display:none!important}
 
 <section id="screenOrder" class="screen"><div class="card"><h2>班級巡視順序</h2><p class="muted" id="orderTip"></p><div id="orderSaveStatus" class="cloud-box success no-print">✅ 目前巡堂順序已儲存</div><button id="saveOrderBtn" class="success full no-print" type="button" onclick="confirmAndSaveClassOrder()" style="margin:10px 0" disabled>✅ 確認並儲存巡堂順序</button><button class="primary full no-print" type="button" onclick="show('Settings')" style="margin:0 0 12px">⚙️ 班級管理（啟用／暫停／改名／增減）</button><div class="legend-row"><span class="legend-chip todo">深色：尚未巡視</span><span class="legend-chip done">淺綠：已合格</span><span class="legend-chip bad">淺紅：待改善</span></div><div class="class-list" id="classList" style="margin-top:10px"></div></div></section>
 
-<section id="screenPatrol" class="screen">
+<section id="screenPatrol" class="screen"><div id="syncBar" style="font-size:14px;color:#256155" role="status"></div>
   <div class="card hero">
     <span class="pill currentTag" id="currentStep">第 1 班</span>
     <h2 id="currentClass">班級名稱</h2>
@@ -207,8 +208,8 @@ button{display:none!important}
 <p class="small">照片會先自動縮小並暫存在本機；按下同步後會上傳到巡堂照片雲端資料夾。</p>
 <div id="photoGrid" class="photo-grid"></div><label class="small">巡堂內容</label><textarea id="note" placeholder="例如：學習區布置很有巧思，值得分享；或記錄需要協助改善的事項。" oninput="saveCurrent(false)"></textarea><label class="small">通知對象，可複選</label><div id="notifyTargets" class="notify-options"></div></div>
   <div class="card no-print">
-<button class="light full" type="button" onclick="notifyCurrentClass()">📨 傳送本班校內通知</button>
-<button class="primary full" style="margin-top:10px" onclick="savePatrolRecordAndNext()">💾 儲存本班巡堂紀錄並前往下一班</button>
+<div class="small">儲存後會在背景上傳，亮點或改善會通知已勾選的對象。</div><button class="light full" type="button" onclick="notifyCurrentClass()">📨 傳送本班通知並前往下一班</button>
+<button class="primary full" style="margin-top:10px" onclick="savePatrolRecordAndNext()">💾 儲存並前往下一班</button>
 <div class="finish-sync-row no-print"><button class="primary finish-sync-button" type="button" onclick="finishAndSave()" aria-label="結束巡堂並確認同步目前時段"><span class="finish-sync-icon" aria-hidden="true">☁️</span><span>結束巡堂<br>確認同步</span></button></div>
 <div class="patrol-return-row no-print"><button class="patrol-return" onclick="show('Home')">← 返回巡堂首頁</button></div>
 </div>
@@ -431,7 +432,9 @@ function mergeCloudRecords(items){
       bucket=data.history[date][sessionKey];
     }
 
+    if(data.syncJobs?.[date+'_'+sessionKey+'_'+cls])return;
     const local=bucket[cls];
+    if(local?.receipt&&local.cloudSyncSignature===recordSyncSignature(local,sessionKey)&&local.isoDate===isoDate()&&String(local.note||"")===String(item.notes||"")&&local.cloudUpdatedAt===item.updatedAt)return;
 
     // 歷史與今日未同步修改均保留；缺少一筆雲端資料不能證明本機紀錄無效。
     // 保存衝突副本，供主管核對，避免雲端讀取直接抹掉本機未上傳內容。
@@ -587,11 +590,8 @@ async function syncRecordsBatchToCloud(records,sessionKey){
     action:'batchUpsert',
     records:records.map(rec=>cloudPayload(rec,sessionKey))
   }));
-  await fetch(SCRIPT_URL,{
-    method:'POST',
-    mode:'no-cors',
-    body
-  });
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),22000);
+  try{await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',body,signal:ctl.signal})}finally{clearTimeout(timer)}
 }
 
 
@@ -696,125 +696,122 @@ async function sendPendingPatrolNotices(records,sessionKey){
   });
   const response=await HeremaySelfEval.call('selfEvalPatrolNotify',{payload});
   if(!Array.isArray(response.receipts)||!payload.every(v=>response.receipts.some(x=>x.id===v.id&&x.names?.length)))throw Error('未取得收件名單，請確認訊息中心後端版本');
-  pending.forEach(rec=>{delete rec.patrolNoticePending;});
-  persist(false);
+
   return response.receipts.map(x=>x.className+'：'+x.names.join('、')).join('\n');
 }
 
-async function syncSessionToCloud(sessionKey=currentSession,showAlert=true,className=null){
-  if(cloudUploading){
-    if(showAlert)alert('資料正在同步，請稍候。');
-    return false;
+let sendingJob=null,jobTimer,processingPhotos=0;
+const jobs=()=>data.syncJobs||(data.syncJobs={});
+const actorKey=()=>{try{const e=JSON.parse(localStorage.getItem('heremay.currentEmployee')||'{}');return String(e.employeeId||e.employeeNo||e.account||e.name||'')}catch{return ''}};
+const keyOf=(r,s)=>[r.isoDate||isoDate(),s,r.className].join('_');
+function showJobs(){
+ if(!data||!currentSession)return;
+ const list=Object.values(jobs()).filter(j=>j.owner===actorKey());
+ const panel=document.getElementById('syncList'),bar=document.getElementById('syncBar');
+ const rows=list.map(j=>[j.id,(j.date===isoDate()?'':j.date+' ')+sessionName(j.s)+' '+j.rec.className+' · '+(j.writing?'正在暫存':j.error?'🔴 '+(j.saved?'紀錄已存，通知待確認':'待核對')+'：'+j.error:j.phase?'🔵 '+j.phase:'🟡 '+(navigator.onLine?'已暫存，等待同步':'已暫存，連線後續傳'))]);
+ for(const c of data.classes){
+  const r=data.records[currentSession]?.[c];if(!r||jobs()[keyOf(r,currentSession)])continue;
+  if(r.cloudSyncSignature===recordSyncSignature(r,currentSession))rows.push(['',c+' · '+(r.patrolNoticePending?'🟡 已存檔，通知待確認':r.receipt?'🟢 已寫入訊息中心：'+r.receipt:'🟢 雲端已存檔')]);
+  else if(isCompletedRecord(r))rows.push(['',c+' · 尚未排入同步']);
+ }
+ if(panel){
+  panel.replaceChildren();
+  for(const [id,label] of rows){
+   const line=document.createElement('div');line.textContent=label;line.style.cssText='padding:7px 0;border-bottom:1px solid #dce7eb;overflow-wrap:anywhere';
+   if(id&&jobs()[id]?.error){const btn=document.createElement('button');btn.textContent=jobs()[id].saved?'重試通知':'請重傳';btn.onclick=()=>{const j=jobs()[id];if(j){j.next=0;j.manual=true;j.tries=0;j.error='';wakeJobs()}};line.append(btn)}
+   panel.append(line);
   }
-
-  const sessionRecords=data.records?.[sessionKey]||{};
-  const completed=(className?[className]:data.classes)
-    .map(cls=>sessionRecords[cls])
-    .filter(rec=>rec && isCompletedRecord(rec));
-
-  if(!completed.length){
-    setCloudStatus(`${sessionName(sessionKey)}目前沒有已完成的巡堂紀錄可同步。`);
-    if(showAlert)alert(`${sessionName(sessionKey)}目前沒有已完成的巡堂紀錄。`);
-    return true;
+ }
+ if(bar){
+   bar.replaceChildren();
+   for(const j of list.filter(x=>x.error)){
+    const btn=document.createElement('button');
+    btn.className='light full';btn.style.color='#a52319';
+    btn.textContent=sessionName(j.s)+' '+j.rec.className+(j.saved?' 照片及紀錄已存，重試通知':' 同步未確認，請重傳');
+    btn.onclick=()=>{j.next=0;j.manual=true;j.tries=0;j.error='';showJobs();wakeJobs()};bar.append(btn);
+   }
+   const n=list.filter(x=>!x.error).length;
+   if(n)bar.append(document.createTextNode((list.some(j=>j.writing)?'正在暫存':'已暫存')+' · '+n+' 班背景處理中'));
   }
-
-  const pending=completed.filter(rec=>
-    rec.cloudSyncSignature!==recordSyncSignature(rec,sessionKey)
-  );
-
-  if(!navigator.onLine){
-    setCloudStatus(`⚠️ ${sessionName(sessionKey)}有 ${pending.length||completed.length} 班尚未取得雲端確認；本機資料仍保留。`,'error');
-    if(showAlert)alert('目前沒有網路。巡堂資料仍保存在本機，恢復網路後請重新確認同步。');
-    return false;
-  }
-
-  cloudUploading=true;
-
-  try{
-    if(pending.length){
-      setCloudStatus(`☁️ 正在送出${sessionName(sessionKey)} ${pending.length} 班，送出後會再向雲端逐班確認……`,'syncing');
-      pending.forEach(rec=>{
-        if(shouldSendPatrolNotice(rec))rec.patrolNoticePending=true;
-        else delete rec.patrolNoticePending;
-      });
-      persist(false);
-      await syncRecordsBatchToCloud(pending,sessionKey);
-    }else{
-      setCloudStatus(`🔎 正在重新確認${sessionName(sessionKey)} ${completed.length} 班是否真的存在雲端……`,'syncing');
-    }
-
-    const verified=await verifyRecordsOnCloud(completed,sessionKey,{attempts:3,delay:1200});
-    const missingSet=new Set(verified.missing.map(rec=>rec.className));
-
-    completed.forEach(rec=>{
-      if(missingSet.has(rec.className)){
-        // 雲端尚未確認，故意清除同步簽章；下次按同步時會重新送出。
-        rec.cloudSyncSignature='';
-      }else{
-        rec.cloudSyncSignature=recordSyncSignature(rec,sessionKey);
-        rec.cloudSyncedAt=nowTime();
-        rec.cloudPhotoCount=displayPhotoCount(rec);
-      }
-    });
-    persist(false);
-
-    if(verified.ok){
-      let count=0;
-      try{
-        count=await sendPendingPatrolNotices(completed,sessionKey);
-      }catch(error){
-        const message='巡堂已存檔，但通知尚未送完：'+error.message+'。請重新確認同步以重試通知。';
-        setCloudStatus(message,'error');
-        if(showAlert)alert(message);
-        return false;
-      }
-      const summary=`✅ 雲端已確認：${sessionName(sessionKey)} ${completed.length}/${completed.length} 班同步完成。`+
-        (count?`\n已寫入訊息中心（不代表已讀）\n${count}`:'');
-      setCloudStatus(summary,'success');
-      if(showAlert)alert(summary);
-      return true;
-    }
-
-    const names=verified.missing.map(rec=>rec.className);
-    setCloudStatus(`⚠️ 雲端僅確認 ${completed.length-names.length}/${completed.length} 班；尚缺 ${names.join('、')}。本機資料仍保留，請再按一次同步。`,'error');
-    if(showAlert)alert(`⚠️ 雲端尚未完整確認。
-已確認 ${completed.length-names.length}/${completed.length} 班。
-尚缺：${names.join('、')}
-
-本機資料仍保留，請重新同步。`);
-    return false;
-  }catch(err){
-    console.error(err);
-    completed.forEach(rec=>{rec.cloudSyncSignature='';});
-    persist(false);
-    setCloudStatus(`⚠️ 無法取得雲端確認，本機資料仍保留。請稍後重新同步。`,'error');
-    if(showAlert)alert('⚠️ 無法取得雲端確認。\n本機巡堂資料仍保留，請稍後重新同步。');
-    return false;
-  }finally{
-    cloudUploading=false;
-  }
+ setCloudStatus(list.length?'目前有 '+list.length+' 班待處理，可繼續巡堂。關閉後下次開啟巡堂會續傳。':rows.length?'各班存檔狀態如下。':'儲存本班後會在背景同步。');
 }
-
-async function syncTodayToCloud(showAlert=true){
-  if(cloudUploading){
-    if(showAlert)alert('資料正在同步，請稍候。');
-    return false;
-  }
-
-  const morningOk=await syncSessionToCloud('morning',false);
-  const afternoonOk=await syncSessionToCloud('afternoon',false);
-  const ok=morningOk && afternoonOk;
-
-  if(showAlert){
-    alert(ok
-      ? '今天上午與下午的待同步紀錄都已處理完成。'
-      : '仍有資料尚未同步；本機紀錄已保留，請確認網路後重試。');
-  }
-  return ok;
+function wakeJobs(ms=0){clearTimeout(jobTimer);jobTimer=setTimeout(runJobs,ms)}
+async function syncSessionToCloud(s=currentSession,feedback=true,cls=null){
+ if(processingPhotos){toast('照片處理中，請稍後再儲存');return false}
+ const owner=actorKey();if(!owner){await persist(false);setPatrolStorageStatus('請重新登入後再按確認同步。');return false}
+ const queued=[];
+ for(const c of cls?[cls]:data.classes){
+  const r=data.records[s]?.[c];if(!isCompletedRecord(r))continue;
+  const id=keyOf(r,s),sig=recordSyncSignature(r,s),old=jobs()[id];
+  if(old&&old.owner!==owner){setPatrolStorageStatus('另有主管尚未傳完此班，請先由原帳號確認。');return false}
+  if(old?.sig===sig){if(feedback&&old!==sendingJob){old.next=0;old.tries=0;old.error=''}continue}
+  const saved=r.cloudSyncSignature===sig;
+  if(saved&&!r.patrolNoticePending&&!old)continue;
+  const rec=typeof structuredClone==='function'?structuredClone(r):JSON.parse(JSON.stringify(r));rec.isoDate=rec.isoDate||isoDate();
+  rec.patrolNoticePending=shouldSendPatrolNotice(rec);
+  const j={id,owner,date:rec.isoDate,s,rec,sig,saved:saved&&!old,check:!!r.patrolNoticePending&&!cls,next:0,tries:0,writing:true};
+  jobs()[id]=j;queued.push(j);
+ }
+ patrolStorageWrites++;
+ let ok=false;
+ try{await new Promise(done=>setTimeout(done,0));ok=await persist(false)}finally{patrolStorageWrites--}
+ for(const j of queued){j.writing=false;if(!ok){j.error='本機寫入失敗，請勿離開';j.next=Number.MAX_SAFE_INTEGER}}
+ if(!ok){showJobs();return false}
+ showJobs();wakeJobs();if(feedback)toast(Object.keys(jobs()).length?'已存手機，可繼續巡堂':'目前沒有待傳資料');
+ return true;
 }
-
-
-
+function matchesJob(items,j){
+ const b=cloudPayload(j.rec,j.s),norm=x=>String(x??'').trim().replace(/\r\n/g,'\n');
+ return items.some(x=>cloudHasRecord([x],j.rec,j.s)&&norm(x.result)===b.result&&norm(x.notes)===norm(b.notes)&&
+ norm(x.defectCodes)===norm(b.defectCodes)&&norm(x.notifyTargets||'未指定')===norm(b.notifyTargets)&&
+ (x.highlightCodes==null||norm(x.highlightCodes)===norm(b.highlightCodes))&&
+ Number(x.photoCount||0)===b.photoCount&&(x.photoLinks||[]).filter(Boolean).length>=b.photoCount);
+}
+async function runJobs(){
+ if(sendingJob||!navigator.onLine||!data)return;
+ if(cloudUploading){wakeJobs(2000);return}
+ const owner=actorKey(),queue=Object.values(jobs()).filter(j=>j.owner===owner&&!j.writing).sort((a,b)=>a.next-b.next);
+ const j=queue[0];if(!j||j.next===Number.MAX_SAFE_INTEGER)return;
+ if(j.next>Date.now()){wakeJobs(Math.min(60000,j.next-Date.now()));return}
+ sendingJob=j;
+ const current=()=>jobs()[j.id]===j&&actorKey()===owner;
+ const stage=t=>{j.phase=t;j.error='';showJobs()};
+ const check=async()=>{stage('核對雲端紀錄與照片');return matchesJob(await fetchCloudRecordsSnapshot(j.date,j.date),j)};
+ try{
+  if(patrolStorageFailed&&!await persist(false))throw Error('手機儲存失敗，請保留頁面');
+  if(!current())return;
+  if(!j.saved&&j.check)j.saved=await check();
+  if(!current())return;
+  if(!j.saved){
+   if(j.sent&&j.tries>=2&&!j.manual)throw Error('請重傳或核對雲端');
+   j.manual=false;j.sent=true;
+   stage('背景上傳中');j.check=true;
+   if(!await persist(false))throw Error('手機儲存失敗');
+   if(!current())return;
+   try{await syncRecordsBatchToCloud([j.rec],j.s)}catch(e){console.warn('上傳回應未確認',e)}
+   if(!current())return;
+   if(!await check())throw Error('雲端內容尚未吻合');
+   j.saved=true;
+  }
+  if(!current())return;
+  let receipt='';
+  if(j.rec.patrolNoticePending){
+   stage('紀錄與照片已存，正在核對通知');
+   if(!await persist(false))throw Error('手機儲存失敗');
+   if(!current())return;
+   receipt=await sendPendingPatrolNotices([j.rec],j.s);
+  }
+  if(!current())return;
+  const r=j.date===isoDate()?data.records[j.s]?.[j.rec.className]:data.history?.[j.date]?.[j.s]?.[j.rec.className];
+  if(r&&recordSyncSignature(r,j.s)===j.sig){
+   r.cloudSyncSignature=j.sig;r.cloudSyncedAt=nowTime();r.cloudPhotoCount=displayPhotoCount(j.rec);r.receipt=receipt.replace(/^.*?：/,'');delete r.patrolNoticePending;archiveRecord(r,j.s);
+  }
+  delete jobs()[j.id];await persist(false);
+  
+ }catch(e){
+  if(current()){j.phase='';j.tries++;j.next=Date.now()+Math.min(180000,15000*2**Math.min(j.tries-1,4));j.error=String(e.message||e).slice(0,95)+'，將自動重試';await persist(false)}
+ }finally{sendingJob=null;showJobs();wakeJobs(200)}
+}
 let backfillBatch={};
 let backfillEditingClass='';
 
@@ -1089,7 +1086,7 @@ function batchBackfillRecords(){
 }
 
 async function saveBatchBackfillAndVerify(){
-  if(cloudUploading){alert('資料正在同步，請稍候。');return}
+  if(cloudUploading||sendingJob){alert('請稍後再補登。');return}
 
   let batch;
   try{
@@ -1382,7 +1379,9 @@ function persist(doUpdate=true){
 
 function today(){return new Date().toLocaleDateString('zh-TW')}
 function nowTime(){return new Date().toLocaleString('zh-TW',{hour12:false})}
-function returnToPreviousPage(){
+async function returnToPreviousPage(){
+  if(processingPhotos)return toast('照片正在處理，請稍候');
+  if(patrolStorageWrites||patrolStorageFailed){if(!await persist(false))return;}
   location.href='admin.html';
 }
 function isCompletedRecord(rec){
@@ -1482,11 +1481,12 @@ async function openReport(){
 }
 
 async function setSession(s){
-  saveCurrent(false);
+  if(processingPhotos)return toast('正在處理照片');
+  if(activeScreenName()==='Patrol')saveCurrent(false);
   const previous=currentSession;
 
   if(previous!==s){
-    await syncSessionToCloud(previous,false);
+    if(!await syncSessionToCloud(previous,false))return;
   }
 
   currentSession=s;
@@ -1502,7 +1502,8 @@ function goPatrol(){const idx=firstUnfinished();openClass(idx)}
 function goUnfinished(i){openClass(i)}
 
 async function finishAndSave(){
-  try{ saveCurrent(true); }catch(e){ persist(true); }
+  if(processingPhotos)return toast('照片處理中');
+  if(activeScreenName()==='Patrol')saveCurrent(true);
 
   const missing=unfinishedClasses().map(x=>x.name);
   if(missing.length){
@@ -1512,18 +1513,11 @@ async function finishAndSave(){
     if(!proceed){show('Home');return}
   }
 
-  const ok=await syncSessionToCloud(currentSession,true);
-  if(ok){
-    if(missing.length){
-      show('Home');
-    }else{
-      toast(`${sessionName()}巡堂已全部完成並同步`);
-      show('Home');
-    }
-  }
+  const startedAt=currentIndex,s=currentSession,screen=activeScreenName();
+  if(await syncSessionToCloud(s,false)&&s===currentSession&&startedAt===currentIndex&&screen===activeScreenName())show('Home');
 }
 function openClass(i){currentIndex=Math.min(Math.max(0,i),Math.max(0,data.classes.length-1));loadCurrentDraft();show('Patrol')}
-function loadCurrentDraft(){const cls=data.classes[currentIndex];const rec=recs()[cls];currentPhotos=rec&&rec.photos?rec.photos:[];setTimeout(()=>{const n=document.getElementById('note');if(n)n.value=rec?.note||'';renderNotifyOptions(rec);renderPhotos();renderDefects();renderRecordType(rec);updateCurrentStatus()},0)}
+function loadCurrentDraft(){const cls=data.classes[currentIndex];const rec=recs()[cls];currentPhotos=rec?.photos?[...rec.photos]:[];{const n=document.getElementById('note');if(n)n.value=rec?.note||'';renderNotifyOptions(rec);renderPhotos();renderDefects();renderRecordType(rec);updateCurrentStatus()}}
 
 
 function normalizeRecordType(rec){
@@ -1631,7 +1625,22 @@ function getTargetsFromUI(){return [...document.querySelectorAll('#notifyTargets
 function renderNotifyOptions(rec){const box=document.getElementById('notifyTargets');if(!box)return;const oldTarget=rec?.notifyTarget;const selected=new Set(rec?.notifyTargets|| (oldTarget?[oldTarget]:['本班教保人員']));box.innerHTML=notifyOptions.map(x=>`<label><input type="checkbox" value="${x}" ${selected.has(x)?'checked':''} onchange="saveCurrent(false)">${x}</label>`).join('')}
 function targetText(rec){const arr=rec?.notifyTargets || (rec?.notifyTarget?[rec.notifyTarget]:[]);return arr.length?arr.join('、'):'未指定'}
 function toast(msg){const el=document.getElementById('toast');if(!el){return}el.textContent=msg;el.classList.add('show');clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>el.classList.remove('show'),1200)}
-function goNextClass(){const next=nextUnfinishedAfter(currentIndex);if(next>=0){currentIndex=next;loadCurrentDraft();show('Patrol')}else{toast(`${sessionName()}巡堂已完成`);show('Home')}persist()}
+let advancing=false;
+function goNextClass(){
+ if(advancing||processingPhotos)return;
+ const s=currentSession,cls=data.classes[currentIndex],owner=actorKey();
+ if(!owner||jobs()[[isoDate(),s,cls].join('_')]?.owner&&jobs()[[isoDate(),s,cls].join('_')].owner!==owner){
+   persist(false);toast('請先確認登入帳號再同步');return;
+ }
+ advancing=true;
+ const next=nextUnfinishedAfter(currentIndex);
+ if(next>=0)currentIndex=next;
+ const saving=syncSessionToCloud(s,false,cls);
+ try{
+  if(next>=0){loadCurrentDraft();show('Patrol')}else show('Home');
+ }finally{advancing=false}
+ saving.catch(()=>setPatrolStorageStatus('暫存失敗，請保留頁面並重新確認同步。'));
+}
 function stepClass(delta){
   saveCurrent(true);
   const next=currentIndex+delta;
@@ -1711,6 +1720,7 @@ function markAllPass(){
   goNextClass();
 }
 function clearCurrent(){
+ if(processingPhotos||jobs()[[isoDate(),currentSession,data.classes[currentIndex]].join('_')])return toast('本班尚有處理中的資料，請先確認同步');
   const cls=data.classes[currentIndex];
   if(confirm(`確定清除「${sessionName()} ${cls}」紀錄嗎？`)){
     delete recs()[cls];
@@ -1751,6 +1761,12 @@ function compressPhoto(file,maxSide=900,quality=.65){
 }
 
 async function addPhotos(e){
+ if(processingPhotos||advancing)return;
+ processingPhotos++;
+ const area=document.getElementById('screenPatrol');area.inert=true;
+ try{await preparePhotos(e)}finally{processingPhotos--;area.inert=false}
+}
+async function preparePhotos(e){
   const files=[...e.target.files];
   e.target.value='';
   if(!files.length)return;
@@ -1863,15 +1879,16 @@ function saveCurrent(update=true){
 }
 
 function savePatrolRecordAndNext(){
-  const rec=saveCurrent(true);
+  if(processingPhotos||advancing)return;
+  const rec=saveCurrent(false);
   if(!rec){alert('本班尚未填寫巡堂紀錄。\n沒有特殊事項時，請按「本班全部合格」。');return;}
   const hasImprovement=(rec.defects||[]).length>0;
   const hasHighlight=(rec.highlights||[]).length>0;
   if(hasHighlight&&!displayPhotoCount(rec)&&!(rec.note||'').trim()){alert('有亮點項目時，請至少加入照片或填寫巡堂內容。');return;}
   if(hasImprovement||hasHighlight){
     rec.recordType=hasImprovement&&hasHighlight?'mixed':hasImprovement?'improvement':'highlight';
-    rec.status=hasImprovement?'needs_improvement':'highlight';markRecordChanged(rec);archiveRecord(rec);persist();
-    toast(hasImprovement&&hasHighlight?'已儲存亮點與改善提醒':hasImprovement?'已儲存改善提醒':'已儲存亮點分享');goNextClass();return;
+    rec.status=hasImprovement?'needs_improvement':'highlight';markRecordChanged(rec);archiveRecord(rec);
+    goNextClass();return;
   }
   if(rec.status==='pass'){goNextClass();return;}
   alert('請在巡堂項目旁標記「亮點」或「改善」。\n沒有特殊事項時，請按「本班全部合格」。');
@@ -1908,7 +1925,7 @@ function saveAndNext(){
 }
 function defectText(code){const [a,b]=code.split('-').map(n=>parseInt(n,10));return data.categories[a-1]?.items[b-1]||''}
 async function notifyCurrentClass(){
-  if(cloudUploading){alert('資料正在同步，請稍候。');return;}
+  if(processingPhotos||advancing)return;
   const rec=saveCurrent(false);
   if(!rec||!['highlight','improvement','mixed'].includes(normalizeRecordType(rec))){
     alert('請先標記這筆巡堂紀錄的亮點或改善項目。');
@@ -1922,14 +1939,15 @@ async function notifyCurrentClass(){
     alert('有亮點項目時，請至少加入照片或填寫巡堂內容。');
     return;
   }
-  if(!confirm(`將 ${rec.className} 的巡堂通知送到校內訊息中心？\n通知對象：${targetText(rec)}`))return;
+
   rec.patrolNoticePending=true;
-  await syncSessionToCloud(currentSession,true,rec.className);
+  goNextClass();
 }
 function downloadText(filename,text){const blob=new Blob([text],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href)}
 function exportAllText(){const lines=['Heremay 和美智慧校園｜今日巡堂紀錄',`日期：${today()}`,`時段：${sessionName()}`,''];const r=recs();data.classes.forEach(c=>{const x=r[c];if(!x){lines.push(`${c}：尚未巡視`);return}lines.push(`${c}｜${recordTypeLabel(x)}｜${x.time}`);lines.push(`亮點項目：${(x.highlights||[]).join(', ')||'無'}`);lines.push(`改善項目：${(x.defects||[]).join(', ')||'無'}`);lines.push(`備註：${x.note||'無'}`);lines.push(`照片：${displayPhotoCount(x)} 張`);lines.push('')});downloadText(`Heremay今日巡堂紀錄_${sessionName()}.txt`,lines.join('\n'))}
 async function syncCurrentSession(){await syncSessionToCloud(currentSession,true)}
 function resetSession(){
+ if(processingPhotos||Object.values(jobs()).some(j=>j.s===currentSession&&j.date===isoDate()))return toast('本時段仍有待傳資料，請先確認同步');
   if(confirm(`確定清空今天「${sessionName()}」全部巡堂資料，重新從第一個啟用班級開始嗎？`)){
     const d=isoDate();
     data.activeDate=d;
@@ -1970,7 +1988,7 @@ function removeClassEditorRow(btn){
   if(name&&!confirm(`確定刪除班級「${name}」嗎？\n既有歷史巡堂紀錄仍會保留。`))return;
   row?.remove();
 }
-function updateAll(){renderSessionTabs();renderHome();renderClasses();renderPatrolHeader();renderRecords();renderReport();renderSettings();updateOrderSaveState()}
+function updateAll(){showJobs();renderSessionTabs();renderHome();renderClasses();renderPatrolHeader();renderRecords();renderReport();renderSettings();updateOrderSaveState()}
 function renderSessionTabs(){const m=document.getElementById('sessionMorning'),a=document.getElementById('sessionAfternoon');if(m&&a){m.classList.toggle('active',currentSession==='morning');a.classList.toggle('active',currentSession==='afternoon')}}
 function renderHome(){const r=recs();const total=data.classes.length;const done=data.classes.filter(cls=>isCompletedRecord(r[cls])).length;const t=document.getElementById('homeProgressText');if(t)t.textContent=`${sessionName()}：${done} / ${total} 班完成`;const b=document.getElementById('homeBar');if(b)b.style.width=total?`${done/total*100}%`:'0%';const box=document.getElementById('unfinishedList');if(box){const u=unfinishedClasses();if(u.length){box.innerHTML=`<div class="unfinished-title">尚未巡視 ${u.length} 班：點班級可直接補巡</div><div class="unfinished-buttons">${u.map(x=>`<button class="light" onclick="goUnfinished(${x.index})">${x.name}</button>`).join('')}</div>`}else{box.innerHTML='<div class="unfinished-title ok">本時段已全部巡完</div>'}}}
 function renderClasses(){const box=document.getElementById('classList');if(!box)return;document.getElementById('orderTip').textContent=`目前顯示：${sessionName()}巡堂進度。深色＝尚未巡視；淺色＝已巡過。點任何班級都可進入修改。`;box.innerHTML='';const r=recs();data.classes.forEach((c,i)=>{const x=r[c];const state=x?(x.status==='needs_improvement'?' needs':' done'):'';const current=(i===currentIndex?' current':'');const div=document.createElement('div');div.className='class-item'+state+current;div.onclick=()=>openClass(i);div.innerHTML=`<div class="class-main"><div class="class-info"><b>${i+1}. ${c}</b><div class="small">${x?`已巡視 ${x.time}，可點入修改`:'尚未巡視'}</div></div><span class="status">${x?(recordTypeLabel(x)):(i===currentIndex?'目前':'未巡')}</span></div><div class="order-actions"><button type="button" title="上移" ${i===0?'disabled':''} onclick="moveClassOrder(event,${i},-1)">↑</button><button type="button" title="下移" ${i===data.classes.length-1?'disabled':''} onclick="moveClassOrder(event,${i},1)">↓</button></div>`;box.appendChild(div)})}
@@ -2202,13 +2220,7 @@ function saveSettings(){
   data.categories.forEach((cat,ci)=>cat.items=cat.items.map((_,ii)=>document.getElementById(`cat_${ci}_${ii}`).value.trim()||`項目 ${ci+1}-${ii+1}`));
   document.getElementById('classEditor').dataset.rendered='';document.getElementById('categorySettings').dataset.rendered='';persist();alert('班級與設定已儲存。')
 }
-function initializeCloud(){
-  if(!navigator.onLine){
-    setCloudStatus('⚠️ 目前離線；巡堂資料會先保存在本機。需要時再按同步按鈕。','error');
-    return;
-  }
-  setCloudStatus('☁️ 巡堂紀錄先存本機，完成後請按右側「確認同步」。');
-}
+function initializeCloud(){showJobs();wakeJobs()}
 async function initializePatrol(){
   const status=document.getElementById('patrolStorageStatus');
   const controls=[...document.body.children].filter(element=>element!==status&&element.tagName!=='SCRIPT');
@@ -2228,7 +2240,10 @@ async function initializePatrol(){
     renderPatrolUser();
     setPatrolStorageStatus('');
     controls.forEach(element=>{element.inert=false;});
+    for(const j of Object.values(jobs())){j.writing=false;j.next=0;j.phase='';}
     initializeCloud();
+    window.addEventListener('pageshow',initializeCloud);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)initializeCloud()});
     window.addEventListener('online',initializeCloud);
   }catch(error){
     console.error(error);
@@ -2237,7 +2252,7 @@ async function initializePatrol(){
 }
 initializePatrol();
 
-window.addEventListener('beforeunload',event=>{if(orderDirty||patrolStorageWrites||patrolStorageFailed){event.preventDefault();event.returnValue='';}});
+window.addEventListener('beforeunload',event=>{if(processingPhotos||orderDirty||patrolStorageWrites||patrolStorageFailed){event.preventDefault();event.returnValue='';}});
 </script>
 </body>
 </html>
