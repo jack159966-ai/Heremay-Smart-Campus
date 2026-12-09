@@ -1,8 +1,8 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>和美幼兒園｜新生參觀說明會報名系統</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f7f5ed;color:#203c3c;font:16px/1.65 "Noto Sans TC","Microsoft JhengHei",sans-serif}main{max-width:880px;margin:auto;padding:18px}header,section,dialog{background:white;border:1px solid #d9e3dd;border-radius:18px;padding:clamp(16px,4vw,30px);margin:12px 0}header{display:flex;align-items:center;gap:18px;background:#ecf5ef}header img{width:80px;height:80px;object-fit:contain;border-radius:16px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(22px,4vw,32px)}label{display:block;margin:8px 0;font-weight:600}input,select,textarea,button{font:inherit;border-radius:8px}input,select,textarea{width:100%;border:1px solid #93aba1;padding:8px;background:white;color:inherit}textarea{min-height:80px}button,.link{display:inline-block;background:#245f4e;color:white;padding:9px 14px;border:0;margin:4px 5px 4px 0;cursor:pointer;text-decoration:none;border-radius:8px}button:disabled{opacity:.55}button.light,.link{background:#e2eee7;color:#204d40}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:4px 14px}.slot,fieldset{border:1px solid #d4ded7;padding:10px;border-radius:10px;margin:8px 0}.slot input{width:auto;margin-right:12px}.note{white-space:pre-wrap}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #ccd8d2;padding:7px}.scroll{overflow-x:auto}footer{font-size:14px}.error{color:#8d301c}dialog{position:fixed;margin:auto;max-width:90vw}dialog::backdrop{background:#1236}[hidden]{display:none!important}#printArea{display:none}@media print{main,dialog{display:none!important}#printArea{display:block}thead{display:table-header-group}tr{break-inside:avoid}body{background:white;font-size:11pt}th img{width:44px;vertical-align:middle;margin-right:8px}}
-.registerNow{display:block;width:100%;padding:14px 20px;margin:10px 0;background:#963d26;color:white;font-size:1.2rem;font-weight:700}.registerNow:focus-visible{outline:3px solid #173e66;outline-offset:3px}#kids .grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.kidPair{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.kidPair select{display:block}.entryNote{color:#b42318;font-size:.85em}#kids fieldset{min-width:0}.gradeResult{display:block;padding:9px;border:1px solid #cadbd2;border-radius:8px;background:#edf5ef;color:#204d40}@media(max-width:720px){#kids .grid{grid-template-columns:1fr}} button:disabled{opacity:.5}#entryHint{display:block}</style></head><body><main><header><img src="assets/logo.png" alt="和美幼兒園城堡標誌"><div>私立和美幼兒園<h1>新生參觀說明會報名系統</h1></div><button type="button" class="light" style="margin-left:auto;align-self:flex-start;white-space:nowrap" onclick="leavePage()">退出</button></header>
+.registerNow{display:block;width:100%;padding:14px 20px;margin:10px 0;background:#963d26;color:white;font-size:1.2rem;font-weight:700}.registerNow:focus-visible{outline:3px solid #173e66;outline-offset:3px}#kids .grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.kidPair{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.kidPair select{display:block}.entryNote{color:#b42318;font-size:.85em}#kids fieldset{min-width:0}.gradeResult{display:block;padding:9px;border:1px solid #cadbd2;border-radius:8px;background:#edf5ef;color:#204d40}@media(max-width:720px){#kids .grid{grid-template-columns:1fr}} button:disabled{opacity:.5}#entryHint{display:block}</style><style>.cutClosed,.slot.cutClosed{color:#686868!important;background:#eee!important;border-color:#ccc!important;cursor:not-allowed!important;padding:10px;border-radius:10px}</style></head><body><main><header><img src="assets/logo.png" alt="和美幼兒園城堡標誌"><div>私立和美幼兒園<h1>新生參觀說明會報名系統</h1></div><button type="button" class="light" style="margin-left:auto;align-self:flex-start;white-space:nowrap" onclick="leavePage()">退出</button></header>
 <section id="intro">讀取場次中…</section><section id="content" hidden></section>
-<footer>和美新生參觀說明會 家長端 v1.5.31 <button class="light" onclick="location.reload()">檢查更新</button></footer></main><p id="progress" hidden style="position:fixed;bottom:8px;left:20px;background:white;padding:10px" role="status">資料處理中…</p><dialog id="feedback"><p id="msg" class="note"></p><button onclick="this.closest('dialog').close()">確定</button></dialog>
+<footer>和美新生參觀說明會 家長端 v1.5.33 <button class="light" onclick="location.reload()">檢查更新</button></footer></main><p id="progress" hidden style="position:fixed;bottom:8px;left:20px;background:white;padding:10px" role="status">資料處理中…</p><dialog id="feedback"><p id="msg" class="note"></p><button onclick="this.closest('dialog').close()">確定</button></dialog>
 <script>const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const publicService='https://script.google.com/macros/s/AKfycbzEhAC1y7rSc9mQavqdaTAz-3j_B7jlqVOd-b4CPwcxEAc4xrNHiHL754yM4qlT27hO/exec';
@@ -119,8 +119,28 @@ function leavePage(){
  clearTimeout(fallback);
  location.replace(exitUrl);
 }
+function defaultCutoff(date){
+ return new Date(Date.parse(date.slice(0,10)+'T00:00:00Z')-172800000).toISOString().slice(0,10)+'T17:00';
+}
+let clockOffset=0;
+function closedSlot(s){return Date.now()+clockOffset>=(s.cutoffMs||Date.parse((s.cutoff||defaultCutoff(s.date))+':00+08:00'));}
+function seatText(s){return s.left?'正取剩 '+s.left:s.waitLeft?'可候補，剩 '+s.waitLeft:'正取與候補已滿';}
+function slotLine(s,i,radio,own){
+ const closed=closedSlot(s),tag=radio?'label':'p';
+ return '<'+tag+' data-round="'+i+'" class="'+(radio?'slot ':'')+(closed?'cutClosed':'')+'">'+(radio?'<input type="radio" name="slot" value="'+i+'" '+(closed||(!own&&!s.left&&!s.waitLeft)?'disabled ':'')+(own&&!closed?'checked':'')+'>':'')+'第'+(i+1)+'場　'+esc(stamp(s.date))+'　<span>'+(closed?'報名已截止':seatText(s))+(own?'（您已報名）':'')+'</span><br><small>截止：'+esc(stamp(s.cutoff||defaultCutoff(s.date)))+'（台灣時間）</small></'+tag+'>';
+}
+function refreshCutoffs(){
+ if(!config)return;
+ document.querySelectorAll('[data-round]:not(.cutClosed)').forEach(el=>{
+  const i=Number(el.dataset.round),s=config.sessions[i];if(!s||!closedSlot(s))return;
+  el.classList.add('cutClosed');const input=el.querySelector('input');
+  if(input){input.checked=false;input.disabled=true;}
+  el.querySelector('span').textContent='報名已截止'+(input&&record?.slot===i?'（您已報名）':'');
+ });
+}
+setInterval(refreshCutoffs,1000);document.addEventListener('visibilitychange',refreshCutoffs);
 function home(){const a=config;
- $('intro').innerHTML='<h2>'+esc(y)+' 學年度新生參觀說明會</h2>'+(a.state==='開放'?'<button class="registerNow" onclick="entry(false)">我要報名</button><button class="light" onclick="entry(true)">查詢／改期／取消</button>':'<strong>本學年度報名已'+esc(a.state)+'</strong>')+noticeView(a.blocks,a.notice)+'<table><tr><th>年級</th><th>出生日期（含起訖日）</th></tr>'+a.grades.map(g=>'<tr><td>'+g.label+'</td><td>'+stamp(g.from)+' ～ '+stamp(g.to)+'</td></tr>').join('')+'</table>'+a.sessions.map((s,i)=>'<p>第'+(i+1)+'場　'+stamp(s.date)+'　'+(s.left?'正取剩 '+s.left:s.waitLeft?'可候補，剩 '+s.waitLeft:'正取與候補已滿')+'</p>').join('');
+ $('intro').innerHTML='<h2>'+esc(y)+' 學年度新生參觀說明會</h2>'+(a.state==='開放'?'<button class="registerNow" onclick="entry(false)">我要報名</button><button class="light" onclick="entry(true)">查詢／改期／取消</button>':'<strong>本學年度報名已'+esc(a.state)+'</strong>')+noticeView(a.blocks,a.notice)+'<table><tr><th>年級</th><th>出生日期（含起訖日）</th></tr>'+a.grades.map(g=>'<tr><td>'+g.label+'</td><td>'+stamp(g.from)+' ～ '+stamp(g.to)+'</td></tr>').join('')+'</table>'+a.sessions.map((s,i)=>slotLine(s,i,false,false)).join('');
 }
 function entry(existing,number=''){
  screen('<h2>'+(existing?'查詢／改期／取消':'我要報名 <span class="entryNote">（查詢或修改報名用）</span>')+'</h2>'+field('mobile','報名手機','tel',number)+field('verifyName',existing?'幼兒姓名（同一筆報名中任一位幼兒的全名）':'幼兒姓名（全名）','text','')+'<p>兩欄皆為必填。日後查詢、修改或取消報名時，請輸入報名手機和幼兒全名。</p>'+'<span id="entryHint" role="status"></span><button id="next">下一步</button><button class="light" onclick="back()">返回</button>');
@@ -146,11 +166,11 @@ function entry(existing,number=''){
   if(!phone||!childName.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g,''))throw Error('請輸入報名手機和幼兒全名。');
   if(existing || await rpc('phoneExists',y,phone)){
    record=await rpc('lookup',y,phone,childName);
-   config=await rpc('getPublic',y);form(true);
-  }else{record=null;config=await rpc('getPublic',y);form(false);}
+   config=await rpc('getPublic',y);clockOffset=(config.serverNow||Date.now())-Date.now();form(true);
+  }else{record=null;config=await rpc('getPublic',y);clockOffset=(config.serverNow||Date.now())-Date.now();form(false);}
  });
 }
-function slots(manage){return config.sessions.map((s,i)=>'<label class="slot"><input type="radio" name="slot" value="'+i+'" '+(manage&&record.slot===i?'checked':!s.left&&!s.waitLeft?'disabled':'')+'>'+stamp(s.date)+'　'+(s.left?'正取剩 '+s.left:s.waitLeft?'可候補，剩 '+s.waitLeft:'正取與候補已滿')+'</label>').join('');}
+function slots(manage){return config.sessions.map((s,i)=>slotLine(s,i,true,manage&&record.slot===i)).join('');}
 function form(manage){
  screen('<h2>'+(manage?'管理我的報名':'填寫報名資料')+'</h2><p>報名手機　'+esc(phone)+'　幼兒姓名　'+esc(childName)+'</p>'+(manage?'<p>'+(record.waiting?'候補':'正取')+'　目前場次　'+esc(stamp(record.date))+'</p>':'<div id="details"></div>')+'<h3>選擇場次</h3><div id="slots">'+slots(manage)+'</div>'+pick('extra','參加人數',['1人（本人）','2人（攜伴）'],manage&&Number(record.extra)===1?'2人（攜伴）':'')+'<button id="save">'+(manage?'確認更改':'送出報名')+'</button>'+(manage?'<button class="light" id="cancel">取消這筆報名</button>':'')+'<button class="light" onclick="back()">返回</button>');
  if(!manage){
@@ -161,6 +181,7 @@ function form(manage){
  if(manage)$('cancel').onclick=()=>{if(confirm('確定取消 '+stamp(record.date)+' 的報名並釋出名額？'))submit('取消');};
 }
 function submit(op){work(async()=>{
+ refreshCutoffs();
  const selected=document.querySelector('input[name=slot]:checked');
  if(!selected&&op!=='取消')throw Error('請選擇場次。');
  const p={...(op==='新增'?collect():{}),op,y,phone,childName,requestId:crypto.randomUUID(),id:record?.id||'',rev:record?.rev||'',slot:Number(selected?.value||0),extra:$('extra').selectedIndex};
@@ -178,6 +199,6 @@ function submit(op){work(async()=>{
  const msg=op==='取消'?'已取消報名，歡迎改報其他場次':result.waiting?'候補登記成功':op==='新增'?'報名成功！':'報名已更新！';
  screen('<h2>'+msg+'</h2><p>'+stamp(result.date)+'</p>'+(result.active&&result.waiting?'<p>有空位時將依序遞補，由園方電話通知。</p>':result.active?'<p>出席家長 '+(1+result.extra)+' 人。園方將於活動前幾天致電提醒您。</p>':'')+'<button onclick="back()">返回</button>');feedback(msg);rpc('getPublic',y).then(next=>{config=next;home();}).catch(()=>{});
 });}
-work(async()=>{if(!y)throw Error('請使用園方提供的學年度報名連結。');config=await rpc('getPublic',y);home();if(/^#(?:confirm|rsvp)=/.test(location.hash))entry(true);});
+work(async()=>{if(!y)throw Error('請使用園方提供的學年度報名連結。');config=await rpc('getPublic',y);clockOffset=(config.serverNow||Date.now())-Date.now();home();if(/^#(?:confirm|rsvp)=/.test(location.hash))entry(true);});
 </script></body></html>
 
