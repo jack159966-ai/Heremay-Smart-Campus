@@ -349,14 +349,16 @@ body.pdf-export .totalBox{font-size:15px!important;padding:5px 8px!important}
 <main class="app">
 <header class="header">
   <div class="logo"><img src="assets/logo.png?v=20260720-groupbuy-v11" alt="和美智慧校園 Logo" onerror="this.parentElement.textContent='🏰'"></div>
-  <div><small>Heremay 和美智慧校園</small><h1>🛒 團購／報名中心</h1><span class="header-version">v1.9.20｜2026-12-05</span></div>
+  <div><small>Heremay 和美智慧校園</small><h1>🛒 團購／報名中心</h1><span class="header-version">v1.9.21｜2026-12-10</span></div>
   <button class="campus-return" type="button" onclick="goBack()" aria-label="返回上一頁" title="返回上一頁">← 返回</button>
 </header>
-<a id="admissionsEntry" hidden href="admissions-office.html" style="text-decoration:none;color:white">
+<style>.admissionPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.admissionPair a>div{height:calc(100% - 24px);box-sizing:border-box}@media(max-width:640px){.admissionPair{grid-template-columns:1fr;gap:0}}</style><div class="admissionPair"><a id="admissionsEntry" hidden href="admissions-office.html" style="text-decoration:none;color:white">
  <div style="display:flex;align-items:center;gap:16px;background:#ae164f;border:2px solid #890c3a;border-radius:18px;padding:14px 20px;margin:12px 0">
  <img src="assets/logo.png" alt="" width="54" height="54"><div><strong style="font-size:1.2em">進入新生參觀說明會報名系統</strong><br>場次設定、報名名冊與報到表</div><span style="margin-left:auto">›</span></div>
-</a>
-<script>document.getElementById('admissionsEntry').hidden=String(localStorage.getItem('heremay.currentRole')||'').toLowerCase()!=='admin';</script>
+</a><a id="enrollmentEntry" hidden href="enrollment-office.html" style="text-decoration:none;color:white">
+ <div style="display:flex;align-items:center;gap:16px;background:#176959;border:2px solid #125449;border-radius:18px;padding:14px 20px;margin:12px 0">
+ <img src="assets/logo.png" alt="" width="54" height="54"><div><strong style="font-size:1.2em">新生入園報名</strong><br>入園名冊、年齡統計與註冊領物簽收聯</div><span style="margin-left:auto">›</span></div>
+</a></div><script>for(const id of ['admissionsEntry','enrollmentEntry'])document.getElementById(id).hidden=String(localStorage.getItem('heremay.currentRole')||'').toLowerCase()!=='admin';</script>
 
 
 
@@ -476,7 +478,7 @@ body.pdf-export .totalBox{font-size:15px!important;padding:5px 8px!important}
   <div class="card"><h2>主辦人統計與結單</h2><div id="statsList"></div></div>
 </section>
 
-<div class="version">團購／報名中心 v1.9.20｜2026-12-05｜同步置頂與精簡排版</div>
+<div class="version">團購／報名中心 v1.9.21｜2026-12-10｜新增入園報名入口</div>
 </main>
 <div class="toast" id="toast"></div>
 
@@ -902,7 +904,7 @@ async function cloudWrite(action,payload,successMessage){
 }
 function manualCloudRefresh(){loadCloudData(true)}
 
-const APP_VERSION='1.9.20';
+const APP_VERSION='1.9.21';
 async function updateAppNow(){
  toast('正在檢查新版…');
  try{
@@ -1635,3 +1637,4 @@ loadCloudData(true);
 </script>
 </body>
 </html>
+
