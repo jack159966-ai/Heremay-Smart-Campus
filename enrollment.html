@@ -15,7 +15,8 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 #menu button{font-size:18px}footer{text-align:center;margin:16px auto}
 @media(min-width:780px){#menu{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:760px){body{margin:8px;padding:10px}main{padding:8px}fieldset{padding:12px}header{padding:10px}header img{width:46px;height:46px}header h1{font-size:19px}header a{font-size:14px}table{min-width:420px}#counts table{min-width:290px}}
-#leave{width:auto;margin:0 0 0 auto;padding:9px 13px;white-space:nowrap;min-height:44px;font-size:16px}</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span><button type="button" id="leave">退出</button></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>每位幼兒請填寫一份，兄弟姊妹可分別報名。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div><button id="submit">送出入園報名</button></form><small>和美智慧校園 · v1.4.3　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
+#leave{width:auto;margin:0 0 0 auto;padding:9px 13px;white-space:nowrap;min-height:44px;font-size:16px}</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span><button type="button" id="leave">退出</button></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>雙胞胎或兄弟姊妹可一起報名，家長聯絡資料只需填一次。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div>
+<div id="siblings"></div><button type="button" id="add" style="background:#38665b;margin:12px 0">＋ 新增一位幼兒</button><button id="submit">送出入園報名</button></form><section id="proof" hidden></section><small>和美智慧校園 · v1.5.0　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
 <script>
 const year=Number(new URLSearchParams(location.search).get('year')),el=id=>document.getElementById(id),request=crypto.randomUUID();
 let submitting=false;
@@ -96,14 +97,16 @@ function draw(list){
   if(q.title==='地址'){address(box,q);continue}
   if(q.title==='其他照顧方式')continue;
   if(q.title==='出生日期'||q.title==='住家電話'||q.title.endsWith('公司電話')){compound(box,q);continue}
-  const label=document.createElement('label');label.textContent=(q.title==='入園前照顧方式'?'入園前由誰照顧':q.title)+(q.required?'（必填）':'');
+  drawField(box,q);
+ }
+ displayStatus('請填寫以下資料。');el('form').hidden=false;
+}
+function drawField(box,q){
+ const label=document.createElement('label');label.textContent=(q.title==='入園前照顧方式'?'入園前由誰照顧':q.title)+(q.required?'（必填）':'');
   const field=document.createElement(q.options.length?'select':'input');field.name=q.id;field.required=q.required;
   if(q.options.length){field.add(new Option('請選擇',''));q.options.forEach(o=>field.add(new Option(o,o)))}
   else{field.maxLength=limits[q.title]|| (q.title.endsWith('職業')?20:18);if(/電話|手機/.test(q.title))field.type='tel'}
   label.append(field);box.append(label);
-
- }
- displayStatus('請填寫以下資料。');el('form').hidden=false;
 }
 const field=(title,required=false,options=[])=>({title,id:title,required,options});
 const schema=[field('幼兒姓名',true),field('性別',true,['男','女']),field('出生日期',true),field('身分字號'),field('地址'),
@@ -117,7 +120,7 @@ async function checkOpen(){
  let timer;
  try{
  await Promise.race([campusRequest('status',[year]),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('連線逾時')),20000))]);
- displayStatus('請填寫以下資料。');b.disabled=false;b.textContent='送出入園報名';
+ displayStatus('請填寫以下資料。');b.disabled=false;renumber();
  }catch(e){
  const closed=/未開放|已結束/.test(e.message);
  displayStatus(closed?e.message:'無法確認收件狀態，請重試。');
@@ -127,14 +130,98 @@ async function checkOpen(){
  }finally{clearTimeout(timer)}
 }
 if(Number.isInteger(year)&&year>=100&&year<=200){draw(schema);checkOpen()}else displayStatus('請使用園方提供的本學年度報名連結。');
-el('form').onsubmit=e=>{e.preventDefault();if(el('submit').disabled)return;const fields=el('form').elements,answers={};for(const f of fields)if(f.name)answers[f.name]=f.type==='date'?f.value.replaceAll('-','/'):f.value.trim();
- el('submit').disabled=true;el('submit').textContent='正在送出…';
- submitting=true;
- const timer=setTimeout(()=>{submitting=false;displayStatus('尚未確認是否送達，請先向園方查詢，勿重複送出。');el('submit').textContent='待確認收件';window.scrollTo(0,0)},30000);
- campusRequest('submit',[year,request,answers]).then(()=>{clearTimeout(timer);submitting=false;el('form').hidden=true;displayStatus('報名資料已送達。錄取結果由園方另行通知。');el('status').focus();window.scrollTo(0,0)})
- .catch(e=>{clearTimeout(timer);submitting=false;displayStatus(e.message);el('status').focus();el('submit').disabled=false;el('submit').textContent='再次送出'});
+function values(box){
+ const data={};for(const f of box.querySelectorAll('[name]'))data[f.name]=f.value.trim();return data;
+}
+function renumber(){
+ const list=el('siblings').children;
+ Array.from(list).forEach((box,i)=>box.querySelector('legend').textContent='第 '+(i+2)+' 位幼兒');
+ el('add').hidden=list.length>=9;
+ el('submit').textContent='送出入園報名（共 '+(list.length+1)+' 位）';
+}
+el('add').onclick=()=>{
+ const first=values(el('fields')),box=section('新增幼兒');
+ el('siblings').append(box);
+ box.append('共用第一位幼兒的地址、父母與聯絡資料。請核對生日及個別資料。');
+ for(const q of schema){
+  if(q.heading||q.title==='地址'||/^(父|母|住家電話|其他照顧者|與幼兒關係)/.test(q.title))continue;
+  if(q.title==='出生日期'){
+   compound(box,q);
+   const parts=first[q.title].split('/');
+   if(parts.length===3)box.querySelectorAll('[aria-label="出生日期"] select').forEach((f,i)=>{f.value=parts[i];f.onchange()});
+  }else{
+   drawField(box,q);
+   if(['延長服務','入園前照顧方式','在校兄姊姓名'].includes(q.title))box.querySelector('[name="'+q.title+'"]').value=first[q.title];
+  }
+ }
+ const remove=document.createElement('button');remove.type='button';remove.textContent='移除此位幼兒';remove.onclick=()=>{if(confirm('移除此位幼兒的資料？')){box.remove();renumber()}};
+ box.append(remove);renumber();box.scrollIntoView({block:'start'});
 };
+function receipt(result){
+ const proof=el('proof');proof.hidden=false;proof.replaceChildren();
+ function put(tag,str){const n=document.createElement(tag);n.textContent=str;proof.append(n);return n}
+ for(const x of result.items)put('p',x.name+'　'+x.grade+'　'+x.id);
+ const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=1080;c.height=570+result.items.length*240;
+ const fill=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+ const line=(str,x,y,size,color,width=900)=>{ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui,sans-serif';ctx.fillText(str,x,y,width)};
+ const ink='#224d45',gold='#fdde9e';
+ fill('#fffbf3',0,0,c.width,c.height);fill(ink,0,0,1080,250);
+ line('桃園市私立和美幼兒園',70,87,43,gold);
+ line(year+' 學年度新生入園報名確認函',70,182,63,'#ffffff',950);
+ line('✓ 已收到報名資料　共 '+result.items.length+' 位幼兒',70,333,43,ink);
+ result.items.forEach((x,i)=>{
+  const y=380+i*240;fill('#e6efe7',64,y,952,216);
+  line(x.name,95,y+68,51,ink,680);line(x.grade,812,y+68,44,ink,180);
+  line(x.id,95,y+163,72,ink,450);line(x.time,556,y+161,35,ink,438);
+ });
+ line('本函僅證明報名完成，錄取結果由園方另行通知。',70,c.height-95,38,ink,940);
+ line('HEREMAY   /   請妥善保管報名編號',70,c.height-36,27,'#657a6a');
+ const img=put('img','');img.src=c.toDataURL('image/png');img.alt='報名確認函';img.style.cssText='width:100%;height:auto;max-width:none;border-radius:12px;-webkit-touch-callout:default';
+ const link=put('a','下載確認函圖檔（PNG）');link.href=img.src;link.download='和美報名確認函-'+result.items[0].id+'.png';link.style.cssText='display:block;text-align:center;color:white;background:#245a50;padding:14px;border-radius:12px;margin:12px 0';
+ const save=document.createElement('button');save.type='button';save.textContent='存到手機相簿';
+ save.style.cssText='width:100%;padding:16px;background:#245a50;color:white;border-radius:14px;font-size:20px';
+ const help=document.createElement('p');help.textContent='iPhone 請在分享選單點「儲存影像」。也可以長按下方圖片儲存。';
+ proof.prepend(save,help);
+ let file;
+ try{
+  const bytes=Uint8Array.from(atob(img.src.split(',')[1]),v=>v.charCodeAt(0));
+  file=new File([bytes],link.download,{type:'image/png'});
+ }catch{}
+ save.onclick=async()=>{
+  try{
+   if(file&&navigator.share&&navigator.canShare?.({files:[file]})){
+    await navigator.share({files:[file]});help.textContent='請到相簿確認圖片已儲存，再退出報名頁。';return;
+   }
+  }catch(e){if(e.name==='AbortError')return}
+  help.textContent='此瀏覽器無法直接開啟圖片分享。請長按下方圖片儲存，或下載 PNG 到檔案。';
+  img.scrollIntoView({block:'center'});
+ };
+
+}
+let pending=null;
+el('form').onsubmit=async e=>{
+ e.preventDefault();const b=el('submit');if(b.disabled||submitting)return;
+ const first=values(el('fields'));
+ const kids=[first,...Array.from(el('siblings').children,box=>({...first,...values(box)}))];
+ const args=[year,request,kids];
+ if(pending&&pending!==JSON.stringify(args)){alert('先前送件尚未確認。請先向園方查詢，勿更改資料重新送出。');return}
+ submitting=true;b.disabled=true;b.textContent='正在送出…';
+ let timer;
+ try{
+  const data=await Promise.race([campusRequest('family',args),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('連線逾時')),45000)})]);
+  if(!data?.items||data.items.length!==kids.length)throw Error('未取得完整編號');
+  el('form').hidden=true;displayStatus('報名已完成，請保存確認函。');
+  try{receipt(data)}catch{displayStatus('已完成報名，請截圖保存：'+data.items.map(x=>x.id).join('、'))}
+ }catch(err){
+  const safe=/^請核對|^請填寫|^同一家庭|^幼兒出生/.test(err.message);
+  if(!safe)pending=JSON.stringify(args);
+  displayStatus(err.message+(safe?'':'。請勿重填，可用原資料再次確認或聯繫園方。'));
+  b.disabled=false;b.textContent=safe?'修正後送出':'再次確認原送件';
+ }finally{clearTimeout(timer);submitting=false;el('status').focus();window.scrollTo(0,0)}
+};
+
 if(office)parent.postMessage('enrollment-ready',location.origin);
 </script></html>
+
 
 
