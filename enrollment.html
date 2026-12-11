@@ -15,7 +15,7 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 #menu button{font-size:18px}footer{text-align:center;margin:16px auto}
 @media(min-width:780px){#menu{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:760px){body{margin:8px;padding:10px}main{padding:8px}fieldset{padding:12px}header{padding:10px}header img{width:46px;height:46px}header h1{font-size:19px}header a{font-size:14px}table{min-width:420px}#counts table{min-width:290px}}
-</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>每位幼兒請填寫一份，兄弟姊妹可分別報名。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div><button id="submit">送出入園報名</button></form><small>和美智慧校園 · v1.3.0　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
+</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>每位幼兒請填寫一份，兄弟姊妹可分別報名。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div><button id="submit">送出入園報名</button></form><small>和美智慧校園 · v1.4.0　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
 <script>
 const year=Number(new URLSearchParams(location.search).get('year')),el=id=>document.getElementById(id),request=crypto.randomUUID();
 el('academic').textContent=year+' 學年度';
@@ -53,10 +53,10 @@ function compound(box,q){
   });
   function sync(){
     const [area,num,ext]=inputs.map(f=>f.value);
-    inputs[0].required=inputs[1].required=!!(area||num||ext);
+    inputs[0].required=inputs[1].required=q.required||!!(area||num||ext);
     result.value=area&&num?area+'-'+num+(ext?'#'+ext:''):'';
   }
-  inputs.forEach(f=>f.oninput=sync);
+  inputs.forEach(f=>f.oninput=sync);sync();
 
  }
 }
@@ -91,7 +91,28 @@ function draw(list){
  }
  displayStatus('請填寫以下資料。');el('form').hidden=false;
 }
-campusRequest('questions',[year]).then(draw).catch(e=>displayStatus(e.message));
+const field=(title,required=false,options=[])=>({title,id:title,required,options});
+const schema=[field('幼兒姓名',true),field('性別',true,['男','女']),field('出生日期',true),field('身分字號'),field('地址'),
+ ...['父','母'].flatMap(p=>[{heading:p+'親資料'},field(p+'姓名'),field(p+'教育程度',false,['高中職以下','高中職','大專','碩士','博士']),field(p+'職業'),field(p+'手機'),field(p+'公司電話')]),
+ {heading:'聯絡與照顧資料'},field('住家電話',true),field('其他照顧者姓名',true),field('與幼兒關係'),field('其他照顧者電話',true),
+ field('延長服務',true,['需要延托（每月750元）','不需延托（逾時每小時150元）']),field('幼生家中排行',true,['第1胎子女','第2胎子女','第3胎子女以上']),
+ field('身分類別證明文件',false,['有','無']),field('在校兄姊姓名'),field('特殊疾病或其他注意事項'),field('入園前照顧方式',false,['父母親','祖父母','托嬰中心','保母','其他幼兒園','親友','寄宿家庭']),field('需要老師特別留意的事項'),field('其他備註')];
+async function checkOpen(){
+ const b=el('submit');b.disabled=true;b.textContent='確認收件狀態中…';
+ displayStatus('可先填寫資料，正在確認收件狀態。');
+ let timer;
+ try{
+ await Promise.race([campusRequest('status',[year]),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('連線逾時')),20000))]);
+ displayStatus('請填寫以下資料。');b.disabled=false;b.textContent='送出入園報名';
+ }catch(e){
+ const closed=/未開放|已結束/.test(e.message);
+ displayStatus(closed?e.message:'無法確認收件狀態，請重試。');
+ if(closed){el('form').hidden=true;return}
+ b.textContent='尚未確認收件狀態';
+ const retry=document.createElement('button');retry.type='button';retry.textContent='重新確認收件狀態';retry.onclick=()=>{retry.remove();checkOpen()};b.before(retry);
+ }finally{clearTimeout(timer)}
+}
+if(Number.isInteger(year)&&year>=100&&year<=200){draw(schema);checkOpen()}else displayStatus('請使用園方提供的本學年度報名連結。');
 el('form').onsubmit=e=>{e.preventDefault();if(el('submit').disabled)return;const fields=el('form').elements,answers={};for(const f of fields)if(f.name)answers[f.name]=f.type==='date'?f.value.replaceAll('-','/'):f.value.trim();
  el('submit').disabled=true;el('submit').textContent='正在送出…';
  campusRequest('submit',[year,request,answers]).then(()=>{el('form').hidden=true;displayStatus('報名資料已送達。錄取結果由園方另行通知。');el('status').focus();window.scrollTo(0,0)})
