@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>if(['test','official'].includes(new URLSearchParams(location.search).get('lane')))document.documentElement.classList.add('entering')</script><style>html.entering #laneBar,html.entering header{display:none!important}
 *{box-sizing:border-box}body{font:16px system-ui;color:#173b34;margin:20px}header,nav,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header{justify-content:space-between}h1{font-size:24px}button,select,input,a.action{font:inherit;padding:8px;border:1px solid #9bbab1;border-radius:7px;background:white;color:#164f43}button,a.action{cursor:pointer}button:disabled{opacity:.6}#year{width:90px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #99aba6;padding:5px}th{background:#eaf3ef}canvas{max-width:150px}#url{width:min(420px,100%)}section{margin:16px 0}#msg{color:#79420c}a{color:#205f52}</style>
 <style>body{max-width:960px;margin:24px auto;padding:0 16px}header h1{font-size:22px}#menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}#menu button{font-weight:700;padding:14px;background:#205e50;color:white}#menu button[aria-pressed=true]{background:#85395b}header a{margin-left:auto} [hidden]{display:none!important}</style><style>
 html{min-height:100%;background:#674833}
@@ -25,7 +25,7 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 #menu button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #ebbf79}
 body.test #menu{grid-template-columns:repeat(3,1fr)}
 @media(max-width:560px){#laneBar,body.test #menu{grid-template-columns:1fr}#laneBar button{padding:22px 10px}}
-</style><div id="laneBar"><button id="liveLane">正式線<small>家長報名、收件與名冊</small></button><button id="testLane">測試線<small>試填報名表、檢查與列印</small></button></div><main id="work" hidden><div id="menu"><button data-view="words" hidden>文字內容設定</button><button data-view="settings">招生設定</button><button data-view="links">報名網址與 QR 碼</button><button id="preview">前往報名頁</button><button data-view="stats">統計表與列印</button></div><div id="total" role="status" style="font-size:1.35rem;font-weight:bold;color:white;background:#603b27;border-radius:10px;padding:14px;margin:14px 0;text-align:center">正在啟動主管頁…</div><noscript>請啟用 JavaScript</noscript><div id="recover" hidden><a class="action" href="./index.html" target="_top">回智慧校園重新登入</a> <button id="again">重新讀取</button></div><nav id="settings" hidden><label>本次招生學年度 <input id="year" type="number" min="100" max="200"></label><button id="publish">切換招生年度</button><button id="refresh">重新整理名冊</button><button id="stop" hidden>暫停正式收件</button><div id="stage"></div><button type="button" id="launch" hidden>首次開放正式報名</button></nav><p role="status" id="msg"></p>
+</style><div id="laneBar"><button id="liveLane">正式線<small>家長報名、收件與名冊</small></button><button id="testLane">測試線<small>試填報名表、檢查與列印</small></button></div><main id="work" hidden><div id="menu" hidden><button data-view="words" hidden>文字內容設定</button><button data-view="settings">招生設定</button><button data-view="links">報名網址與 QR 碼</button><button id="preview">前往報名頁</button><button data-view="stats">統計表與列印</button></div><div id="total" role="status" style="font-size:1.35rem;font-weight:bold;color:white;background:#603b27;border-radius:10px;padding:14px;margin:14px 0;text-align:center">正在啟動主管頁…</div><noscript>請啟用 JavaScript</noscript><div id="recover" hidden><a class="action" href="./index.html" target="_top">回智慧校園重新登入</a> <button id="again">重新讀取</button></div><nav id="settings" hidden><label>本次招生學年度 <input id="year" type="number" min="100" max="200"></label><button id="publish">切換招生年度</button><button id="refresh">重新整理名冊</button><button id="stop" hidden>暫停正式收件</button><div id="stage"></div><button type="button" id="launch" hidden>首次開放正式報名</button></nav><p role="status" id="msg"></p>
 <div id="loadingStats" role="status" hidden style="padding:16px;background:#f4e6d7;border-radius:12px"></div><div id="desk" hidden><style>
 #wordBox{border:0;padding:0;min-width:0;margin:0}#words details{background:#fffaf3;margin:10px 0;padding:14px;border:1px solid #dcc6aa;border-radius:12px}
 #words summary{font-size:1.15rem;font-weight:bold;cursor:pointer}#words label{display:block;margin-top:12px}
@@ -1446,7 +1446,7 @@ const lane=new URLSearchParams(location.search).get('lane');
 let launched=false,openNow=false;
 const inLane=['test','official'].includes(lane);
 function go(value){
- const u=new URL(location.href);u.searchParams.set('lane',value);location.assign(u.href);
+ const u=new URL(location.href);u.searchParams.set('lane',value);u.searchParams.set('v','194');location.assign(u.href);
 }
 el('liveLane').onclick=()=>go('official');
 el('testLane').onclick=()=>go('test');
@@ -1455,13 +1455,16 @@ if(inLane){
  document.body.classList.add(lane);
  el('laneBar').hidden=true;el('work').hidden=false;
  const back=document.querySelector('header a'),home=new URL(location.href);
- home.searchParams.delete('lane');back.href=home.href;back.target='_self';back.textContent='返回選線';
+ home.searchParams.delete('lane');home.searchParams.set('v','194');back.href=home.href;back.target='_self';back.textContent='返回選線';
  document.querySelector('header h1').textContent=test?'新生入園｜測試線':'新生入園｜正式線';
  document.title=document.querySelector('header h1').textContent;
  el('year').parentElement.hidden=test;
  document.querySelector('[data-view=settings]').hidden=test;
  document.querySelector('[data-view=words]').hidden=!test;
  if(test)el('menu').append(document.querySelector('[data-view=words]'));
+ paintLane();
+ el('menu').hidden=!test;
+ document.documentElement.classList.remove('entering');
 }
 function paintLane(){
  const test=lane==='test';
@@ -1743,7 +1746,7 @@ window.addEventListener('popstate',()=>{
 el('again').onclick=()=>run(init);
 window.addEventListener('pageshow',event=>{if(event.persisted&&lane!=='test'&&!dirty&&!popup&&ready&&!busy)run(init)});
 if(inLane)run(init);
-</script><footer>和美新生入園報名 主管端 v1.9.3　<button onclick="location.reload()">檢查更新</button></footer></html>
+</script><footer>和美新生入園報名 主管端 v1.9.4　<button onclick="const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.href)">檢查更新</button></footer></html>
 
 
 
