@@ -20,7 +20,7 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 #laneBar{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
 #laneBar button{color:white;padding:34px 12px;border:0;border-radius:16px;font-size:1.65rem;font-weight:800;background:#194f46}
 #laneBar #testLane{background:#814307}
-#laneBar small{display:block;font-size:1rem;font-weight:500;margin-top:9px}
+#laneBar button small{display:block;color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1;font-size:1.1rem;line-height:1.45;font-weight:700;margin-top:9px}
 #stage{padding:10px 0}body.test #menu button{background:#814307}body.official #menu button{background:#194f46}
 #menu button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #ebbf79}
 body.test #menu{grid-template-columns:repeat(3,1fr)}
@@ -1406,7 +1406,38 @@ el('webDemo').onclick=()=>openEntry(copyData.year);
 window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue=''}});
 
 let selected='',loading=false,pageIndex=0;
+let listEpoch=0,listState='idle',listError='';
+function resetList(){
+ listEpoch++;listState='idle';listError='';records=[];
+ el('stats').hidden=true;el('xlsx').hidden=true;el('list').replaceChildren();reportLoading();
+}
+async function fetchTestList(){
+ if(!ready||listState==='pending'||lane!=='test')return;
+ const epoch=++listEpoch;
+ listState='pending';el('stats').hidden=true;el('xlsx').hidden=true;reportLoading();
+ try{
+  const data=await call('readYear',current,'test');
+  if(epoch!==listEpoch)return;
+  if(data?.official!==false||data.launched!==launched||!Array.isArray(data.rows))throw Error('年度狀態已變更，請返回選線後再進入。');
+  records=data.rows;pageIndex=0;render();
+  el('asof').textContent='測試名冊讀取時間 '+new Date().toLocaleTimeString('zh-TW');
+  listState='done';
+ }catch(e){
+  if(epoch!==listEpoch)return;
+  listState='failed';listError=e.message||'連線失敗';
+ }finally{if(epoch===listEpoch)reportLoading()}
+}
 function reportLoading(){
+ if(lane==='test'){
+  const panel=el('loadingStats');
+  el('stats').hidden=selected!=='stats'||listState!=='done';
+  panel.hidden=selected!=='stats'||listState==='done';
+  panel.textContent=listState==='failed'?'測試名冊讀取失敗。'+listError:'正在讀取測試名冊，可先試填或修改文字。';
+  if(listState==='failed'){
+   const retry=document.createElement('button');retry.textContent='重新讀取名冊';retry.onclick=fetchTestList;panel.append(retry);
+  }
+  return;
+ }
  const panel=el('loadingStats');
  panel.hidden=selected!=='stats'||!loading;
  panel.textContent=phase==='報名名冊'?'正在讀取報名名冊，完成後會自動顯示統計。':'正在確認招生年度，完成後會自動顯示統計。';
@@ -1445,7 +1476,7 @@ function paintLane(){
 el('year').oninput=()=>el('publish').hidden=!!current&&Number(el('year').value)===current;
 function controls(){
  for(const button of document.querySelectorAll('#menu button,#publish,#stop,#year,#refresh,#excel,#again'))button.disabled=busy||(!ready&&button.id!=='again');
- if(loading)statsButton.disabled=false;
+ if(loading&&lane!=='test')statsButton.disabled=false;
  reportLoading();
  el('launch').disabled=busy||!ready||!current;
  el('stop').disabled=busy||!ready||!current;
@@ -1483,13 +1514,22 @@ function fileLink(link,body,type){link.href=URL.createObjectURL(new Blob([body],
 async function init(){
  refreshAfterEntry=false;partial=false;ready=false;el('recover').hidden=true;show('');
  el('desk').hidden=true;el('total').textContent='正在讀取招生年度…';
- const result=await call('summary');
+ const result=await call('summary',lane);
  if(!result||!Object.hasOwn(result,'year'))throw Error('未取得招生年度資訊');
  const year=Number(result.year);
  if(year&&Number.isInteger(year)&&year>=100&&year<=200){
  if(!result.dual)throw Error('請先更新報名後端至 v1.9.0');
  launched=result.launched;
- current=year;el('year').value=year;await reload();
+ current=year;el('year').value=year;
+ if(lane==='test'){
+  if(!result.editor?.spec||!result.words)throw Error('請將新生入園報名的 Apps Script 更新至 v1.9.3，並在原部署選擇新版本');
+  paintLane();activeWords=result.words;renderWords(result.editor);
+  el('desk').hidden=false;el('menu').hidden=false;
+  el('total').textContent=year+' 學年度｜測試線';
+  selected='';el('words').hidden=el('stats').hidden=true;
+  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed','false');
+  resetList();
+ }else await reload();
  }else if(!result.year){
  paintLane();el('menu').hidden=true;current=null;el('year').value='';el('desk').hidden=true;el('url').value='';
  el('total').textContent='尚未設定學年度';el('settings').hidden=false;show(lane==='test'?'請先由園方設定招生年度。':'請輸入本次招生學年度，再按「切換招生年度」。');
@@ -1534,7 +1574,7 @@ async function reload(){
  if(refreshAfterEntry){refreshAfterEntry=false;setTimeout(()=>{if(!popup&&ready&&!busy)run(init)},0)}
 }
 function subset(){return records.filter(r=>el('filter').value==='全部'||el('filter').value===r.grade)}
-el('syncList').onclick=()=>{if(!dirty)run(init);else alert('請先儲存文字草稿')};
+el('syncList').onclick=()=>{if(lane==='test')return fetchTestList();if(!dirty)run(init);else alert('請先儲存文字草稿')};
 el('prevPage').onclick=()=>{pageIndex--;render()};
 el('nextPage').onclick=()=>{pageIndex++;render()};
 function render(all=false){
@@ -1649,19 +1689,28 @@ el('excel').onclick=()=>{
   show('已產生目前載入的完整名冊，共 '+records.length+' 位。');
  }catch{show('Excel 產生失敗，請重新整理名冊。')}
 };
-for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{selected=b.dataset.view;reportLoading();for(const item of document.querySelectorAll('[data-view]')){const active=item===b;el(item.dataset.view).hidden=!active||(loading&&item.dataset.view==='stats');item.setAttribute('aria-pressed',String(active))}if(!loading&&!current&&b.dataset.view!=='settings')show('尚未設定招生學年度');};
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{selected=b.dataset.view;reportLoading();for(const item of document.querySelectorAll('[data-view]')){const active=item===b;el(item.dataset.view).hidden=!active||(loading&&item.dataset.view==='stats');item.setAttribute('aria-pressed',String(active))}if(lane==='test'){
+ if(selected==='stats'&&listState==='idle')fetchTestList();
+ reportLoading();
+}
+if(!loading&&!current&&b.dataset.view!=='settings')show('尚未設定招生學年度');};
 let popup=null,refreshAfterEntry=false;
 function finishEntry(){
  if(!popup)return;
  clearTimeout(popup.timeout);
  popup.close();popup.remove();popup=null;
  if(history.state?.entry)history.back();
+ if(lane==='test'){
+  resetList();selected='';el('words').hidden=true;reportLoading();
+  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed','false');
+  return;
+ }
  if(busy){refreshAfterEntry=true;return}
  run(init);
 }
 el('preview').onclick=()=>openEntry(current);
 function openEntry(entryYear){
- if(dirty){alert("請先儲存文字草稿");return}
+ if(dirty&&!confirm('試填將使用上次儲存的文字。未儲存的草稿會保留，繼續嗎？'))return;
  if(!current||popup||(!partial&&(!ready||busy)))return;
  const dialog=document.createElement('dialog'),frame=document.createElement('iframe');
  popup=dialog;
@@ -1692,9 +1741,9 @@ window.addEventListener('popstate',()=>{
  if(popup&&!history.state?.entry){history.pushState({entry:true},'');popup.leave()}
 });
 el('again').onclick=()=>run(init);
-window.addEventListener('pageshow',event=>{if(event.persisted&&!dirty&&!popup&&ready&&!busy)run(init)});
+window.addEventListener('pageshow',event=>{if(event.persisted&&lane!=='test'&&!dirty&&!popup&&ready&&!busy)run(init)});
 if(inLane)run(init);
-</script><footer>和美新生入園報名 主管端 v1.9.2　<button onclick="location.reload()">檢查更新</button></footer></html>
+</script><footer>和美新生入園報名 主管端 v1.9.3　<button onclick="location.reload()">檢查更新</button></footer></html>
 
 
 
