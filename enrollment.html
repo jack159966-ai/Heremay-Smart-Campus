@@ -17,8 +17,8 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 @media(max-width:760px){body{margin:8px;padding:10px}main{padding:8px}fieldset{padding:12px}header{padding:10px}header img{width:46px;height:46px}header h1{font-size:19px}header a{font-size:14px}table{min-width:420px}#counts table{min-width:290px}}
 #leave{width:auto;margin:0 0 0 auto;padding:9px 13px;white-space:nowrap;min-height:44px;font-size:16px}button,#leave,#add,#proof button{background:#184f41!important;color:#fff!important;-webkit-text-fill-color:#fff;font-weight:700}
 #submit{background:#694128!important}#notice{color:#842e18;font-weight:700}#proof[hidden],form[hidden]{display:none!important}
-#leave{flex-shrink:0}#draws input{width:22px;height:22px;flex-shrink:0;accent-color:#184f41;margin:3px 10px 0 0}#draws label{display:flex;align-items:flex-start;min-height:48px;padding:9px 0;border-top:1px solid #d6c4b4}#draws strong{display:block;margin-bottom:10px;overflow-wrap:anywhere}</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span><button type="button" id="leave">退出</button></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>同戶籍的雙胞胎或兄弟姊妹可一起報名，家長聯絡資料只需填一次。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div>
-<div id="siblings"></div><button type="button" id="add" style="background:#38665b;margin:12px 0">＋ 新增一位同戶籍幼兒</button><div id="draws"></div><button id="submit">送出入園報名</button><p id="notice" role="alert"></p></form><section id="proof" hidden></section><small>和美智慧校園 · v1.6.1　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
+#leave{flex-shrink:0}#draws input{width:22px;height:22px;flex-shrink:0;accent-color:#184f41;margin:3px 10px 0 0}#draws label{display:flex;align-items:flex-start;min-height:48px;padding:9px 0;border-top:1px solid #d6c4b4}#draws strong{display:block;margin-bottom:10px;overflow-wrap:anywhere}.care{margin:18px 0;padding:12px;background:#fffaf3}.care label{display:flex;align-items:flex-start;gap:10px;min-height:45px;padding:10px 0;margin:0;border-top:1px solid #e1d6c9;font-weight:500}.care input[type=checkbox]{width:22px;height:22px;flex:none;margin:3px 0 0;accent-color:#184f41}.care input[hidden]{display:none!important}.care legend{font-weight:700}</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span><button type="button" id="leave">退出</button></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>同戶籍的雙胞胎或兄弟姊妹可一起報名，家長聯絡資料只需填一次。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div>
+<div id="siblings"></div><button type="button" id="add" style="background:#38665b;margin:12px 0">＋ 新增一位同戶籍幼兒</button><div id="draws"></div><button id="submit">送出入園報名</button><p id="notice" role="alert"></p></form><section id="proof" hidden></section><small>和美智慧校園 · v1.7.0　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
 <script>
 const year=Number(new URLSearchParams(location.search).get('year')),el=id=>document.getElementById(id),request=crypto.randomUUID();
 let submitting=false;
@@ -36,7 +36,7 @@ el('leave').onclick=()=>{
  else history.back();
 };
 el('academic').textContent=year+' 學年度';
-const limits={'幼兒姓名':20,'身分字號':16,'地址':75,'在校兄姊姓名':20,'特殊疾病或其他注意事項':80,'其他照顧方式':30,'需要老師特別留意的事項':100,'其他備註':60,'出生日期':10};
+const limits={'幼兒姓名':20,'身分字號':16,'地址':75,'在校兄姊姓名':20,'特殊疾病或其他注意事項':220,'其他照顧方式':30,'需要老師特別留意的事項':100,'其他備註':60,'出生日期':10};
 function displayStatus(text){el('status').textContent=text}
 function section(title){const box=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=title;box.append(legend);el('fields').append(box);return box}
 async function campusRequest(action,args,grant){
@@ -86,11 +86,11 @@ function address(box,q){
  Object.keys(cities).forEach(c=>city.add(new Option(c,c)));
  function sync(){
    const prefix=city.value+district.value;
-   street.maxLength=75-prefix.length;
+   street.maxLength=75-prefix.length;street.setCustomValidity(street.value.trim()?'':'請填寫路名、巷弄及門牌。');
    full.value=street.value.trim()?prefix+street.value.trim():'';
  }
  city.onchange=()=>{district.replaceChildren(...cities[city.value].map(d=>new Option(d,d)));sync()};
- city.onchange();district.onchange=street.oninput=sync;line.append(city,district);box.append('住址',line,street,full);
+ city.onchange();district.onchange=street.oninput=sync;line.append(city,district);box.append('住址（必填）',line,street,full);
 }
 function draw(list){
  let box=section('幼兒資料');
@@ -103,17 +103,58 @@ function draw(list){
  }
  displayStatus('請填寫以下資料。');el('form').hidden=false;
 }
+function careOptions(box,q){
+ const group=document.createElement('fieldset'),legend=document.createElement('legend');
+ group.className='care';legend.textContent='寶貝須留意事項（選填，可複選）';group.append(legend);box.append(group);
+ const choices=['無特別狀況','精力旺盛／較好動','情緒起伏較大／易怒難安撫','急切時偶有咬人、推擠或打人反應','較慢熟／分離焦慮較明顯','語言發展中／有早療協助','其他'];
+ const result=document.createElement('input'),other=document.createElement('input');
+ result.type='hidden';result.name=q.id;
+ other.placeholder='請補充說明（最多 100 字）';other.maxLength=100;other.setAttribute('aria-label','其他留意事項');
+ const checks=choices.map((text,i)=>{
+  const label=document.createElement('label'),input=document.createElement('input');
+  input.type='checkbox';label.append(input,text);group.append(label);
+  input.onchange=()=>{
+   if(input.checked){
+    if(i===0)checks.slice(1).forEach(f=>f.checked=false);
+    else checks[0].checked=false;
+   }
+   sync();
+   if(i===6&&input.checked)other.focus();
+  };
+  return input
+ });
+ function sync(){
+  const active=checks[6].checked;
+  other.hidden=other.disabled=!active;other.required=active;
+  other.setCustomValidity(active&&!other.value.trim()?'請補充說明，或取消勾選「其他」。':'');
+  result.value=choices.filter((_,i)=>checks[i].checked).map(t=>t==='其他'?t+'：'+other.value.trim():t).join('；');
+ }
+ other.oninput=sync;group.append(other,result);sync();
+}
 function drawField(box,q){
+ if(q.title==='特殊疾病或其他注意事項')return careOptions(box,q);
+
  const label=document.createElement('label');label.textContent=(q.title==='入園前照顧方式'?'入園前由誰照顧':q.title)+(q.required?'（必填）':'');
   const field=document.createElement(q.options.length?'select':'input');field.name=q.id;field.required=q.required;
   if(q.options.length){field.add(new Option('請選擇',''));q.options.forEach(o=>field.add(new Option(o,o)))}
   else{field.maxLength=limits[q.title]|| (q.title.endsWith('職業')?20:18);if(/電話|手機/.test(q.title))field.type='tel'}
+  if(q.title==='身分字號'){
+   label.textContent='身分證字號（必填）';
+   field.placeholder='1 碼英文字母＋9 碼數字';field.autocapitalize='characters';field.autocomplete='off';field.spellcheck=false;
+   field.removeAttribute('maxlength');field.pattern='[A-Z][0-9]{9}';
+   field.oninput=()=>{
+    const pos=field.selectionStart,upper=field.value.replace(/[a-z]/g,c=>c.toUpperCase());
+    if(upper!==field.value){field.value=upper;field.setSelectionRange(pos,pos)}
+    field.setCustomValidity(!upper||/^[A-Z][0-9]{9}$/.test(upper)?'':'第一碼請填英文字母，後面須有 9 碼數字。');
+   };
+  }
+  if(['其他照顧者姓名','其他照顧者電話','需要老師特別留意的事項'].includes(q.title))label.textContent+='（選填）';
   label.append(field);box.append(label);
 }
 const field=(title,required=false,options=[])=>({title,id:title,required,options});
-const schema=[field('幼兒姓名',true),field('性別',true,['男','女']),field('出生日期',true),field('身分字號'),field('地址'),
+const schema=[field('幼兒姓名',true),field('性別',true,['男','女']),field('出生日期',true),field('身分字號',true),field('地址',true),
  ...['父','母'].flatMap(p=>[{heading:p+'親資料'},field(p+'姓名'),field(p+'教育程度',false,['高中職以下','高中職','大專','碩士','博士']),field(p+'職業'),field(p+'手機'),field(p+'公司電話')]),
- {heading:'聯絡與照顧資料'},field('住家電話',true),field('其他照顧者姓名',true),field('與幼兒關係'),field('其他照顧者電話',true),field('入園前照顧方式',true,['父母親','祖父母','托嬰中心','保母','其他幼兒園','親友','寄宿家庭']),
+ {heading:'聯絡與照顧資料'},field('住家電話',true),field('其他照顧者姓名'),field('與幼兒關係'),field('其他照顧者電話'),field('入園前照顧方式',true,['父母親','祖父母','托嬰中心','保母','其他幼兒園','親友','寄宿家庭']),
  field('延長服務',true,['需要延托（每月750元）','不需延托（逾時每小時150元）']),field('幼生家中排行',true,['第1胎子女','第2胎子女','第3胎子女以上']),
  field('身分類別證明文件',false,['有','無']),field('在校兄姊姓名'),field('特殊疾病或其他注意事項'),field('需要老師特別留意的事項'),field('其他備註')];
 async function checkOpen(){
@@ -122,7 +163,7 @@ async function checkOpen(){
  let timer;
  try{
  const state=await Promise.race([campusRequest('status',[year,'receipt']),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('連線逾時')),20000))]);
- if(state?.drawVersion!=='1.6.0')throw Error('園方尚未啟用新版報名編號服務，請稍後再試。');
+ if(state?.registrationVersion!=='1.7.0')throw Error('園方尚未啟用新版報名表，請稍後再試。');
  el('fields').hidden=false;el('siblings').hidden=false;el('add').hidden=false;
  displayStatus('請填寫以下資料。');b.disabled=false;renumber();
  }catch(e){
@@ -283,6 +324,7 @@ async function processEntry(){
 el('form').onsubmit=e=>{e.preventDefault();if(!el('submit').disabled)processEntry()};
 if(office)parent.postMessage('enrollment-ready',location.origin);
 </script></html>
+
 
 
 
