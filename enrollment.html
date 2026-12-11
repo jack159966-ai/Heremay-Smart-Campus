@@ -18,9 +18,10 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 #leave{width:auto;margin:0 0 0 auto;padding:9px 13px;white-space:nowrap;min-height:44px;font-size:16px}button,#leave,#add,#proof button{background:#184f41!important;color:#fff!important;-webkit-text-fill-color:#fff;font-weight:700}
 #submit{background:#694128!important}#notice{color:#842e18;font-weight:700}#proof[hidden],form[hidden]{display:none!important}
 #leave{flex-shrink:0}#draws input{width:22px;height:22px;flex-shrink:0;accent-color:#184f41;margin:3px 10px 0 0}#draws label{display:flex;align-items:flex-start;min-height:48px;padding:9px 0;border-top:1px solid #d6c4b4}#draws strong{display:block;margin-bottom:10px;overflow-wrap:anywhere}.care{margin:18px 0;padding:12px;background:#fffaf3}.care label{display:flex;align-items:flex-start;gap:10px;min-height:45px;padding:10px 0;margin:0;border-top:1px solid #e1d6c9;font-weight:500}.care input[type=checkbox]{width:22px;height:22px;flex:none;margin:3px 0 0;accent-color:#184f41}.care input[hidden]{display:none!important}.care legend{font-weight:700}</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span><button type="button" id="leave">退出</button></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>同戶籍的雙胞胎或兄弟姊妹可一起報名，家長聯絡資料只需填一次。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div>
-<div id="siblings"></div><button type="button" id="add" style="background:#38665b;margin:12px 0">＋ 新增一位同戶籍幼兒</button><div id="draws"></div><button id="submit">送出入園報名</button><p id="notice" role="alert"></p></form><section id="proof" hidden></section><small>和美智慧校園 · v1.8.1　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
+<div id="siblings"></div><button type="button" id="add" style="background:#38665b;margin:12px 0">＋ 新增一位同戶籍幼兒</button><div id="draws"></div><button id="submit">送出入園報名</button><p id="notice" role="alert"></p></form><section id="proof" hidden></section><small>和美智慧校園 · v1.9.0　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
 <script>
 const year=Number(new URLSearchParams(location.search).get('year')),el=id=>document.getElementById(id),request=crypto.randomUUID();
+const testing=false;
 let formal=false,submitting=false;
 const office=window.parent!==window&&new URLSearchParams(location.search).get('office')==='1';
 if(office)el('leave').textContent='返回主管頁';
@@ -40,6 +41,10 @@ const limits={'幼兒姓名':20,'身分字號':16,'地址':75,'在校兄姊姓�
 function displayStatus(text){el('status').textContent=text}
 function section(title){const box=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=title;box.append(legend);el('fields').append(box);return box}
 async function campusRequest(action,args,grant){
+ if(testing){
+  if(!office)throw Error('請由主管頁進入測試線。');
+  action='test_'+action;grant=JSON.parse(sessionStorage.getItem('heremay.enrollmentGrant')||'null');
+ }
  const response=await fetch('https://script.google.com/macros/s/AKfycbw5j5sEPFqxUvHbDDwS-goouMPdi8HAHvoXf7FZ9K7mYf0hpjtDnysqOtArauuaqx2qDA/exec',{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,args,grant})});
  if(!response.ok)throw Error('連線失敗，請稍後再試。');
  const result=await response.json();
@@ -163,6 +168,7 @@ async function checkOpen(){
  let timer;
  try{
  const state=await Promise.race([campusRequest('status',[year,'receipt']),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('連線逾時')),20000))]);
+ if(state?.official!==!testing)throw Error('收件線路不符，請重新開啟。');
  if(state?.registrationVersion!=='1.7.0')throw Error('園方尚未啟用新版報名表，請稍後再試。');
  el('fields').hidden=false;el('siblings').hidden=false;el('add').hidden=false;
  formal=state.official===true;
