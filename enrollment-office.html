@@ -34,7 +34,7 @@ function paper(r,year){
  +'<tr class="contact">'+[td(5,'住家電話<br>'+v('住家電話')),td(4,'其他照顧者<br>'+v('其他照顧者姓名')),td(2,'與幼兒關係<br>'+v('與幼兒關係')),td(3,'電話<br>'+v('其他照顧者電話'))].join('')+'</tr>'
  +row('<td rowspan="2">延長服務意願欄</td>','<td colspan="9" rowspan="2">'+check(r['延長服務'],'需要延托（每月750元）')+' 4:00～18:00 需要延托（每月750元）<br>'+check(r['延長服務'],'不需延托（逾時每小時150元）')+' 4:00下課，不需延托（逾時每小時150元）</td>',td(2,'幼生家中排行'),td(2,'園方填寫'))
  +row(td(2,['第1胎子女','第2胎子女','第3胎子女以上'].map(x=>check(r['幼生家中排行'],x)+x).join('<br>')),td(2,'<div class="office"><i></i>幼生系統<br><i></i>學生保險</div>'))
- +row(td(1,'多胞胎切結欄'),td(13,'本人之多（雙）胞胎幼兒同意要合併抽籤方式（一個籤代表所有名額）進行，特此切結。<br>此致　和美幼兒園　　　　　　　　具切結書人簽章：________________'))
+ +row(td(1,'多胞胎<br>抽籤方式'),td(13,'<div style="text-align:left;line-height:1.5">'+check(r['抽籤方式'],'分開抽籤')+' 分開抽籤（一人一籤）　'+check(r['抽籤方式'],'合併抽籤')+' 合併抽籤（多胞胎共用一籤）<br>'+(r['同意收件時間']?'☑ 線上同意收件時間 '+v('同意收件時間')+'　'+v('多胞胎組別'):'□ 本人已了解並同意以上所選之抽籤方式。')+'<br><div style="line-height:10mm">家長或監護人簽名：______________________　日期：______ 年 ____ 月 ____ 日</div></div>'))
  +row(td(1,'備<br><br>註'),td(13,'<div class="memo">'+[
  check(r['身分類別證明文件'],'有')+' 身分類別證明文件',
  (r['在校兄姊姓名']?'☑':'□')+' 在校生弟妹（舊生姓名：'+(v('在校兄姊姓名')||'____________')+'）',
@@ -1382,13 +1382,14 @@ function render(){
  el('individual').setAttribute('aria-pressed',String(individual));
  el('notice').textContent=(rows.length?'已選 '+rows.length+' 位。':'目前沒有符合的報名資料，可預覽空白格式。')+(individual?'每位幼兒一張 A4，含園方與家長簽收聯。':'可整批列印聯絡清單。');
  el('printAll').textContent=(rows.length?'列印':'預覽空白')+(individual?'報名表':'清單');
- el('heads').innerHTML='<tr><th>報名編號</th><th>幼兒姓名</th><th>班別</th><th>出生日期</th><th>報名日期</th>'+(individual?'<th>個別報名表</th>':'<th>父手機</th><th>母手機</th><th>住家電話</th>')+'</tr>';
+ el('heads').innerHTML='<tr><th>報名編號</th><th>幼兒姓名</th><th>班別</th><th>出生日期</th><th>報名日期</th><th>多胞胎抽籤／同意收件時間</th>'+(individual?'<th>個別報名表</th>':'<th>父手機</th><th>母手機</th><th>住家電話</th>')+'</tr>';
  el('list').replaceChildren();
  (rows.length?rows:[{}]).forEach(r=>{
  const tr=el('list').insertRow();
  const keys=['報名編號','幼兒姓名','grade','出生日期','date'];
+ keys.push('抽籤紀錄');
  if(!individual)keys.push('父手機','母手機','住家電話');
- keys.forEach(k=>tr.insertCell().textContent=r[k]||'　');
+ keys.forEach(k=>tr.insertCell().textContent=k==='抽籤紀錄'?[r['抽籤方式'],r['多胞胎組別'],r['同意收件時間']].filter(Boolean).join(' '):r[k]||'　');
  if(individual){const b=document.createElement('button');b.textContent=rows.length?'預覽／列印':'預覽空白報名表';b.onclick=()=>printForms([r],current);tr.insertCell().append(b)}
  });
 }
@@ -1425,7 +1426,7 @@ el('preview').onclick=()=>{
  dialog.style.cssText='border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:#fff';
  frame.style.cssText='display:block;border:0;width:100%;height:100%';
  frame.title='新生入園報名';
- frame.src='./enrollment.html?year='+current+'&office=1&v=150';
+ frame.src='./enrollment.html?year='+current+'&office=1&v=160';
  const fallback=document.createElement('button');
  fallback.textContent='無法開啟？返回主管頁';
  fallback.onclick=finishEntry;
@@ -1451,7 +1452,7 @@ window.addEventListener('popstate',()=>{
 el('again').onclick=()=>run(init);
 window.addEventListener('pageshow',event=>{if(event.persisted&&!popup&&ready&&!busy)run(init)});
 run(init);
-</script><footer>和美新生入園報名 主管端 v1.5.0　<button onclick="location.reload()">檢查更新</button></footer></html>
+</script><footer>和美新生入園報名 主管端 v1.6.0　<button onclick="location.reload()">檢查更新</button></footer></html>
 
 
 
