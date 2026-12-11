@@ -16,9 +16,9 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 @media(min-width:780px){#menu{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:760px){body{margin:8px;padding:10px}main{padding:8px}fieldset{padding:12px}header{padding:10px}header img{width:46px;height:46px}header h1{font-size:19px}header a{font-size:14px}table{min-width:420px}#counts table{min-width:290px}}
 </style><title>和美｜新生入園報名管理</title><header><img src="assets/logo.png" alt="和美城堡"><h1>新生入園報名</h1><a target="_top" href="https://jack159966-ai.github.io/Heremay-Smart-Campus/groupbuy.html">返回登記中心</a></header>
-<div id="menu"><button data-view="settings">招生設定</button><button data-view="links">報名網址與 QR 碼</button><button id="preview">前往報名頁</button><button data-view="stats">統計表與列印</button></div><div id="total" role="status" style="font-size:1.35rem;font-weight:bold;color:white;background:#603b27;border-radius:10px;padding:14px;margin:14px 0;text-align:center">正在啟動主管頁…</div><noscript>請啟用 JavaScript</noscript><div id="recover" hidden><a class="action" href="./index.html" target="_top">回智慧校園重新登入</a> <button id="again">重新讀取</button></div><nav id="settings" hidden><label>本次招生學年度 <input id="year" type="number" min="100" max="200"></label><button id="publish">儲存年度並發布</button><button id="refresh">重新整理名冊</button><button id="stop">結束本次招生</button></nav><p role="status" id="msg"></p>
-<div id="desk" hidden><section id="links" hidden><h2>家長報名網址和 QR 碼</h2><div class="tools"><canvas id="qr"></canvas><input id="url" readonly><button id="copy">複製網址</button><a class="action" id="download">下載 QR 碼</a></div></section>
-<section id="stats" hidden><button id="excel">下載完整 Excel 名冊</button><a id="xlsx" hidden>儲存 Excel 檔</a><h2>本次招生統計</h2><div id="counts"></div><h2>報名名冊</h2><style>#formats button[aria-pressed=true]{background:#694128;color:white}#formats{margin-bottom:14px}#roster{min-width:650px}#roster td{overflow-wrap:anywhere}</style><div id="formats"><button id="simple">清單表格</button> <button id="individual">報名表表格（每人一張）</button></div><div class="tools"><label>班別 <select id="filter"><option>全部</option></select></label><button id="printAll">列印目前名冊的報名表</button></div><p id="notice"></p><div style="overflow:auto"><table id="roster"><thead id="heads"></thead><tbody id="list"></tbody></table></div></section></div>
+<div id="menu"><button data-view="settings">招生設定</button><button data-view="links">報名網址與 QR 碼</button><button id="preview">前往報名頁</button><button data-view="stats">統計表與列印</button></div><div id="total" role="status" style="font-size:1.35rem;font-weight:bold;color:white;background:#603b27;border-radius:10px;padding:14px;margin:14px 0;text-align:center">正在啟動主管頁…</div><noscript>請啟用 JavaScript</noscript><div id="recover" hidden><a class="action" href="./index.html" target="_top">回智慧校園重新登入</a> <button id="again">重新讀取</button></div><nav id="settings" hidden><label>本次招生學年度 <input id="year" type="number" min="100" max="200"></label><button id="publish">儲存年度並發布</button><button id="refresh">重新整理名冊</button><button id="stop">結束本次招生</button><div id="stage"></div><button type="button" id="launch" hidden>檢查測試資料並準備正式啟用</button></nav><p role="status" id="msg"></p>
+<div id="loadingStats" role="status" hidden style="padding:16px;background:#f4e6d7;border-radius:12px"></div><div id="desk" hidden><section id="links" hidden><h2>家長報名網址和 QR 碼</h2><div class="tools"><canvas id="qr"></canvas><input id="url" readonly><button id="copy">複製網址</button><a class="action" id="download">下載 QR 碼</a></div></section>
+<section id="stats" hidden><p id="asof"></p><button id="syncList">重新整理名冊</button><button id="excel">下載完整 Excel 名冊</button><a id="xlsx" hidden>儲存 Excel 檔</a><h2>本次招生統計</h2><div id="counts"></div><h2>報名名冊</h2><style>#formats button[aria-pressed=true]{background:#694128;color:white}#formats{margin-bottom:14px}#roster{min-width:650px}#roster td{overflow-wrap:anywhere}</style><div id="formats"><button id="simple">清單表格</button> <button id="individual">報名表表格（每人一張）</button></div><div class="tools"><label>班別 <select id="filter"><option>全部</option></select></label><button id="printAll">列印目前名冊的報名表</button></div><p id="notice"></p><div id="pager" hidden><button id="prevPage">上一頁</button> <span id="pageInfo"></span> <button id="nextPage">下一頁</button></div><div style="overflow:auto"><table id="roster"><thead id="heads"></thead><tbody id="list"></tbody></table></div></section></div>
 <script>
 const paperCSS=`@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;font:11pt "Noto Serif CJK TC","Microsoft JhengHei",serif;color:#111}.page{width:193mm;break-after:page}.page:last-child{break-after:auto}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid;padding:1.1mm;line-height:1.28;overflow-wrap:anywhere}h1{text-align:center;font-size:17pt;margin:1mm}small{font-size:9pt}.memo{min-height:25mm}.receipts{display:flex;margin-top:3mm;border:1px dashed}.receipt{width:50%;padding:2mm;line-height:1.6;font-size:11pt}.receipt+.receipt{border-left:1px dashed}.receipt h3{margin:0;text-align:center;font-size:12pt}.sig{line-height:10mm;margin-top:1mm}.office{font:bold 12pt/9mm sans-serif;white-space:nowrap}.office i{display:inline-block;width:5.5mm;height:5.5mm;border:1.4pt solid;vertical-align:middle;margin-right:1mm}.memo{line-height:1.45}.memo small{font-size:9pt}tr.contact td{border-bottom:1.3pt solid}.stub{margin:1mm 0}.section{font-weight:bold;text-align:center}`;
 function paper(r,year){
@@ -52,7 +52,7 @@ function paper(r,year){
 function printForms(rows,year){
  const win=window.open('','_blank');if(!win){alert('請允許開啟列印視窗');return}
  win.document.write('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>'+year+'學年度入園報名表</title><style>'+paperCSS+'</style>'+rows.map(r=>paper(r,year)).join('')+'</html>');win.document.close();
- win.document.fonts.ready.then(()=>{const maxHeight=278*96/25.4;for(const page of win.document.querySelectorAll(".page")){if(page.offsetHeight>maxHeight)page.style.zoom=String(maxHeight/page.offsetHeight)}win.focus();win.print()});
+ win.document.fonts.ready.then(()=>{const maxHeight=278*96/25.4;const pages=Array.from(win.document.querySelectorAll(".page")),heights=pages.map(p=>p.offsetHeight);pages.forEach((p,i)=>{if(heights[i]>maxHeight)p.style.zoom=String(maxHeight/heights[i])});win.focus();win.print()});
 }
 </script>
 
@@ -1331,13 +1331,23 @@ function call(name,...args){
  const grant=JSON.parse(sessionStorage.getItem('heremay.enrollmentGrant')||'null');
  if(!grant||localStorage.getItem('heremay.currentRole')!=='admin')throw Error('請先由智慧校園主管首頁登入。');
  let timer;
- return Promise.race([campusRequest(name,args,grant),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('連線逾時')),name==='summary'||name==='readYear'?60000:30000)})]).finally(()=>clearTimeout(timer));
+ return Promise.race([campusRequest(name,args,grant),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('連線逾時')),name==='launchOnce'||name==='summary'||name==='readYear'?60000:30000)})]).finally(()=>clearTimeout(timer));
 }
 function show(msg){el('msg').textContent=msg}
 let busy=false,ready=false,partial=false,phase='';
 
+const statsButton=document.querySelector('[data-view=stats]');
+let selected='',loading=false,pageIndex=0;
+function reportLoading(){
+ const panel=el('loadingStats');
+ panel.hidden=selected!=='stats'||!loading;
+ panel.textContent=phase==='報名名冊'?'正在讀取報名名冊，完成後會自動顯示統計。':'正在確認招生年度，完成後會自動顯示統計。';
+}
 function controls(){
  for(const button of document.querySelectorAll('#menu button,#publish,#stop,#year,#refresh,#excel,#again'))button.disabled=busy||(!ready&&button.id!=='again');
+ if(loading)statsButton.disabled=false;
+ reportLoading();
+ el('launch').disabled=busy||!ready||!current;
  el('stop').disabled=busy||!ready||!current;
  if(partial){
   el('preview').disabled=false;
@@ -1349,7 +1359,7 @@ function controls(){
 }
 async function run(job){
  if(busy)return;
- busy=true;controls();
+ loading=job===init||job===reload;busy=true;controls();
  try{await job()}
  catch(e){
  if(partial&&phase==='報名名冊'&&/逾時|Failed to fetch|連線失敗/.test(e.message)){
@@ -1367,7 +1377,7 @@ async function run(job){
  
  show(login?'請按「回智慧校園重新登入」，再從登記中心進入。無須重新發布。':message+'。'+(partial?'可前往報名頁或重新讀取名冊。':'請勿重複發布年度。'));
  el('recover').hidden=false;
- }finally{busy=false;controls()}
+ }finally{loading=false;busy=false;controls()}
 }
 function fileLink(link,body,type){link.href=URL.createObjectURL(new Blob([body],{type}))}
 async function init(){
@@ -1386,7 +1396,7 @@ async function init(){
 }
 async function reload(){
  if(!current)return;
- const returnStats=!el('stats').hidden;
+ loading=true;phase="報名名冊";
  el('stats').hidden=true;el('xlsx').hidden=true;records=[];el('list').replaceChildren();
  el('recover').hidden=true;show('');
  const url=new URL('./enrollment.html',location.href);url.searchParams.set('year',current);
@@ -1397,13 +1407,20 @@ async function reload(){
  el('total').textContent=current+' 學年度｜正在讀取名冊，可先使用報名頁及 QR 碼';
  const data=await call('readYear',current);
  if(!Array.isArray(data?.rows))throw Error('名冊格式不完整');
- phase='顯示名冊';records=data.rows;render();partial=false;
- if(returnStats&&el('links').hidden&&el('settings').hidden)el('stats').hidden=false;
- el('total').textContent=current+' 學年度｜'+(data.open?'收件中':'招生已結束')+'，共 '+records.length+' 位幼兒。';
+ phase='顯示名冊';records=data.rows;pageIndex=0;render();partial=false;
+ el('asof').textContent='名冊讀取時間 '+new Date().toLocaleTimeString('zh-TW')+'，下載前可重新整理。';
+ el('stats').hidden=selected!=='stats';
+ el('launch').hidden=data.official!==false||data.open;
+ el('stop').textContent=data.official===false?'停止測試收件':'結束本次招生';
+ el('stage').textContent=data.official===true?'已正式啟用，無法重設編號。':data.official===false?'測試期間。請在確認名冊全為測試資料後，先停止測試收件，再正式啟用。':'';
+ el('total').textContent=current+' 學年度｜'+(data.official===true?'正式｜':data.official===false?'測試｜':'')+(data.open?'收件中':'招生已結束')+'，共 '+records.length+' 位幼兒。';
  if(refreshAfterEntry){refreshAfterEntry=false;setTimeout(()=>{if(!popup&&ready&&!busy)run(init)},0)}
 }
 function subset(){return records.filter(r=>el('filter').value==='全部'||el('filter').value===r.grade)}
-function render(){
+el('syncList').onclick=()=>run(init);
+el('prevPage').onclick=()=>{pageIndex--;render()};
+el('nextPage').onclick=()=>{pageIndex++;render()};
+function render(all=false){
  const labels=[...grades,...(records.some(r=>r.grade==='待核對')?['待核對']:[]),'合計'];
  el('counts').innerHTML='<table><tr>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr><tr>'+labels.map(x=>'<td>'+(x==='合計'?records.length:records.filter(r=>r.grade===x).length)+'</td>').join('')+'</tr></table>';
  const rows=subset();
@@ -1413,7 +1430,12 @@ function render(){
  el('printAll').textContent=(rows.length?'列印':'預覽空白')+(individual?'報名表':'清單');
  el('heads').innerHTML='<tr><th>報名編號</th><th>幼兒姓名</th><th>班別</th><th>出生日期</th><th>報名日期</th><th>多胞胎抽籤／同意收件時間</th>'+(individual?'<th>個別報名表</th>':'<th>父手機</th><th>母手機</th><th>住家電話</th>')+'</tr>';
  el('list').replaceChildren();
- (rows.length?rows:[{}]).forEach(r=>{
+ const size=40,pages=Math.max(1,Math.ceil(rows.length/size));
+ pageIndex=Math.max(0,Math.min(pageIndex,pages-1));
+ el('pager').hidden=pages<=1;el('prevPage').disabled=!pageIndex;el('nextPage').disabled=pageIndex>=pages-1;
+ el('pageInfo').textContent='第 '+(pageIndex+1)+'／'+pages+' 頁，列印包含全部篩選結果';
+ const visible=all?rows:rows.slice(pageIndex*size,pageIndex*size+size);
+ (visible.length?visible:[{}]).forEach(r=>{
  const tr=el('list').insertRow();
  const keys=['報名編號','幼兒姓名','grade','出生日期','date'];
  keys.push('抽籤紀錄');
@@ -1425,21 +1447,89 @@ function render(){
 let individual=false;
 el('simple').onclick=()=>{individual=false;render()};
 el('individual').onclick=()=>{individual=true;render()};
-grades.forEach(g=>el('filter').add(new Option(g,g)));el('filter').onchange=render;
+grades.forEach(g=>el('filter').add(new Option(g,g)));el('filter').onchange=()=>{pageIndex=0;render()};
 el('printAll').onclick=()=>{
  const rows=subset();
  if(individual)return printForms(rows.length?rows:[{}],current);
  const w=window.open('','_blank');if(!w)return alert('請允許開啟列印視窗');
- w.document.write('<!doctype html><meta charset="utf-8"><title>報名清單</title><style>'+paperCSS+'tr{break-inside:avoid}td{height:10mm}</style><h1>和美幼兒園 '+current+' 學年度新生報名清單</h1><p>'+el('filter').value+'　共 '+rows.length+' 位</p>'+el('roster').outerHTML);
+ render(true);const allRows=el('roster').outerHTML;render();
+ w.document.write('<!doctype html><meta charset="utf-8"><title>報名清單</title><style>'+paperCSS+'tr{break-inside:avoid}td{height:10mm}</style><h1>和美幼兒園 '+current+' 學年度新生報名清單</h1><p>'+el('filter').value+'　共 '+rows.length+' 位</p>'+allRows);
  w.document.close();w.document.fonts.ready.then(()=>{w.focus();w.print()});
 };
+el('launch').onclick=()=>run(async()=>{
+ const info=await call('launchPreview',current);
+ const expected=current+'正式啟用';
+ const typed=prompt(current+' 學年度有 '+info.count+' 筆表單回覆、'+info.numbers+' 筆編號。請確認全部是測試資料。舊資料保留備查，正式名冊另建，A、B、C、Y 各從 001 起。切換後仍停止收件，同年度不可再次切換。\n請輸入「'+expected+'」');
+ if(typed!==expected||!confirm('確認沒有正式報名資料？正式啟用後不能再重設。'))return;
+ await call('launchOnce',current,info.digest,typed);
+ await init();
+ show('正式名冊已建立，目前停止收件。到開放時間再按「儲存年度並發布」。');
+});
 el('publish').onclick=()=>run(async()=>{const next=Number(el('year').value);
  if(!Number.isInteger(next)||next<100||next>200){show('請輸入正確學年度');return}
  if(current&&next!==current&&!confirm('切換本次招生年度後，舊年度停止收件，畫面只顯示新年度。確定嗎？'))return;show('正在準備報名表…');await call('publishYear',next);current=next;el('year').value=next;await reload()});
 el('refresh').onclick=()=>run(init);el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('url').value);show('已複製家長報名網址')}catch{el('url').select();show('已選取網址，請複製')}};
 el('stop').onclick=()=>{if(current&&confirm('確定停止本年度收件？名冊仍可列印與匯出。'))run(async()=>{await call('closeYear',current);await reload()})};
-el('excel').onclick=()=>run(async()=>{const a=el('xlsx');a.hidden=true;const bytes=Uint8Array.from(atob(await call('downloadExcel',current)),c=>c.charCodeAt(0));fileLink(a,bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');a.download=current+'學年度完整新生名冊.xlsx';a.hidden=false;a.click();show('完整名冊已產生，若未開始下載請點「儲存 Excel 檔」。')});
-for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{for(const item of document.querySelectorAll('[data-view]')){const active=item===b;el(item.dataset.view).hidden=!active;item.setAttribute('aria-pressed',String(active))}if(!current&&b.dataset.view!=='settings')show('尚未設定招生學年度');};
+function zipStore(files){
+ const encoder=new TextEncoder(),parts=[],central=[];
+ let offset=0,dirSize=0;
+ const table=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?(n>>>1)^0xedb88320:n>>>1;return n});
+ for(const [path,content] of files){
+  const name=encoder.encode(path),bytes=encoder.encode(content);
+  let crc=-1;
+  for(const b of bytes)crc=table[(crc^b)&255]^(crc>>>8);
+  function header(dir){
+   const n=dir?46:30,h=new Uint8Array(n+name.length),d=new DataView(h.buffer);
+   const u16=(i,v)=>d.setUint16(i,v,true),u32=(i,v)=>d.setUint32(i,v,true),k=dir?2:0;
+   u32(0,dir?0x02014b50:0x04034b50);u16(4,20);u16(4+k,20);u16(12+k,33);
+   u32(14+k,~crc);u32(18+k,bytes.length);u32(22+k,bytes.length);u16(26+k,name.length);
+   if(dir)u32(42,offset);h.set(name,n);return h;
+  }
+  const local=header(false),entry=header(true);
+  parts.push(local,bytes);central.push(entry);dirSize+=entry.length;offset+=local.length+bytes.length;
+ }
+ const tail=new DataView(new ArrayBuffer(22));
+ tail.setUint32(0,0x06054b50,true);tail.setUint16(8,files.length,true);tail.setUint16(10,files.length,true);tail.setUint32(12,dirSize,true);tail.setUint32(16,offset,true);
+ return new Blob([...parts,...central,tail.buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function exportRoster(year,rows) {
+  const GRADES=grades,PARENTS=['姓名','教育程度','職業','手機','公司電話'];
+  const columns=['學年度','報名編號','抽籤方式','同意收件時間','多胞胎組別','同意文字','填寫日期','班別','幼兒姓名','性別','出生日期','身分字號','地址',
+    ...['父','母'].flatMap(p=>PARENTS.map(k=>p+k)),'住家電話','其他照顧者姓名','與幼兒關係','其他照顧者電話','延長服務','幼生家中排行','身分類別證明文件','在校兄姊姓名','特殊疾病或其他注意事項','入園前照顧方式','其他照顧方式','需要老師特別留意的事項','其他備註'];
+  const detail=rows.map(r=>columns.map(c=>c==='學年度'?year:c==='填寫日期'?r.date:c==='班別'?r.grade:r[c]||''));
+  columns[columns.indexOf('特殊疾病或其他注意事項')]='寶貝須留意事項';
+  columns[columns.indexOf('身分字號')]='身分證字號';
+  const stats=[['班別','人數'],...[...GRADES,'待核對'].map(g=>[g,rows.filter(r=>r.grade===g).length]),['合計',rows.length]];
+  const xml=v=>String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const ns='http://schemas.openxmlformats.org/';
+  const main=ns+'spreadsheetml/2006/main',rels=ns+'officeDocument/2006/relationships';
+  const files=[];
+  function add(path,body){files.push([path,'<?xml version="1.0" encoding="UTF-8"?>'+body])}
+  function sheet(n,data){
+    const records=data.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,col)=>{
+      let x=col+1,ref='';while(x){x--;ref=String.fromCharCode(65+x%26)+ref;x=Math.floor(x/26)}
+      const addr=' r="'+ref+(i+1)+'"';return typeof v==='number'?'<c'+addr+'><v>'+v+'</v></c>':'<c'+addr+' t="inlineStr"><is><t xml:space="preserve">'+xml(v)+'</t></is></c>';
+    }).join('')+'</row>').join('');
+    add('xl/worksheets/sheet'+n+'.xml','<worksheet xmlns="'+main+'"><cols><col min="1" max="'+data[0].length+'" width="22" customWidth="1"/></cols><sheetData>'+records+'</sheetData></worksheet>');
+  }
+  sheet(1,[columns,...detail]);sheet(2,stats);
+  const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  add('[Content_Types].xml','<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="'+mime+'sheet.main+xml"/>'+[1,2].map(n=>'<Override PartName="/xl/worksheets/sheet'+n+'.xml" ContentType="'+mime+'worksheet+xml"/>').join('')+'</Types>');
+  const relations=items=>'<Relationships xmlns="'+ns+'package/2006/relationships">'+items.map(([id,type,target])=>'<Relationship Id="rId'+id+'" Type="'+rels+'/'+type+'" Target="'+target+'"/>').join('')+'</Relationships>';
+  add('_rels/.rels',relations([[1,'officeDocument','xl/workbook.xml']]));
+  add('xl/_rels/workbook.xml.rels',relations([1,2].map(n=>[n,'worksheet','worksheets/sheet'+n+'.xml'])));
+  add('xl/workbook.xml','<workbook xmlns="'+main+'" xmlns:r="'+rels+'"><sheets><sheet name="完整報名名冊" sheetId="1" r:id="rId1"/><sheet name="年齡統計" sheetId="2" r:id="rId2"/></sheets></workbook>');
+  return zipStore(files);
+}
+el('excel').onclick=()=>{
+ const a=el('xlsx');
+ try{
+  if(a.href.startsWith('blob:'))URL.revokeObjectURL(a.href);
+  a.href=URL.createObjectURL(exportRoster(current,records));a.download=current+'學年度完整新生名冊.xlsx';a.hidden=false;a.click();
+  show('已產生目前載入的完整名冊，共 '+records.length+' 位。');
+ }catch{show('Excel 產生失敗，請重新整理名冊。')}
+};
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{selected=b.dataset.view;reportLoading();for(const item of document.querySelectorAll('[data-view]')){const active=item===b;el(item.dataset.view).hidden=!active||(loading&&item.dataset.view==='stats');item.setAttribute('aria-pressed',String(active))}if(!loading&&!current&&b.dataset.view!=='settings')show('尚未設定招生學年度');};
 let popup=null,refreshAfterEntry=false;
 function finishEntry(){
  if(!popup)return;
@@ -1456,7 +1546,7 @@ el('preview').onclick=()=>{
  dialog.style.cssText='border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:#fff';
  frame.style.cssText='display:block;border:0;width:100%;height:100%';
  frame.title='新生入園報名';
- frame.src='./enrollment.html?year='+current+'&office=1&v=170';
+ frame.src='./enrollment.html?year='+current+'&office=1&v=181';
  const fallback=document.createElement('button');
  fallback.textContent='無法開啟？返回主管頁';
  fallback.onclick=finishEntry;
@@ -1482,7 +1572,7 @@ window.addEventListener('popstate',()=>{
 el('again').onclick=()=>run(init);
 window.addEventListener('pageshow',event=>{if(event.persisted&&!popup&&ready&&!busy)run(init)});
 run(init);
-</script><footer>和美新生入園報名 主管端 v1.7.1　<button onclick="location.reload()">檢查更新</button></footer></html>
+</script><footer>和美新生入園報名 主管端 v1.8.1　<button onclick="location.reload()">檢查更新</button></footer></html>
 
 
 

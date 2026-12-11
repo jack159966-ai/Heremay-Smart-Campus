@@ -18,10 +18,10 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 #leave{width:auto;margin:0 0 0 auto;padding:9px 13px;white-space:nowrap;min-height:44px;font-size:16px}button,#leave,#add,#proof button{background:#184f41!important;color:#fff!important;-webkit-text-fill-color:#fff;font-weight:700}
 #submit{background:#694128!important}#notice{color:#842e18;font-weight:700}#proof[hidden],form[hidden]{display:none!important}
 #leave{flex-shrink:0}#draws input{width:22px;height:22px;flex-shrink:0;accent-color:#184f41;margin:3px 10px 0 0}#draws label{display:flex;align-items:flex-start;min-height:48px;padding:9px 0;border-top:1px solid #d6c4b4}#draws strong{display:block;margin-bottom:10px;overflow-wrap:anywhere}.care{margin:18px 0;padding:12px;background:#fffaf3}.care label{display:flex;align-items:flex-start;gap:10px;min-height:45px;padding:10px 0;margin:0;border-top:1px solid #e1d6c9;font-weight:500}.care input[type=checkbox]{width:22px;height:22px;flex:none;margin:3px 0 0;accent-color:#184f41}.care input[hidden]{display:none!important}.care legend{font-weight:700}</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span><button type="button" id="leave">退出</button></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>同戶籍的雙胞胎或兄弟姊妹可一起報名，家長聯絡資料只需填一次。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div>
-<div id="siblings"></div><button type="button" id="add" style="background:#38665b;margin:12px 0">＋ 新增一位同戶籍幼兒</button><div id="draws"></div><button id="submit">送出入園報名</button><p id="notice" role="alert"></p></form><section id="proof" hidden></section><small>和美智慧校園 · v1.7.0　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
+<div id="siblings"></div><button type="button" id="add" style="background:#38665b;margin:12px 0">＋ 新增一位同戶籍幼兒</button><div id="draws"></div><button id="submit">送出入園報名</button><p id="notice" role="alert"></p></form><section id="proof" hidden></section><small>和美智慧校園 · v1.8.1　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
 <script>
 const year=Number(new URLSearchParams(location.search).get('year')),el=id=>document.getElementById(id),request=crypto.randomUUID();
-let submitting=false;
+let formal=false,submitting=false;
 const office=window.parent!==window&&new URLSearchParams(location.search).get('office')==='1';
 if(office)el('leave').textContent='返回主管頁';
 el('leave').onclick=()=>{
@@ -165,6 +165,8 @@ async function checkOpen(){
  const state=await Promise.race([campusRequest('status',[year,'receipt']),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('連線逾時')),20000))]);
  if(state?.registrationVersion!=='1.7.0')throw Error('園方尚未啟用新版報名表，請稍後再試。');
  el('fields').hidden=false;el('siblings').hidden=false;el('add').hidden=false;
+ formal=state.official===true;
+ if(!formal)el('academic').textContent=year+' 學年度｜測試收件，不列入正式名冊';
  displayStatus('請填寫以下資料。');b.disabled=false;renumber();
  }catch(e){
  const closed=/未開放|已結束/.test(e.message);
@@ -241,7 +243,7 @@ function receipt(result){
  const ink='#224d45',gold='#fdde9e';
  fill('#fffbf3',0,0,c.width,c.height);fill(ink,0,0,1080,250);
  line('桃園市私立和美幼兒園',70,87,43,gold);
- line(year+' 學年度新生入園報名確認函',70,182,63,'#ffffff',950);
+ line(year+(formal?' 學年度新生入園報名確認函':' 學年度測試確認函（非正式報名）'),70,182,63,'#ffffff',950);
  line('✓ 已收到報名資料　共 '+result.items.length+' 位幼兒',70,333,43,ink);
  result.items.forEach((x,i)=>{
   const y=380+i*step;fill('#e6efe7',64,y,952,step-24);
@@ -278,7 +280,7 @@ function receipt(result){
 let pending=null;
 function showResult(data){
  if(!Array.isArray(data?.items)||data.items.length!==pending[2].length||data.items.some(x=>!x.id))throw Error('未取得完整編號');
- el('form').hidden=true;displayStatus('報名已完成，請保存確認函。');
+ el('form').hidden=true;displayStatus(formal?'報名已完成，請保存確認函。':'測試送件完成，不列入正式名冊。');
  try{receipt(data)}catch{displayStatus('已完成報名，請截圖保存：'+data.items.map(x=>x.id).join('、'))}
  el('status').focus();window.scrollTo(0,0);
 }
@@ -297,7 +299,7 @@ async function processEntry(){
   }
   const review=kids.filter(k=>k.draw).map(k=>k['幼兒姓名']+'　'+k.draw);
   if(review.length&&!confirm('請核對多胞胎抽籤方式\n\n'+review.join('\n')+'\n\n確認無誤後送出，並請保存確認函。'))return;
-  pending=[year,request,kids];
+  pending=[year,request,kids,formal];
  }
  submitting=true;b.disabled=true;notice.textContent='';
  b.textContent=checking?'正在查詢收件結果…':'正在送出，請稍候…';
