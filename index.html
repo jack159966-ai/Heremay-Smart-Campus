@@ -745,6 +745,10 @@
     }
 
     function saveHomepageGrant(result){
+      sessionStorage.removeItem('heremay.enrollmentGrant');
+      if (result.role === 'admin' && result.enrollmentGrant?.purpose === 'enrollment_admin') {
+        sessionStorage.setItem('heremay.enrollmentGrant', JSON.stringify(result.enrollmentGrant));
+      }
       sessionStorage.removeItem('heremay.attendanceLoginGrant');
       sessionStorage.removeItem('heremay.attendanceAreaGrant');
       const attendanceGrant=result.attendanceLoginGrant;
@@ -1235,4 +1239,5 @@
 
 </body>
 </html>
+
 
