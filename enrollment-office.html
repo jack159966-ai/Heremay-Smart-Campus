@@ -20,7 +20,7 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 <div id="desk" hidden><section id="links" hidden><h2>家長報名網址和 QR 碼</h2><div class="tools"><canvas id="qr"></canvas><input id="url" readonly><button id="copy">複製網址</button><a class="action" id="download">下載 QR 碼</a></div></section>
 <section id="stats" hidden><button id="excel">下載完整 Excel 名冊</button><a id="xlsx" hidden>儲存 Excel 檔</a><h2>本次招生統計</h2><div id="counts"></div><h2>報名名冊</h2><style>#formats button[aria-pressed=true]{background:#694128;color:white}#formats{margin-bottom:14px}#roster{min-width:650px}#roster td{overflow-wrap:anywhere}</style><div id="formats"><button id="simple">清單表格</button> <button id="individual">報名表表格（每人一張）</button></div><div class="tools"><label>班別 <select id="filter"><option>全部</option></select></label><button id="printAll">列印目前名冊的報名表</button></div><p id="notice"></p><div style="overflow:auto"><table id="roster"><thead id="heads"></thead><tbody id="list"></tbody></table></div></section></div>
 <script>
-const paperCSS=`@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;font:11pt "Noto Serif CJK TC","Microsoft JhengHei",serif;color:#111}.page{width:193mm;break-after:page}.page:last-child{break-after:auto}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid;padding:1.1mm;line-height:1.28;overflow-wrap:anywhere}h1{text-align:center;font-size:17pt;margin:1mm}small{font-size:9pt}.memo{min-height:25mm}.receipts{display:flex;margin-top:3mm;border:1px dashed}.receipt{width:50%;padding:2mm;line-height:1.6;font-size:11pt}.receipt+.receipt{border-left:1px dashed}.receipt h3{margin:0;text-align:center;font-size:12pt}.sig{line-height:2}.stub{margin:1mm 0}.section{font-weight:bold;text-align:center}`;
+const paperCSS=`@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;font:11pt "Noto Serif CJK TC","Microsoft JhengHei",serif;color:#111}.page{width:193mm;break-after:page}.page:last-child{break-after:auto}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid;padding:1.1mm;line-height:1.28;overflow-wrap:anywhere}h1{text-align:center;font-size:17pt;margin:1mm}small{font-size:9pt}.memo{min-height:25mm}.receipts{display:flex;margin-top:3mm;border:1px dashed}.receipt{width:50%;padding:2mm;line-height:1.6;font-size:11pt}.receipt+.receipt{border-left:1px dashed}.receipt h3{margin:0;text-align:center;font-size:12pt}.sig{line-height:10mm;margin-top:1mm}.office{font:bold 12pt/9mm sans-serif;white-space:nowrap}.office i{display:inline-block;width:5.5mm;height:5.5mm;border:1.4pt solid;vertical-align:middle;margin-right:1mm}.memo{line-height:1.45}.memo small{font-size:9pt}tr.contact td{border-bottom:1.3pt solid}.stub{margin:1mm 0}.section{font-weight:bold;text-align:center}`;
 function paper(r,year){
  const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
  const v=k=>esc(r[k]),check=(a,b)=>a===b?'☑':'□',date=s=>{let [y,m,d]=String(s).split('/');return Number(y)?(Number(y)-1911)+'年'+m+'月'+d+'日':''};
@@ -29,13 +29,23 @@ function paper(r,year){
  const basic=row(td(14,'<h1>桃園市私立和美幼兒園　'+year+' 學年度新生入園報名表</h1>填寫日期：'+date(r.date)+'　　　'+['大班','中班','小班','幼幼班'].map(g=>check(r.grade,g)+g).join('　')))
  +row(td(1,'幼童姓名'),td(3,v('幼兒姓名')),td(1,'性別'),td(2,v('性別')),td(1,'出生日期'),td(3,date(r['出生日期'])),td(1,'身分字號'),td(2,v('身分字號')))
  +row(td(1,'地址'),td(13,v('地址')))
- +row('<td rowspan="4">家長資料</td>',...[['稱謂',2],['姓名',3],['教育程度',3],['職業',1],['手機',2],['公司電話',2]].map(([t,n])=>td(n,t)))
+ +row('<td rowspan="3">家長資料</td>',...[['稱謂',2],['姓名',3],['教育程度',3],['職業',1],['手機',2],['公司電話',2]].map(([t,n])=>td(n,t)))
  +['父','母'].map(p=>row(td(2,p),...[['姓名',3],['教育程度',3],['職業',1],['手機',2],['公司電話',2]].map(([k,n])=>td(n,v(p+k))))).join('')
- +row(td(4,'住家電話<br>'+v('住家電話')),td(4,'其他照顧者<br>'+v('其他照顧者姓名')),td(2,'與幼兒關係<br>'+v('與幼兒關係')),td(3,'電話<br>'+v('其他照顧者電話')))
- +row('<td rowspan="2">延長服務意願欄</td>','<td colspan="10" rowspan="2">'+check(r['延長服務'],'需要延托（每月750元）')+' 4:00～18:00 需要延托（每月750元）<br>'+check(r['延長服務'],'不需延托（逾時每小時150元）')+' 4:00下課，不需延托（逾時每小時150元）</td>',td(2,'幼生家中排行'),td(1,'園方填寫'))
- +row(td(2,['第1胎子女','第2胎子女','第3胎子女以上'].map(x=>check(r['幼生家中排行'],x)+x).join('<br>')),td(1,'□幼生系統<br>□學生保險'))
+ +'<tr class="contact">'+[td(5,'住家電話<br>'+v('住家電話')),td(4,'其他照顧者<br>'+v('其他照顧者姓名')),td(2,'與幼兒關係<br>'+v('與幼兒關係')),td(3,'電話<br>'+v('其他照顧者電話'))].join('')+'</tr>'
+ +row('<td rowspan="2">延長服務意願欄</td>','<td colspan="9" rowspan="2">'+check(r['延長服務'],'需要延托（每月750元）')+' 4:00～18:00 需要延托（每月750元）<br>'+check(r['延長服務'],'不需延托（逾時每小時150元）')+' 4:00下課，不需延托（逾時每小時150元）</td>',td(2,'幼生家中排行'),td(2,'園方填寫'))
+ +row(td(2,['第1胎子女','第2胎子女','第3胎子女以上'].map(x=>check(r['幼生家中排行'],x)+x).join('<br>')),td(2,'<div class="office"><i></i>幼生系統<br><i></i>學生保險</div>'))
  +row(td(1,'多胞胎切結欄'),td(13,'本人之多（雙）胞胎幼兒同意要合併抽籤方式（一個籤代表所有名額）進行，特此切結。<br>此致　和美幼兒園　　　　　　　　具切結書人簽章：________________'))
- +row(td(1,'備註'),td(13,'<div class="memo">'+check(r['身分類別證明文件'],'有')+' 身分類別證明文件　　　'+(r['在校兄姊姓名']?'☑':'□')+' 在校生弟妹（舊生姓名：'+v('在校兄姊姓名')+'）<br>特殊疾病或其他注意事項：'+v('特殊疾病或其他注意事項')+'<br>未入幼兒園前由誰照顧：'+v('入園前照顧方式')+' '+v('其他照顧方式')+'<br>需要老師特別留意的事項：'+v('需要老師特別留意的事項')+'<br>其他：'+v('其他備註')+'</div>'));
+ +row(td(1,'備<br><br>註'),td(13,'<div class="memo">'+[
+ check(r['身分類別證明文件'],'有')+' 身分類別證明文件',
+ (r['在校兄姊姓名']?'☑':'□')+' 在校生弟妹（舊生姓名：'+(v('在校兄姊姓名')||'____________')+'）',
+ (r['特殊疾病或其他注意事項']?'☑':'□')+' 特殊疾病或其他注意事項：'+(v('特殊疾病或其他注意事項')||'________________'),
+ (r['入園前照顧方式']?'☑':'□')+' 未入幼兒園前由誰照顧：'+['父母親','祖父母','托嬰中心','其他'].map((k,i)=>{
+ const a=r['入園前照顧方式'],other=a&&!['父母親','祖父母','托嬰中心'].includes(a);
+ return (i===3?(other?'☑':'□'):check(a,k))+['自己帶','祖父母帶','托嬰中心','其他'][i]+(i===3&&other?'（'+(a==='其他'?'':v('入園前照顧方式'))+v('其他照顧方式')+'）':'')
+ }).join('　'),
+ (r['需要老師特別留意的事項']?'☑':'□')+' 需要老師特別留意的事項：<small>（例如：飲食、自理、好動、情緒、語言、特殊疾病健康……）</small><br>　'+v('需要老師特別留意的事項'),
+ (r['其他備註']?'☑':'□')+' 其他　'+v('其他備註')
+ ].join('<br>')+'</div>'));
  const receipts=['園方留存','家長留存'].map(w=>'<div class="receipt"><h3>和美幼兒園｜註冊領物簽收聯</h3><div class="stub">'+year+' 學年度　'+w+'<br>幼兒：'+v('幼兒姓名')+'　'+v('grade')+'</div>□書包 500元　□餐具組 500元<br>□棉被袋 300元　□夏運服 700元<br>□冬運服 1,700元<div class="sig">實收現金：_______________ 元<br>家長簽章：_________________<br>經收人簽章：_______________<br>日期：______ 年 ____ 月 ____ 日</div></div>').join('');
  return '<article class="page"><table><colgroup>'+cols.map(w=>'<col style="width:'+w/10776*100+'%">').join('')+'</colgroup>'+basic+'</table><div class="receipts">'+receipts+'</div></article>';
 }
@@ -1371,4 +1381,5 @@ for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{for(const
 el('preview').onclick=()=>{if(el('url').value)window.open(el('url').value,'_blank','noopener');else show('請先設定招生學年度。')};
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 run(init);
-</script><footer>和美新生入園報名 主管端 v1.4.0　<button onclick="location.reload()">檢查更新</button></footer></html>
+</script><footer>和美新生入園報名 主管端 v1.4.1　<button onclick="location.reload()">檢查更新</button></footer></html>
+
