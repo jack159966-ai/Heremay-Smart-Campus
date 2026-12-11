@@ -15,15 +15,18 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 #menu button{font-size:18px}footer{text-align:center;margin:16px auto}
 @media(min-width:780px){#menu{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:760px){body{margin:8px;padding:10px}main{padding:8px}fieldset{padding:12px}header{padding:10px}header img{width:46px;height:46px}header h1{font-size:19px}header a{font-size:14px}table{min-width:420px}#counts table{min-width:290px}}
-#leave{width:auto;margin:0 0 0 auto;padding:9px 13px;white-space:nowrap;min-height:44px;font-size:16px}</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span><button type="button" id="leave">退出</button></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>每位幼兒請填寫一份，兄弟姊妹可分別報名。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div><button id="submit">送出入園報名</button></form><small>和美智慧校園 · v1.4.1　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
+#leave{width:auto;margin:0 0 0 auto;padding:9px 13px;white-space:nowrap;min-height:44px;font-size:16px}</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span><button type="button" id="leave">退出</button></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>每位幼兒請填寫一份，兄弟姊妹可分別報名。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div><button id="submit">送出入園報名</button></form><small>和美智慧校園 · v1.4.3　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
 <script>
 const year=Number(new URLSearchParams(location.search).get('year')),el=id=>document.getElementById(id),request=crypto.randomUUID();
 let submitting=false;
+const office=window.parent!==window&&new URLSearchParams(location.search).get('office')==='1';
+if(office)el('leave').textContent='返回主管頁';
 el('leave').onclick=()=>{
  const form=el('form');
  if(submitting){alert('報名送出中，請稍候。');return}
  if(!form.hidden && Array.from(form.elements).some(f=>f.value)&&!confirm('退出後將清除未送出的資料，確定退出？'))return;
  form.reset();
+ if(office){parent.postMessage('enrollment-exit',location.origin);return}
  document.querySelector('main').hidden=true;document.body.append('已退出報名頁面，您可以關閉此分頁。');
  el('leave').remove();
  if(window.opener||history.length===1)window.close();
@@ -126,8 +129,12 @@ async function checkOpen(){
 if(Number.isInteger(year)&&year>=100&&year<=200){draw(schema);checkOpen()}else displayStatus('請使用園方提供的本學年度報名連結。');
 el('form').onsubmit=e=>{e.preventDefault();if(el('submit').disabled)return;const fields=el('form').elements,answers={};for(const f of fields)if(f.name)answers[f.name]=f.type==='date'?f.value.replaceAll('-','/'):f.value.trim();
  el('submit').disabled=true;el('submit').textContent='正在送出…';
- submitting=true;campusRequest('submit',[year,request,answers]).then(()=>{submitting=false;el('form').hidden=true;displayStatus('報名資料已送達。錄取結果由園方另行通知。');el('status').focus();window.scrollTo(0,0)})
- .catch(e=>{submitting=false;displayStatus(e.message);el('status').focus();el('submit').disabled=false;el('submit').textContent='再次送出'});
+ submitting=true;
+ const timer=setTimeout(()=>{submitting=false;displayStatus('尚未確認是否送達，請先向園方查詢，勿重複送出。');el('submit').textContent='待確認收件';window.scrollTo(0,0)},30000);
+ campusRequest('submit',[year,request,answers]).then(()=>{clearTimeout(timer);submitting=false;el('form').hidden=true;displayStatus('報名資料已送達。錄取結果由園方另行通知。');el('status').focus();window.scrollTo(0,0)})
+ .catch(e=>{clearTimeout(timer);submitting=false;displayStatus(e.message);el('status').focus();el('submit').disabled=false;el('submit').textContent='再次送出'});
 };
+if(office)parent.postMessage('enrollment-ready',location.origin);
 </script></html>
+
 

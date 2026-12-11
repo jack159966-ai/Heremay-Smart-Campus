@@ -16,7 +16,7 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 @media(min-width:780px){#menu{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:760px){body{margin:8px;padding:10px}main{padding:8px}fieldset{padding:12px}header{padding:10px}header img{width:46px;height:46px}header h1{font-size:19px}header a{font-size:14px}table{min-width:420px}#counts table{min-width:290px}}
 </style><title>和美｜新生入園報名管理</title><header><img src="assets/logo.png" alt="和美城堡"><h1>新生入園報名</h1><a target="_top" href="https://jack159966-ai.github.io/Heremay-Smart-Campus/groupbuy.html">返回登記中心</a></header>
-<div id="menu"><button data-view="settings">招生設定</button><button data-view="links">報名網址與 QR 碼</button><button id="preview">前往報名頁</button><button data-view="stats">統計表與列印</button></div><div id="total" role="status" style="font-size:1.35rem;font-weight:bold;color:white;background:#603b27;border-radius:10px;padding:14px;margin:14px 0;text-align:center">正在確認招生狀態…</div><div id="recover" hidden><a class="action" href="./index.html" target="_top">回智慧校園重新登入</a> <button id="again">重新讀取</button></div><nav id="settings" hidden><label>本次招生學年度 <input id="year" type="number" min="100" max="200"></label><button id="publish">儲存年度並發布</button><button id="refresh">重新整理名冊</button><button id="stop">結束本次招生</button></nav><p role="status" id="msg"></p>
+<div id="menu"><button data-view="settings">招生設定</button><button data-view="links">報名網址與 QR 碼</button><button id="preview">前往報名頁</button><button data-view="stats">統計表與列印</button></div><div id="total" role="status" style="font-size:1.35rem;font-weight:bold;color:white;background:#603b27;border-radius:10px;padding:14px;margin:14px 0;text-align:center">正在啟動主管頁…</div><noscript>請啟用 JavaScript</noscript><div id="recover" hidden><a class="action" href="./index.html" target="_top">回智慧校園重新登入</a> <button id="again">重新讀取</button></div><nav id="settings" hidden><label>本次招生學年度 <input id="year" type="number" min="100" max="200"></label><button id="publish">儲存年度並發布</button><button id="refresh">重新整理名冊</button><button id="stop">結束本次招生</button></nav><p role="status" id="msg"></p>
 <div id="desk" hidden><section id="links" hidden><h2>家長報名網址和 QR 碼</h2><div class="tools"><canvas id="qr"></canvas><input id="url" readonly><button id="copy">複製網址</button><a class="action" id="download">下載 QR 碼</a></div></section>
 <section id="stats" hidden><button id="excel">下載完整 Excel 名冊</button><a id="xlsx" hidden>儲存 Excel 檔</a><h2>本次招生統計</h2><div id="counts"></div><h2>報名名冊</h2><style>#formats button[aria-pressed=true]{background:#694128;color:white}#formats{margin-bottom:14px}#roster{min-width:650px}#roster td{overflow-wrap:anywhere}</style><div id="formats"><button id="simple">清單表格</button> <button id="individual">報名表表格（每人一張）</button></div><div class="tools"><label>班別 <select id="filter"><option>全部</option></select></label><button id="printAll">列印目前名冊的報名表</button></div><p id="notice"></p><div style="overflow:auto"><table id="roster"><thead id="heads"></thead><tbody id="list"></tbody></table></div></section></div>
 <script>
@@ -1355,7 +1355,7 @@ async function run(job){
 function fileLink(link,body,type){link.href=URL.createObjectURL(new Blob([body],{type}))}
 async function init(){
  ready=false;el('recover').hidden=true;show('');
- el('total').textContent='正在讀取招生年度…';
+ el('total').textContent='正在讀取招生年度…';el('recover').hidden=false;
  const result=await call('summary');
  if(!result||!Object.hasOwn(result,'year'))throw Error('未取得招生年度資訊');
  const year=Number(result.year);
@@ -1365,13 +1365,13 @@ async function init(){
  current=null;el('year').value='';el('desk').hidden=true;el('url').value='';
  el('total').textContent='尚未設定學年度';el('settings').hidden=false;show('請輸入本次招生學年度，再按「儲存年度並發布」。');
  }else throw Error('招生年度格式異常');
- ready=true;
+ ready=true;el("recover").hidden=true;
 }
 async function reload(){
- if(!current)return;el('url').value='';el('xlsx').hidden=true;el('desk').hidden=true;el('total').textContent='正在讀取本次報名資料…';show('');const data=await call('readYear',current);records=data.rows;
+ if(!current)return;el('recover').hidden=false;el('url').value='';el('xlsx').hidden=true;el('desk').hidden=true;el('total').textContent='正在讀取本次報名資料…';show('');const data=await call('readYear',current);records=data.rows;
  if(data.url){el('url').value=data.url;const code=new QRCode(-1,1);code.addData(data.url);code.make();
  const n=code.getModuleCount(),canvas=el('qr'),scale=8;canvas.width=canvas.height=(n+8)*scale;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(code.isDark(r,c))ctx.fillRect((c+4)*scale,(r+4)*scale,scale,scale);
- el('download').href=canvas.toDataURL();el('download').download=current+'學年度新生入園報名.png'}render();el('desk').hidden=false;el("total").textContent=(current+' 學年度｜'+(data.open?'收件中':'招生已結束')+'，共 '+records.length+' 位幼兒。'+(data.url?'':'請先部署家長網頁，再重新整理以取得新網址。'));
+ el('download').href=canvas.toDataURL();el('download').download=current+'學年度新生入園報名.png'}render();el('recover').hidden=true;el('desk').hidden=false;el("total").textContent=(current+' 學年度｜'+(data.open?'收件中':'招生已結束')+'，共 '+records.length+' 位幼兒。'+(data.url?'':'請先部署家長網頁，再重新整理以取得新網址。'));
 }
 function subset(){return records.filter(r=>el('filter').value==='全部'||el('filter').value===r.grade)}
 function render(){
@@ -1410,9 +1410,47 @@ el('refresh').onclick=()=>run(init);el('copy').onclick=async()=>{try{await navig
 el('stop').onclick=()=>{if(current&&confirm('確定停止本年度收件？名冊仍可列印與匯出。'))run(async()=>{await call('closeYear',current);await reload()})};
 el('excel').onclick=()=>run(async()=>{const a=el('xlsx');a.hidden=true;const bytes=Uint8Array.from(atob(await call('downloadExcel',current)),c=>c.charCodeAt(0));fileLink(a,bytes,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');a.download=current+'學年度完整新生名冊.xlsx';a.hidden=false;a.click();show('完整名冊已產生，若未開始下載請點「儲存 Excel 檔」。')});
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{for(const item of document.querySelectorAll('[data-view]')){const active=item===b;el(item.dataset.view).hidden=!active;item.setAttribute('aria-pressed',String(active))}if(!current&&b.dataset.view!=='settings')show('尚未設定招生學年度');};
-el('preview').onclick=()=>{if(el('url').value)window.open(el('url').value,'_blank','noopener');else show(current?'未取得報名網址，請重新整理名冊。':'尚未設定招生學年度。')};
+let popup=null;
+function finishEntry(){
+ if(!popup)return;
+ clearTimeout(popup.timeout);
+ popup.close();popup.remove();popup=null;
+ if(history.state?.entry)history.back();
+ run(init);
+}
+el('preview').onclick=()=>{
+ if(!ready||!current||busy||popup)return;
+ const dialog=document.createElement('dialog'),frame=document.createElement('iframe');
+ popup=dialog;
+ dialog.style.cssText='border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:#fff';
+ frame.style.cssText='display:block;border:0;width:100%;height:100%';
+ frame.title='新生入園報名';
+ frame.src='./enrollment.html?year='+current+'&office=1&v=143';
+ const fallback=document.createElement('button');
+ fallback.textContent='無法開啟？返回主管頁';
+ fallback.onclick=finishEntry;
+ dialog.append(fallback,frame);document.body.append(dialog);dialog.showModal();
+ history.pushState({entry:true},'');
+ const leave=()=>{
+ const btn=frame.contentDocument?.getElementById('leave');
+ if(btn)btn.click();else finishEntry();
+ };
+ dialog.oncancel=e=>{e.preventDefault();leave()};
+ dialog.leave=leave;
+ dialog.timeout=setTimeout(()=>{fallback.hidden=false},12000);
+ dialog.loaded=()=>{clearTimeout(dialog.timeout);fallback.hidden=true};
+};
+window.addEventListener('message',e=>{
+ if(!popup||e.origin!==location.origin||e.source!==popup.querySelector('iframe').contentWindow)return;
+ if(e.data==='enrollment-ready')popup.loaded();
+ if(e.data==='enrollment-exit')finishEntry();
+});
+window.addEventListener('popstate',()=>{
+ if(popup&&!history.state?.entry){history.pushState({entry:true},'');popup.leave()}
+});
 el('again').onclick=()=>run(init);
-window.addEventListener('pageshow',event=>{if(event.persisted&&ready&&!busy)run(init)});
+window.addEventListener('pageshow',event=>{if(event.persisted&&!popup&&ready&&!busy)run(init)});
 run(init);
-</script><footer>和美新生入園報名 主管端 v1.4.2　<button onclick="location.reload()">檢查更新</button></footer></html>
+</script><footer>和美新生入園報名 主管端 v1.4.3　<button onclick="location.reload()">檢查更新</button></footer></html>
+
 
