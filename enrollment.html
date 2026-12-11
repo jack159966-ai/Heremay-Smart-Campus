@@ -15,8 +15,8 @@ section:not(.hero){overflow:auto}fieldset{min-width:0}select{min-width:0}
 #menu button{font-size:18px}footer{text-align:center;margin:16px auto}
 @media(min-width:780px){#menu{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:760px){body{margin:8px;padding:10px}main{padding:8px}fieldset{padding:12px}header{padding:10px}header img{width:46px;height:46px}header h1{font-size:19px}header a{font-size:14px}table{min-width:420px}#counts table{min-width:290px}}
-#leave{width:auto;margin:0 0 0 auto;padding:9px 13px;white-space:nowrap;min-height:44px;font-size:16px}</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span><button type="button" id="leave">退出</button></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>雙胞胎或兄弟姊妹可一起報名，家長聯絡資料只需填一次。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div>
-<div id="siblings"></div><button type="button" id="add" style="background:#38665b;margin:12px 0">＋ 新增一位幼兒</button><button id="submit">送出入園報名</button></form><section id="proof" hidden></section><small>和美智慧校園 · v1.5.0　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
+#leave{width:auto;margin:0 0 0 auto;padding:9px 13px;white-space:nowrap;min-height:44px;font-size:16px}#leave,#add,#siblings button,#form button[type=button]{background:#184f41!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:700;opacity:1}#leave{flex-shrink:0}header span{min-width:0}</style><title>和美幼兒園｜新生入園報名</title><header><img src="https://jack159966-ai.github.io/Heremay-Smart-Campus/assets/logo.png" alt="和美城堡"><span>桃園市私立和美幼兒園</span><button type="button" id="leave">退出</button></header><main><section class="hero"><span id="academic"></span><h1>新生入園報名</h1><p>同戶籍的雙胞胎或兄弟姊妹可一起報名，家長聯絡資料只需填一次。</p></section><p id="status" role="status" tabindex="-1">正在讀取報名資料…</p><form id="form" hidden><div id="fields"></div>
+<div id="siblings"></div><button type="button" id="add" style="background:#38665b;margin:12px 0">＋ 新增一位同戶籍幼兒</button><button id="submit">送出入園報名</button></form><section id="proof" hidden></section><small>和美智慧校園 · v1.5.2　<a href="" onclick="return confirm('重新載入會清除已填資料，確定更新？')">檢查更新</a></small></main>
 <script>
 const year=Number(new URLSearchParams(location.search).get('year')),el=id=>document.getElementById(id),request=crypto.randomUUID();
 let submitting=false;
@@ -222,6 +222,7 @@ el('form').onsubmit=async e=>{
 
 if(office)parent.postMessage('enrollment-ready',location.origin);
 </script></html>
+
 
 
 
