@@ -28,7 +28,7 @@ const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 // 通行憑證仍只有 5 分鐘；打卡區保持在前景時才可安全續期。
 const SENSITIVE_TOKEN_TTL_MS = 5 * 60 * 1000;
 const ADMIN_SENSITIVE_TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
-const SENSITIVE_PURPOSES = new Set(['attendance','attendance_admin','salary','salary_admin','monthly_self_eval']);
+const SENSITIVE_PURPOSES = new Set(['enrollment_admin','attendance','attendance_admin','salary','salary_admin','monthly_self_eval']);
 const ATTENDANCE_LOGIN_TTL_MS = 12 * 60 * 60 * 1000;
 const ATTENDANCE_API_URL = process.env.ATTENDANCE_API_URL ||
   'https://script.google.com/macros/s/AKfycbzQIkRS3hLLiDMQj6WV6SyeEmFHO80f_Sl9qHciPkWpXZfuzggmfdTRLjtbvhhMZ624Zw/exec';
@@ -224,6 +224,9 @@ function normalizeSensitivePurpose(value) {
 }
 
 function assertSensitivePurposeAllowed(employee, purpose) {
+  if (purpose === 'enrollment_admin' && employee?.role !== 'admin') {
+    throw new Error('限園方主管使用');
+  }
   if (purpose === 'attendance_admin' || purpose === 'salary_admin') {
     if (!['admin', 'leader'].includes(clean(employee?.role))) {
       throw new Error('此帳號沒有主管操作權限');
@@ -270,6 +273,13 @@ async function homepageGrants(employee) {
     account:employee.account, employeeNo:employee.employeeNo, expiresAt
   });
   const grants = {attendanceLoginGrant};
+  if (employee.role === 'admin') {
+    grants.enrollmentGrant = {
+      ...await issueSensitiveToken(employee, 'enrollment_admin'),
+      account: employee.account || employee.employeeNo,
+      purpose: 'enrollment_admin'
+    };
+  }
   if (employee.role === 'admin') grants.leaveAdminGrant = {
     ...await issueSensitiveToken(employee, 'attendance_admin', { persistent:true }),
     account:employee.account || employee.employeeNo, purpose:'attendance_admin'
@@ -823,3 +833,4 @@ app.use((err, _req, res, _next) => {
 });
 
 app.listen(PORT, () => console.log(`Heremay Passkey service listening on ${PORT}`));
+
