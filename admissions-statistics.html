@@ -1,13 +1,13 @@
 <!doctype html><html lang="zh-Hant"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 *{box-sizing:border-box}body{background:#f7f5ed;color:#203c3c;font:17px/1.6 system-ui;margin:0}main{max-width:900px;margin:auto;padding:18px}header{display:flex;align-items:center;justify-content:space-between}section{background:white;padding:18px;border-radius:16px;margin-bottom:12px}select,button{font:inherit;padding:8px;border-radius:8px}select{width:100%}label{display:block;margin:8px 0}button{background:#9e2751;color:white;border:0}a{color:#235746}table{border-collapse:collapse;white-space:nowrap}td,th{border:1px solid #aaa;padding:6px}#grid{overflow:auto}p{overflow-wrap:anywhere}
 .writing{width:100%;min-width:720px;table-layout:fixed;white-space:normal}.writing td{height:22mm;white-space:pre-line;overflow-wrap:anywhere}article h2{font-size:1.05rem}
-@media print{article+article{break-before:page}table.writing{min-width:0;font-size:18pt}#status{display:none}@page{size:A4 landscape;margin:8mm}header a,label,button,#sheet,main>p{display:none}section,main{padding:0;margin:0;max-width:none}#grid{overflow:visible}table{width:100%;white-space:normal;font-size:9pt}td,th{overflow-wrap:anywhere;padding:1mm}tr{break-inside:avoid}}
+@media print{.syncBar{display:none}article+article{break-before:page}table.writing{min-width:0;font-size:18pt}#status{display:none}@page{size:A4 landscape;margin:8mm}header a,label,button,#sheet,main>p{display:none}section,main{padding:0;margin:0;max-width:none}#grid{overflow:visible}table{width:100%;white-space:normal;font-size:9pt}td,th{overflow-wrap:anywhere;padding:1mm}tr{break-inside:avoid}}
 .mainActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.mainActions>*{margin:0;text-align:center}
 </style><style id="reportOrientation" media="print"></style></head><body data-service="" data-year="" data-edit=""><main><header><h1>統計表</h1><a id="returnOffice" href="admissions-office.html">返回管理首頁</a></header><section>
-<label>場次<select id="slot"><option value="-1">全部場次</option></select></label>
+<div class="syncBar"><span id="sourceTime"></span> <button id="syncNow">立即同步</button><div id="syncMessage" role="status"></div></div><label>場次<select id="slot"><option value="-1">全部場次</option></select></label>
 <label>格式<select id="format"><option>Excel</option><option>PDF</option></select></label>
 <label>表單<select id="kind"></select></label><button id="get" disabled>下載 Excel</button> <button id="paper" type="button" disabled>列印目前表單</button> <a id="sheet" target="_blank" hidden>開啟年度 Google 試算表</a>
-<p id="status" role="status"></p><div id="grid"></div></section><p>主管統計表 v1.5.35 <button onclick="location.reload()">檢查更新</button></p></main>
+<p id="status" role="status"></p><div id="grid"></div></section><p>主管統計表 v1.5.37 <button onclick="location.reload()">檢查更新</button></p></main>
 <script src="admissions-office-api.js"></script><script>
 const year=document.body.dataset.year,el=id=>document.getElementById(id);
 document.getElementById('returnOffice').href=officeUrl.href+'?year='+encodeURIComponent(year);
@@ -73,7 +73,82 @@ el('get').onclick=async()=>{
  a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.bytes),c=>c.charCodeAt(0))],{type:r.type}));a.download=r.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  }catch(e){el('status').textContent=e.message;}finally{busy=false;el('get').disabled=false;}
 };
-(async()=>{try{const result=await call('fullRoster',year);tables=result.tables;data=await call('adminData',year);data.a.sessions.forEach((s,i)=>el('slot').add(new Option('第'+(i+1)+'場　'+reportDate(s.date),i)));el('sheet').href=result.url;el('sheet').hidden=false;options();el('get').disabled=false;el('paper').disabled=false;}catch(e){el('status').textContent=e.message;}})();
+el('sheet').onclick=async event=>{
+ event.preventDefault();const tab=window.open('','_blank');
+ if(tab){tab.opener=null;tab.document.body.textContent='正在準備年度試算表…'}
+ try{const url=await call('syncRosterLink',year);if(tab&&!tab.closed)tab.location.replace(url);else location.assign(url)}
+ catch(error){if(tab&&!tab.closed)tab.close();el('status').textContent=error.message}
+};
+const sourceTime=el('sourceTime'), message=el('syncMessage'), syncButton=el('syncNow');
+let syncing=false, lastTime=0, owner='', cacheKey='', sessionTag='';
+function identity(){
+ try{
+  const g=JSON.parse(sessionStorage.getItem('heremay.leaveAdminGrant')||'null');
+  if(localStorage.getItem('heremay.currentRole')==='admin'&&g?.account&&g.token)return String(g.account).trim().toLowerCase()+'|'+g.token;
+ }catch{}
+ return '';
+}
+function valid(v){
+ return v&&Array.isArray(v.records)&&Array.isArray(v.a?.sessions)&&['家庭名冊','幼兒明細'].every(k=>Array.isArray(v.tables?.[k])&&Array.isArray(v.tables[k][0]));
+}
+function display(v,at){
+ const slot=el('slot').value,kind=el('kind').value;
+ data=v;tables=v.tables;lastTime=at;
+ el('slot').replaceChildren(new Option('全部場次','-1'),...v.a.sessions.map((s,i)=>new Option('第'+(i+1)+'場　'+reportDate(s.date),String(i))));
+ if([...el('slot').options].some(o=>o.value===slot))el('slot').value=slot;
+ options();
+ if([...el('kind').options].some(o=>o.value===kind)){el('kind').value=kind;draw()}
+ el('get').disabled=busy;el('paper').disabled=false;el('sheet').href='#';el('sheet').hidden=false;
+ sourceTime.textContent='資料時間　'+new Date(at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+}
+function forget(){
+ try{if(cacheKey)localStorage.removeItem(cacheKey)}catch{}
+ data=null;tables={};lastTime=0;el('grid').replaceChildren();el('status').textContent='';
+ el('paper').disabled=el('get').disabled=true;el('sheet').hidden=true;sourceTime.textContent='';
+}
+async function syncRoster(){
+ if(syncing)return;
+ if(!owner||identity()!==owner){forget();message.textContent='請從智慧校園主管首頁重新進入。';return}
+ if(!navigator.onLine){message.textContent=data?'離線中，顯示本機備存資料。':'離線中，首次同步需要連線。';return}
+ syncing=true;syncButton.disabled=true;
+ message.textContent=data?'顯示上次資料，同步中…':'首次讀取名冊中…';
+ let timer;
+ try{
+  const fresh=await Promise.race([call('statsHome',year),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('連線逾時')),45000)})]);
+  if(identity()!==owner){forget();throw Error('請從智慧校園主管首頁重新進入。')}
+  if(!valid(fresh))throw Error('名冊格式不完整');
+  const at=Number(fresh.asOf)||Date.now();
+  if(at>=lastTime)display(fresh,at);
+  message.textContent='已同步';
+  if(cacheKey)try{
+   const old=JSON.parse(localStorage.getItem(cacheKey)||'null');
+   if(!old||old.tag!==sessionTag||old.at<=at)localStorage.setItem(cacheKey,JSON.stringify({at,tag:sessionTag,value:fresh}));
+  }catch{message.textContent='已同步，這支裝置未能儲存副本。'}
+ }catch(e){
+  if(/登入|主管首頁|授權|權限|驗證|逾期/.test(e.message))forget();
+  message.textContent=(data?'同步未完成，仍顯示上次資料。':'同步未完成。')+e.message;
+ }finally{clearTimeout(timer);syncing=false;syncButton.disabled=false}
+}
+async function start(){
+ owner=identity();
+ if(owner){
+  try{
+   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner));
+   sessionTag=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+   cacheKey='heremay.briefing.roster.v1.'+owner.split('|')[0]+'.'+year;
+   const saved=JSON.parse(localStorage.getItem(cacheKey)||'null');
+   if(identity()===owner&&saved?.tag===sessionTag&&Number.isFinite(saved.at)&&valid(saved.value))display(saved.value,saved.at);
+  }catch{}
+ }
+ await syncRoster();
+}
+syncButton.onclick=syncRoster;
+window.addEventListener('online',syncRoster);
+window.addEventListener('offline',()=>{if(data)message.textContent='離線中，顯示本機備存資料。'});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&owner&&(identity()!==owner||Date.now()-lastTime>30000))syncRoster()});
+window.addEventListener('pageshow',e=>{if(e.persisted)syncRoster()});
+window.addEventListener('storage',()=>{if(owner&&identity()!==owner){forget();message.textContent='請重新登入主管帳號。'}});
+start();
 </script></body></html>
 
 
