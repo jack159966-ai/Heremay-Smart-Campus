@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>和美智慧校園｜差勤管理 v2.12.13</title>
+  <title>和美智慧校園｜差勤管理 v2.12.14</title>
   <style>
     :root{
       --bg:#f4f9ff;--card:#fff;--blue:#438fd1;--blue2:#75b9e8;--ink:#2f3f4b;
@@ -81,7 +81,7 @@
   <header class="top">
     <div class="title"><h1>差勤管理</h1><p>和美智慧校園｜員工個人頁面</p></div>
     <button class="back" onclick="goBack()">← 返回</button>
-    <span class="version">v2.12.13｜2026-12-08｜全園請假月曆</span>
+    <span class="version">v2.12.14｜2026-12-12｜開頁自動定位</span>
   </header>
 
   <section class="card who">
@@ -101,7 +101,7 @@
     <div class="shift-info" id="shiftInfo">正在判斷今日出勤規則…</div>
     <div class="access-card">
       <div class="access-head"><strong>📍 打卡範圍確認</strong><span class="access-badge" id="accessBadge">尚未檢查</span></div>
-      <div class="access-detail" id="accessDetail">按下打卡時會自動確認：距離幼兒園 100 公尺內，或可連上校內 NAS。</div>
+      <div class="access-detail" id="accessDetail">開頁時自動確認：距離幼兒園 100 公尺內，或可連上校內 NAS。</div>
       <div class="access-actions"><button class="access-btn" type="button" onclick="checkPunchAccess(true)">重新定位</button><button class="access-btn" type="button" onclick="syncOfflinePunches(true)">補傳離線紀錄</button></div>
       <div class="offline-note" id="offlineQueueNote">目前沒有待補傳的打卡紀錄。</div>
     </div>
@@ -478,7 +478,7 @@
   }
   function getOnePosition(timeout){return new Promise((resolve,reject)=>{
     if(!navigator.geolocation){reject(new Error('此手機不支援定位'));return}
-    navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout,maximumAge:15000});
+    navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout,maximumAge:0});
   })}
   async function bestPosition(attempts=3){
     const results=[];
@@ -1848,6 +1848,14 @@ function renderPersonalBalances(){
     return 'teacher.html';
   }
   function goBack(){clearAttendanceSession();location.href=attendanceHomePage()}
+  function locateOnEntry(){
+    if(document.visibilityState!=='visible')return;
+    if(!homepageAttendanceGrant())return;
+    void checkPunchAccess(false).catch(error=>{
+      console.warn('開頁定位未完成',error);
+      document.getElementById('accessDetail').textContent='定位未完成，請點「重新定位」。';
+    });
+  }
   async function startAttendanceArea(){
     initUser();
     if(!requireHomepageAttendance()){
@@ -1855,12 +1863,16 @@ function renderPersonalBalances(){
       renderAttendance();
       return;
     }
+    locateOnEntry();
     renderOverview();updateClock();setInterval(updateClock,1000);loadPunch();renderOfflineQueue();renderCalendar();renderMyLeaves();renderRecords();renderAttendance();
     await loadCloudData(false);
     await syncOfflinePunches(false);
   }
   startAttendanceArea();
-  window.addEventListener('pageshow',event=>refreshLoggedInEmployee(Boolean(event.persisted)));
+  window.addEventListener('pageshow',event=>{
+    refreshLoggedInEmployee(Boolean(event.persisted));
+    if(event.persisted)locateOnEntry();
+  });
   window.addEventListener('online',()=>syncOfflinePunches(false));
   window.addEventListener('storage',event=>{
     if(event.key==='heremay.currentEmployee'||event.key==='heremay.lastFaceAccount')refreshLoggedInEmployee(true);
