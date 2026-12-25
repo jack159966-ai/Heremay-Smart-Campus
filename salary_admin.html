@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v2.3.3</title>
+<title>和美智慧校園｜薪資計算 v2.3.4</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -114,11 +114,18 @@ main,
 #nhiDrop strong{font-size:19px}#nhiDrop span{color:#425e72;font-size:14px;overflow-wrap:anywhere}#nhiDrop.over{background:#d0edff;border-color:#005aa6;box-shadow:inset 0 0 0 2px #005aa6}
 #nhiDrop [id=file232]:empty{display:none}#nhiDrop[aria-busy=true]{opacity:.7}#pick232{padding:10px 24px}
 #nhiDialog #directCSV[hidden]{display:none}
+#nhiDialog section{line-height:1.55;text-align:left}
+#nhiDialog h3{font-size:18px;margin:14px 0 8px}
+#nhiDialog p{margin:9px 0 14px}
+#nhiDrop{padding:13px}
+#nhiDialog summary{cursor:pointer;color:#185d86}
+#nhiMsg:empty:before{content:"金額相同就可以關閉。有差異時，系統會先列出明細，等您確認才更新。";font-weight:400;color:#425e72}
+#nhiMsg.done234{background:#e5f6ec;color:#16593f;padding:12px;border-radius:8px}
 </style><style>html[data-password-locked] #nhiDialog{display:none!important}</style></head>
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>v2.3.3｜薪資、加項、勞健保、請假扣款與代扣</p></div>
+  <div><h1>薪資計算</h1><p>v2.3.4｜薪資、加項、勞健保、請假扣款與代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -216,20 +223,20 @@ main,
 <dialog id="nhiDialog" aria-labelledby="nhiTitle">
  <header><button class="light" style="float:right" id="nhiClose" onclick="el('nhiDialog').close()">關閉</button><h2 id="nhiTitle">健保級距更新</h2>有一定雇主的受僱者 · 健保費負擔金額表（三）</header>
  <section>
-  <p><b>1　下載官方 CSV</b></p>
+  <h3>① 下載健保表</h3>
   <a class="dl" id="directCSV" href="https://info.nhi.gov.tw/api/iode0000s01/Dataset?rId=A21030000I-B10006-00V" target="_blank" rel="noopener">下載 115 年 1 月 CSV</a>
-  <a href="https://data.gov.tw/dataset/20246" target="_blank" rel="noopener">查看最新公告及其他月份</a>
-  <p class="hint">請確認生效日期，選用最新正式表。</p>
-  <p><b>2　拖曳或選檔，自動比對</b></p>
+  <a id="official234" href="https://data.gov.tw/dataset/20246" target="_blank" rel="noopener">查看其他月份</a>
+  <p>請選最新且已生效的表。若瀏覽器問您怎麼處理，按<strong>「儲存」</strong>，不用開啟 Excel。</p>
   <div id="nhiDrop">
-   <svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21V4M9 11l7-7 7 7M4 19v6q0 3 3 3h18q3 0 3-3v-6"/></svg>
-   <strong>把下載完成的 CSV 拖到這裡</strong>
-   <span>可從 Chrome 右上角的下載清單或檔案總管拖入</span>
+   <strong>② 選擇剛下載的檔案</strong>
+   <div>按下方按鈕 → 左邊點「下載」→ 連按兩下剛下載的 CSV。</div>
    <input type="file" hidden id="nhiFile" accept=".csv,text/csv" onchange="checkCSV23(this)">
    <button class="primary" type="button" id="pick232" onclick="el('nhiFile').click()">選擇檔案</button>
-   <span id="file232"></span>
+   <span>選好就會自動核對，也可以從檔案總管拖進來。</span><span id="file232"></span>
   </div>
+  <h3>③ 看核對結果</h3>
   <p id="nhiMsg" role="status"></p>
+  <details><summary>找不到剛下載的檔案？</summary>按 Ctrl＋J 查看下載紀錄。若仍在等您選擇，請按「儲存」。下載完成後，點資料夾圖示查看位置，再回來選檔。</details>
   <div id="nhiDiff"></div>
   <div id="nhiConfirm" hidden>
    <p><b>確認套用月份</b></p>
@@ -615,12 +622,14 @@ function locked23(on){
  for(const key of ['pick232','nhiClose','nhiFile','nhiStart','nhiOK','nhiApply'])el(key).disabled=on;
 }
 function reset23(){
- csv23=null;el('file232').textContent='';el('nhiOK').checked=false;el('nhiStart').value='';el('nhiMsg').textContent='';el('nhiDiff').replaceChildren();el('nhiConfirm').hidden=true
+ el('nhiMsg').classList.remove('done234');csv23=null;el('file232').textContent='';el('nhiOK').checked=false;el('nhiStart').value='';el('nhiMsg').textContent='';el('nhiDiff').replaceChildren();el('nhiConfirm').hidden=true
 }
 function openCSV23(){
  reset23();el('nhiFile').value='';
  el('directCSV').hidden=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',year:'numeric'}).format(new Date())!=='2026';
- el('nhiDialog').showModal()
+ el('official234').className=el('directCSV').hidden?'dl':'';
+ el('official234').textContent=el('directCSV').hidden?'前往官方網站下載 CSV':'查看最新公告及其他月份';
+ el('nhiDialog').showModal();el('nhiDialog').scrollTop=0
 }
 el('nhiDialog').addEventListener('cancel',e=>{if(working23)e.preventDefault()});
 el('nhiDialog').addEventListener('close',reset23);
@@ -629,13 +638,14 @@ async function checkCSV23(input){
  reset23();const file=input.files[0];if(!file)return;el('file232').textContent=file.name;
  const msg=el('nhiMsg');locked23(true);
  try{
+  if(/\.crdownload$|\.part$/i.test(file.name))throw Error('下載還沒完成。請在下載清單按「儲存」，等下載完成再選一次 CSV。');
   if(file.size>250000||!file.name.toLowerCase().endsWith('.csv')||/草案|預告/.test(file.name))throw Error('請選擇正式 CSV 原檔。');
   msg.textContent='正在核對雲端正式表…';
   const bytes=await file.arrayBuffer();let csv=new TextDecoder().decode(bytes);
   if(csv.includes('�'))csv=new TextDecoder('big5').decode(bytes);
   if(!csv.slice(0,600).includes('投保金額')||!csv.slice(0,600).includes('投保單位'))throw Error('請選擇健保署受僱者負擔金額表。');
   const r=await call('saveMonthlySalary',{operation:'nhiPreview',csv});
-  if(!r.first&&!r.diff.length){msg.textContent='共 '+r.count+' 級，與 '+r.effective+' 生效的現行表完全相同，繼續沿用。';await loadData();return}
+  if(!r.first&&!r.diff.length){msg.classList.add('done234');msg.textContent='✓ 核對完成！共 '+r.count+' 級，與 '+r.effective+' 生效的現行表完全相同，繼續沿用。請按右上角「關閉」。';await loadData();return}
   csv23={csv,version:r.version};el('nhiStart').min=r.effective.slice(0,7);el('nhiStart').max=r.first?'2027-01':r.month;if(r.first)el('nhiStart').value='2027-01';
   const names=['投保金額','本人','加 1 眷','加 2 眷','加 3 眷','園方'];
   const list=[];
