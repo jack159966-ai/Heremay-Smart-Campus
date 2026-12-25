@@ -897,7 +897,7 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-we
 </head>
 <body><main class="app">
 <div class="mobileBlock"><h2>排班管理限電腦操作</h2><p>請改用電腦開啟主管工作台。</p><button class="btn" onclick="goBackHome()">返回</button></div>
-<header class="head"><div style="font-size:42px">🗓️</div><div><h1>排班管理 v3.49</h1><p id="headerSemesterText">排班學期｜雲端人員讀取</p></div><div class="actions"><button class="btn secondary" onclick="goBackHome()">返回原首頁</button></div></header>
+<header class="head"><div style="font-size:42px">🗓️</div><div><h1>排班管理 v3.50</h1><p id="headerSemesterText">排班學期｜雲端人員讀取</p></div><div class="actions"><button class="btn secondary" onclick="goBackHome()">返回原首頁</button></div></header>
 
 <section class="card">
 <h2>建立／調整班表</h2><p class="sub">人員名單與班表類型由排班中心 Apps Script 讀取；早晚值會一次產生整學期草稿，主管確認後一次固定。</p>
@@ -1053,15 +1053,10 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-we
 
 <div id="contextActionArea" class="contextActionArea">
 <div id="earlyPreviewPanel" class="latePreviewPanel" style="display:none">
-  <h3>早晚值整學期整合排班</h3>
-  <div class="hint">
-    系統會先完成早值公平排班，再直接用同一份早值結果推演晚值。
-    主管只需要按上方「產生班表」，確認結果後再按「確認班表」；系統會一次處理早值 78 筆＋晚值 78 筆，共 156 筆。
-  </div>
-  <div class="hint" style="margin-top:10px">
-    APP 會自動搜尋主教組、助教組、綜合組的合格起點，並完整驗證早值公平、晚值公平與同週互斥。
-    主管不需指定起點。
-  </div>
+  <h3>幼兒部早晚值｜本學期起始人員</h3>
+  <div class="hint">早晚值共用各組輪值順序。選擇第一週要值班的老師，未指定的組別由系統安排。同一週每人限排一次，早值須分屬不同班級。</div>
+  <div id="ksBox" class="lateStartGrid" style="display:grid;gap:10px;margin-bottom:10px"></div>
+  <button id="ksReload" class="miniLinkBtn" type="button">重新載入名單</button>
   <div class="latePreviewActions">
     <button id="earlyPreviewBtn" class="btn" type="button">產生早晚值整學期班表</button>
     <button id="earlyFixBtn" class="btn secondary" type="button" disabled>確認班表</button>
@@ -1118,7 +1113,7 @@ select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-we
 
 </section>
 
-<div class="footer">和美智慧校園｜主管排班管理 v3.49</div>
+<div class="footer">和美智慧校園｜主管排班管理 v3.50</div>
 </main>
 
 <script src="schedule_data.js"></script>
@@ -1664,6 +1659,7 @@ function changeSemester(){
   saveLastSelectedSemester(CURRENT_SEMESTER);
   const head=document.getElementById('headerSemesterText');
   if(head)head.textContent=(CURRENT_SEMESTER||'排班學期')+'｜雲端人員讀取';
+  ksSession=null;ksReset();
   resetSemesterPreviewState();
   fillWeeks();
   loadConfirmedAssignmentsIntoMemory();
@@ -1688,6 +1684,7 @@ let SEMESTER_ASSIGNMENTS={};
 
 
 function loadConfirmedAssignmentsIntoMemory(){
+  const keep=EARLY_PREVIEW_READY && ksSession && ksSession.draft ? Object.entries(SEMESTER_ASSIGNMENTS).filter(([k])=>/^KINDER_(EARLY|LATE)__/.test(k)):[];
   SEMESTER_ASSIGNMENTS={};
 
   const selectedSemester=getSelectedSemester();
@@ -1727,6 +1724,7 @@ function loadConfirmedAssignmentsIntoMemory(){
     };
   });
 
+  for(const [k,v] of keep)SEMESTER_ASSIGNMENTS[k]=v;
   refreshScheduleStatus();
 }
 
@@ -1793,6 +1791,12 @@ function refreshPublishButton(){
   publishTopBtn.disabled=!code || (!pub && !confirmed);
   publishTopBtn.textContent=pub ? '撤回發布' : '發布班表';
 
+  if(!pub && code==='KINDER_EARLY' && ksSession && ksSession.changed){
+    publishTopBtn.disabled=true;
+    setMainScheduleStatus('草稿');
+    if(publishStatusLine)publishStatusLine.textContent='新起點尚未確認';
+    return;
+  }
   if(pub){
     setMainScheduleStatus('已發布');
     if(publishStatusLine){
@@ -1912,6 +1916,7 @@ function fillAftercareStartSelector(){
 function toggleAutoPreviewPanels(){
   const code=typeSelect.value;
 
+  if(code==='KINDER_EARLY')ksLoad();
   if(earlyPreviewPanel){
     earlyPreviewPanel.style.display=(code==='KINDER_EARLY')?'block':'none';
   }
@@ -1957,42 +1962,90 @@ function toggleAutoPreviewPanels(){
   refreshScheduleStatus();
 }
 
-function loadEarlySemesterPreview(){
-  if(!BOOTSTRAP_READY){
-    setEarlyPreviewStatus('排班中心資料尚未載入','err');
-    return;
-  }
-
-  EARLY_PREVIEW_READY=false;
-  LATE_PREVIEW_READY=false;
-
-  if(earlyFixBtn){
-    earlyFixBtn.disabled=true;
-    earlyFixBtn.textContent='確認班表';
-  }
-
-  if(earlyPreviewBtn)earlyPreviewBtn.disabled=true;
-
-  setEarlyPreviewStatus('APP 正在自動搜尋合格起點並產生整學期早晚值…','');
-
-  const old=document.getElementById('earlyLateAutoPreviewJsonp');
-  if(old)old.remove();
-
-  const script=document.createElement('script');
-  script.id='earlyLateAutoPreviewJsonp';
-  script.src=SCHEDULE_API+
-    '?action=earlyLateAutoPreview'+
-    '&semester='+encodeURIComponent(getSelectedSemester())+
-    '&callback=receiveEarlyLateSemesterPreview'+
-    '&t='+Date.now();
-
-  script.onerror=function(){
-    if(earlyPreviewBtn)earlyPreviewBtn.disabled=false;
-    setEarlyPreviewStatus('早晚值全自動排班連線失敗','err');
-  };
-
-  document.head.appendChild(script);
+const ksBox=document.getElementById('ksBox');
+const ksReload=document.getElementById('ksReload');
+let ksSession=null;
+function ksReset(){
+  EARLY_PREVIEW_READY=LATE_PREVIEW_READY=false;
+  EARLY_SEMESTER_PREVIEW=LATE_SEMESTER_PREVIEW=null;
+  earlyFixBtn.disabled=true;
+  if(ksSession)ksSession.draft=null;
 }
+function ksLoad(force=false){
+  const semester=getSelectedSemester();
+  if(!semester||!BOOTSTRAP_READY||(!force&&ksSession&&ksSession.semester===semester))return;
+  const changed=force||!!(ksSession&&ksSession.changed&&ksSession.semester===semester);
+  ksReset();
+  const state=ksSession={semester,changed};
+  ksBox.replaceChildren();earlyPreviewBtn.disabled=true;
+  setEarlyPreviewStatus('正在讀取本學期輪值順序…','');
+  jsonpRequest('kinderRoster',{semester}).then(d=>{
+    if(ksSession!==state)return;
+    if(!d.ok||!d.names||!d.roster||d.semester!==semester)throw Error(d.message||'請先更新排班中心後端');
+    state.roster=d.roster;
+    ['早值','晚值'].forEach(shift=>['A','B','AB'].forEach((g,i)=>{
+      const label=document.createElement('label'),el=document.createElement('select');
+      label.className='field';label.textContent=shift+' · '+['主教組','助教組','綜合組'][i];
+      el.add(new Option('自動安排','-1'));
+      d.names[g].forEach((name,n)=>el.add(new Option((n+1)+'　'+name,n)));
+      label.appendChild(el);ksBox.appendChild(label);
+    }));
+    earlyPreviewBtn.disabled=false;setEarlyPreviewStatus('請選起始人員，或保留自動安排。','');
+  }).catch(err=>{if(state===ksSession)setEarlyPreviewStatus(err.message+'，請重新載入名單。','err')});
+}
+function ksPicks(){return JSON.stringify(Array.from(ksBox.querySelectorAll('select'),el=>Number(el.value)))}
+function ksClear(){
+  if(ksSession)ksSession.changed=true;
+  ksReset();
+  const other=Object.entries(SEMESTER_ASSIGNMENTS).filter(([k])=>!/^KINDER_(EARLY|LATE)__/.test(k));
+  loadConfirmedAssignmentsIntoMemory();
+  for(const [k,v] of other)SEMESTER_ASSIGNMENTS[k]=v;
+  renderBuilder();
+}
+ksBox.onchange=()=>{
+  ksClear();
+  setEarlyPreviewStatus('起點已變更，請重新產生班表。','');
+};
+ksReload.onclick=()=>{ksClear();ksLoad(true)};
+async function ksRequest(fix){
+  const state=ksSession, semester=getSelectedSemester();
+  if(!state||state.semester!==semester||!state.roster||state.busy)return;
+  const picks=ksPicks(),draft=state.draft;
+  if(fix&&(!draft||draft.picks!==picks))return setEarlyPreviewStatus('請重新產生班表。','err');
+  if(!fix)ksClear();
+  const params={semester,picks,roster:state.roster};
+  if(fix)Object.assign(params,{indices:draft.indices,stamp:draft.stamp});
+  state.busy=true;
+  const controls=[...ksBox.querySelectorAll('select'),ksReload,earlyPreviewBtn,earlyFixBtn,semesterSelect,typeSelect];
+  const before=controls.map(el=>el.disabled);
+  controls.forEach(el=>el.disabled=true);
+  setEarlyPreviewStatus(fix?'正在核對並確認班表…':'正在依照起點排班並檢查公平性…','');
+  try{
+    const d=await jsonpRequest(fix?'kinderConfirm':'kinderPreview',params,65000);
+    if(state!==ksSession||semester!==getSelectedSemester()||ksPicks()!==picks)return;
+    if(!d.ok||d.semester!==semester)throw Error(d.message||'後端回應異常，請確認已更新排班中心。');
+    if(!fix){
+      if(!d.stamp||!d.indices||!d.early||!d.late)throw Error('預覽資料不完整');
+      state.draft={picks,stamp:d.stamp,indices:d.indices};
+      receiveEarlyLateSemesterPreview(d);
+    }else{
+      if(!d.fixed)throw Error('尚未確認班表');
+      state.changed=false;
+      receiveEarlyLateSemesterFix(d);
+      loadSemesterState();
+    }
+  }catch(err){
+    if(state===ksSession){
+      ksReset();
+      setEarlyPreviewStatus(err.message+(fix?'，請先重新載入頁面核對已確認資料。':''),'err');
+    }
+  }finally{
+    state.busy=false;
+    controls.forEach((el,i)=>el.disabled=before[i]);
+    earlyFixBtn.disabled=!(ksSession&&ksSession.draft&&EARLY_PREVIEW_READY);
+  }
+}
+function loadEarlySemesterPreview(){return ksRequest(false)}
 
 function receiveEarlyLateSemesterPreview(data){
   try{
@@ -2067,7 +2120,7 @@ function receiveEarlyLateSemesterPreview(data){
 
     setEarlyPreviewStatus(
       '完成｜早值 '+data.early.weekCount+' 週＋晚值 '+data.late.weekCount+' 週｜'+
-      (attempts?('自動搜尋 '+attempts+' 組｜'):'')+
+      (attempts?('檢查 '+attempts+' 組｜'):'')+
       (elapsed?('約 '+(elapsed/1000).toFixed(1)+' 秒｜'):'')+
       '可一次固定 156 筆',
       'ok'
@@ -2103,26 +2156,7 @@ function fixEarlySemester(){
     return;
   }
 
-  if(earlyFixBtn)earlyFixBtn.disabled=true;
-  setEarlyPreviewStatus('正在一次固定整學期早晚值…','');
-
-  const old=document.getElementById('earlyLateAutoFixJsonp');
-  if(old)old.remove();
-
-  const script=document.createElement('script');
-  script.id='earlyLateAutoFixJsonp';
-  script.src=SCHEDULE_API+
-    '?action=earlyLateAutoFix'+
-    '&semester='+encodeURIComponent(getSelectedSemester())+
-    '&callback=receiveEarlyLateSemesterFix'+
-    '&t='+Date.now();
-
-  script.onerror=function(){
-    if(earlyFixBtn)earlyFixBtn.disabled=false;
-    setEarlyPreviewStatus('固定早晚值連線失敗','err');
-  };
-
-  document.head.appendChild(script);
+  return ksRequest(true);
 }
 
 function receiveEarlyLateSemesterFix(data){
@@ -2150,7 +2184,7 @@ function receiveEarlyLateSemesterFix(data){
     setEarlyPreviewStatus(
       '已固定｜早值 '+data.earlyRowCount+' 筆＋晚值 '+data.lateRowCount+
       ' 筆＝共 '+data.totalRowCount+
-      ' 筆｜尚未發布｜如需修改，可重新產生後再按「重新固定早晚值」',
+      ' 筆｜尚未發布｜如需修改，可重新產生後再按「重新確認班表」',
       'ok'
     );
   }catch(err){
@@ -3700,6 +3734,9 @@ function publishOrRetractCurrentSchedule(){
   }
 
   const pub=getActivePublication(code);
+  if(!pub && code==='KINDER_EARLY' && ksSession && ksSession.changed){
+    alert('起點有變更，請先產生及確認班表。');return;
+  }
   const action=pub ? 'retractSchedule' : 'publishSchedule';
 
   if(!pub && !selectedScheduleHasConfirmed()){
