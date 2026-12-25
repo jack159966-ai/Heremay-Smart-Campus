@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v2.3.0</title>
+<title>和美智慧校園｜薪資計算 v2.3.1</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -113,7 +113,7 @@ main,
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>v2.3.0｜薪資、加項、勞健保、請假扣款與代扣</p></div>
+  <div><h1>薪資計算</h1><p>v2.3.1｜薪資、加項、勞健保、請假扣款與代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -211,16 +211,25 @@ main,
 <dialog id="nhiDialog" aria-labelledby="nhiTitle">
  <header><button class="light" style="float:right" id="nhiClose" onclick="el('nhiDialog').close()">關閉</button><h2 id="nhiTitle">健保級距更新</h2>有一定雇主的受僱者 · 健保費負擔金額表（三）</header>
  <section>
-  <p><b>1　下載健保署正式表</b></p>
-  <a class="dl" id="directCSV" href="https://info.nhi.gov.tw/api/iode0000s01/Dataset?rId=A21030000I-B10006-00V" target="_blank" rel="noopener">下載 115 年 1 月 CSV</a>
-  <a href="https://data.gov.tw/dataset/20246" target="_blank" rel="noopener">查看最新公告及其他月份</a>
-  <p class="hint">請先核對公告生效日期。若有較新表格，請從最新公告下載，勿用舊檔回填。</p>
-  <p><b>2　選擇下載的 CSV，立即比對</b></p>
-  <input type="file" id="nhiFile" accept=".csv,text/csv" onchange="checkCSV23(this)">
+  <p><b>下載與比對</b></p>
+  <button class="primary" id="one231" onclick="start231()">直接比對 115 年 1 月 CSV</button>
+  <button class="light" id="portal231" onclick="start231(true)">從最新公告下載</button>
+  <button class="light" id="cancel231" hidden onclick="stop231();el('nhiMsg').textContent='已停止等待。'">停止等待</button>
+  <p class="hint">115 年 1 月按鍵只查該期。其他月份請選「從最新公告下載」，確認生效日期後下載。已設定資料夾時會自動比對新檔。</p>
+  <details><summary>設定固定下載資料夾</summary>
+   <p class="hint">請在專用 Chrome 設定檔中，把下載位置設為「和美健保」子資料夾，關閉下載前詢問，再於此選取同一資料夾。這會影響該設定檔的所有下載。請勿放入私人文件。</p>
+   <button class="light" id="choose231" onclick="choose231()">選取和美健保資料夾</button>
+   <button class="light" id="forget231" onclick="choose231(true)">忘記資料夾</button>
+  </details>
+  <p class="hint" id="where231"></p>
+  <details id="manual231"><summary>手動下載或選檔</summary><p>
+   <a id="directCSV" href="https://info.nhi.gov.tw/api/iode0000s01/Dataset?rId=A21030000I-B10006-00V" target="_blank" rel="noopener">下載 115 年 1 月 CSV</a>　<a id="catalog231" href="https://data.gov.tw/dataset/20246" target="_blank" rel="noopener">官方資料頁</a></p>
+   <input type="file" id="nhiFile" accept=".csv,text/csv" onchange="checkCSV23(this)">
+  </details>
   <p id="nhiMsg" role="status"></p>
   <div id="nhiDiff"></div>
   <div id="nhiConfirm" hidden>
-   <p><b>3　確認套用月份</b></p>
+   <p><b>確認套用月份</b></p>
    <label>官方生效月份 <input id="nhiStart" type="month" required></label>
    <p class="hint">只接受月初生效的正式表。舊月份及已發放薪資不重算，受影響的未發放薪資須重新核對。</p>
    <label><input type="checkbox" id="nhiOK"> 已核實這是最新正式表，且生效月份正確</label>
@@ -491,10 +500,121 @@ async function saveProfile(){
  }catch(e){alert('未確認儲存成功，請先更新資料核對。'+e.message)}
  finally{busy=false;el('editor').disabled=false;setBusy(el('saveProfileBtn'),false)}
 }
+let folder231=null,run231=0,waiting231=false;
+const delay231=ms=>new Promise(r=>setTimeout(r,ms));
+function store231(value){
+ return new Promise((resolve,reject)=>{
+  const rq=indexedDB.open('heremay.nhi.directory',1);
+  rq.onupgradeneeded=()=>rq.result.createObjectStore('folder');
+  rq.onerror=()=>reject(rq.error);
+  rq.onsuccess=()=>{
+   const db=rq.result,tx=db.transaction('folder',value===undefined?'readonly':'readwrite'),os=tx.objectStore('folder');
+   const op=value===undefined?os.get('nhi'):value===null?os.delete('nhi'):os.put(value,'nhi');
+   tx.oncomplete=()=>{db.close();resolve(op.result)};
+   tx.onabort=()=>{db.close();reject(tx.error)}
+  }
+ })
+}
+function show231(){
+ el('where231').textContent=folder231?'已指定「'+folder231.name+'」｜自動比對新檔或同名覆蓋的 CSV':'尚未指定資料夾。可先試用直接比對。';
+ el('forget231').hidden=!folder231;
+ el('one231').textContent=folder231?'下載並比對 115 年 1 月 CSV':'直接比對 115 年 1 月 CSV';
+ el('one231').hidden=el('directCSV').hidden;
+}
+async function remember231(){
+ const token=++run231;show231();
+ if(!window.showDirectoryPicker){el('where231').textContent='此瀏覽器不支援指定資料夾，可使用手動選檔。';el('choose231').hidden=true;return}
+ try{const dir=await store231();if(token===run231){folder231=dir||folder231;show231()}}catch{}
+}
+async function choose231(clear=false){
+ ++run231;
+ try{
+  if(clear)folder231=null;
+  else{
+   const dir=await window.showDirectoryPicker({id:'heremay-nhi',mode:'read'});
+   if(dir.name!=='和美健保'){el('where231').textContent='請建立並選擇「和美健保」專用子資料夾，請勿選取整個下載目錄。';return}
+   folder231=dir
+  }
+  show231();await store231(folder231)
+ }catch(e){if(e.name!=='AbortError')el('where231').textContent='未能記住資料夾，請重新選取或改用手動選檔。'}
+}
+function stop231(){
+ run231++;waiting231=false;
+ for(const id of ['one231','choose231','forget231','portal231','nhiFile'])el(id).disabled=working23;
+ el('cancel231').hidden=true
+}
+function manual231(msg){el('nhiMsg').textContent=msg;el('manual231').open=true}
+async function checkLocal231(file){
+ if(!file.size||file.size>250000||/草案|預告/.test(file.name))throw Error('檔案不符');
+ const bytes=await file.arrayBuffer();let raw=new TextDecoder().decode(bytes);
+ if(raw.includes('�'))raw=new TextDecoder('big5').decode(bytes);
+ const lines=raw.replace(/^\uFEFF/,'').trim().split(/\r?\n/).filter(x=>x.trim());
+ const header=lines.shift().normalize('NFKC');
+ if(!['投保金額','本人','眷','投保單位','政府'].every(x=>header.includes(x))||lines.length<50||lines.length>99||lines.some(x=>!/^[\d\s",]+$/.test(x)))throw Error('格式不符')
+}
+async function start231(portal=false){
+ if(working23||waiting231)return;
+ reset23();
+ const token=++run231,dir=folder231,msg=el('nhiMsg'),active=()=>token===run231&&el('nhiDialog').open;
+ const link=el(portal?'catalog231':'directCSV');
+ waiting231=true;
+ for(const id of ['one231','choose231','forget231','portal231','nhiFile'])el(id).disabled=true;
+ el('cancel231').hidden=false;
+ let file;
+ try{
+  if(!dir){
+   if(portal){link.click();manual231('請從官方頁面下載已生效的 CSV，再選取檔案。');return}
+   msg.textContent='正在向健保署讀取正式表…';
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);
+   try{
+    const response=await fetch(link.href,{credentials:'omit',cache:'no-store',signal:ctrl.signal});
+    if(!response.ok)throw Error('下載失敗');
+    file=new File([await response.blob()],'NHI11501.csv')
+   }finally{clearTimeout(timer)}
+  }else{
+   if(await dir.requestPermission({mode:'read'})!=='granted')throw Error('未授權');
+   const before=new Map();
+   for await(const [name,handle] of dir.entries()){
+    if(handle.kind!=='file'||!/\.csv$/i.test(name))continue;
+    const meta=await handle.getFile();
+    before.set(name.toLowerCase(),meta.lastModified+'|'+meta.size)
+   }
+   if(!active())return;
+   link.click();
+   const until=Date.now()+120000;
+   msg.textContent='等待「和美健保」資料夾中的新 CSV，請保留本視窗。若未開始下載，可按下方手動下載連結。';
+   let last='';
+   while(active()&&Date.now()<until){
+    await delay231(900);
+    if(!active())return;
+    const found=[];
+    for await(const [name,handle] of dir.entries()){
+     if(handle.kind!=='file'||!/\.csv$/i.test(name))continue;
+     const meta=await handle.getFile();
+     if(before.get(name.toLowerCase())!==meta.lastModified+'|'+meta.size)found.push(meta)
+    }
+    if(found.length>1){manual231('偵測到多份新檔，請手動指定要比對的 CSV。');return}
+    if(!found.length){last='';continue}
+    const candidate=found[0],stamp=JSON.stringify([candidate.name,candidate.size,candidate.lastModified]);
+    if(stamp===last&&candidate.size){file=candidate;break}
+    last=stamp
+   }
+   if(!file)throw Error('未等到新檔')
+  }
+  if(!active())return;
+  await checkLocal231(file);
+  if(!active())return;
+  stop231();await checkCSV23({files:[file],value:''})
+ }catch(e){
+  if(active())manual231(dir?'未讀到可用的新檔。請確認資料夾、權限及下載是否完成，或手動選檔。':'無法直接讀取。請設定專用資料夾，或改用手動下載及選檔。')
+ }finally{if(active())stop231()}
+}
+el('nhiDialog').addEventListener('close',stop231);
+
 let csv23=null,working23=false;
 function locked23(on){
  working23=on;
- for(const key of ['nhiClose','nhiFile','nhiStart','nhiOK','nhiApply'])el(key).disabled=on;
+ for(const key of ['one231','portal231','choose231','forget231','nhiClose','nhiFile','nhiStart','nhiOK','nhiApply'])el(key).disabled=on;
 }
 function reset23(){
  csv23=null;el('nhiOK').checked=false;el('nhiStart').value='';el('nhiMsg').textContent='';el('nhiDiff').replaceChildren();el('nhiConfirm').hidden=true
@@ -502,7 +622,7 @@ function reset23(){
 function openCSV23(){
  reset23();el('nhiFile').value='';
  el('directCSV').hidden=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',year:'numeric'}).format(new Date())!=='2026';
- el('nhiDialog').showModal()
+ el('manual231').open=false;el('nhiDialog').showModal();remember231()
 }
 el('nhiDialog').addEventListener('cancel',e=>{if(working23)e.preventDefault()});
 el('nhiDialog').addEventListener('close',reset23);
