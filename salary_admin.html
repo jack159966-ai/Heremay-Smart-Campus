@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v2.3.2</title>
+<title>和美智慧校園｜薪資計算 v2.3.3</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -114,11 +114,11 @@ main,
 #nhiDrop strong{font-size:19px}#nhiDrop span{color:#425e72;font-size:14px;overflow-wrap:anywhere}#nhiDrop.over{background:#d0edff;border-color:#005aa6;box-shadow:inset 0 0 0 2px #005aa6}
 #nhiDrop [id=file232]:empty{display:none}#nhiDrop[aria-busy=true]{opacity:.7}#pick232{padding:10px 24px}
 #nhiDialog #directCSV[hidden]{display:none}
-</style></head>
+</style><style>html[data-password-locked] #nhiDialog{display:none!important}</style></head>
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>v2.3.2｜薪資、加項、勞健保、請假扣款與代扣</p></div>
+  <div><h1>薪資計算</h1><p>v2.3.3｜薪資、加項、勞健保、請假扣款與代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -240,7 +240,89 @@ main,
   </div>
  </section>
 </dialog>
-<script src="desktop-password.js?v=1"></script>
+<script>
+const desktopPassword = (() => {
+
+  let generation = 0, context;
+  let secret = '';
+  const dialog = document.createElement('dialog');
+  dialog.innerHTML = '<h2>身分認證</h2><p>主管帳號　<strong></strong></p><label>密碼 <input readonly type="password" autocomplete="off" aria-describedby="passwordHelp"></label><p id="passwordHelp">請用鍵盤輸入密碼，再按 Enter。</p><p role="status"></p><button type="button">身分認證</button> <button type="button">返回</button>';
+  document.body.append(dialog);
+  const input = dialog.querySelector('input');
+  const [submit, back] = dialog.querySelectorAll('button');
+  const status = dialog.querySelector('[role=status]');
+  function account(){
+    let employee;
+    try { employee = JSON.parse(localStorage.getItem('heremay.currentEmployee')); } catch {}
+    return String(employee?.account || employee?.loginAccount || employee?.username || localStorage.getItem('heremay.lastFaceAccount') || '').trim();
+  }
+  function clear(){
+    secret = '';
+    input.value = '';
+  }
+  function lock(){
+    generation++;
+
+
+    clear();
+    if(context){
+      context.lock();
+      submit.disabled = false;
+      status.textContent = '';
+      dialog.querySelector('strong').textContent = account();
+      if(!dialog.open) dialog.showModal();
+      input.focus();
+    }
+  }
+  function exit(){
+    lock();
+    context = null;
+    dialog.close();
+  }
+  function start(options){
+    if(context) exit();
+    context = options;
+    lock();
+  }
+  window.addEventListener('pagehide',lock);
+  input.addEventListener('keydown',event=>{
+    if(event.ctrlKey || event.altKey || event.metaKey || event.isComposing || submit.disabled) return;
+    if(event.key === 'Enter'){event.preventDefault();submit.click();return;}
+    if(event.key === 'Backspace') secret = secret.slice(0,-1);
+    else if(event.key.length === 1) secret += event.key;
+    else return;
+    event.preventDefault();
+    input.value = '•'.repeat(secret.length);
+  });
+  dialog.addEventListener('cancel',e=>{e.preventDefault();back.click();});
+  back.onclick = ()=>{const leave=context?.back;exit();leave?.();};
+  submit.onclick = async ()=>{
+    const user = account(), attempt = ++generation;
+    if(!user || !secret){status.textContent = user ? '請親手輸入密碼。' : '請先返回首頁登入主管帳號。';return;}
+    submit.disabled = true;
+    status.textContent = '驗證中…';
+    const password = secret;
+    clear();
+    try{
+      const token = await context.verify(user,password);
+      if(attempt !== generation || user !== account()) return;
+      dialog.close();
+
+      context.unlock(token);
+    }catch(error){
+      if(attempt === generation){status.textContent = error.message || '驗證失敗';input.focus();}
+    }finally{if(attempt === generation) submit.disabled = false;}
+  };
+  function page(unlock,verify,onLock=()=>{}){
+    start({verify,unlock(token){document.documentElement.removeAttribute('data-password-locked');unlock(token);},
+      lock(){document.documentElement.setAttribute('data-password-locked','');onLock();},
+      back(){location.href=document.body.dataset.passwordBack || 'admin.html';}});
+  }
+  return {start,exit,lock,page};
+})();
+
+
+</script>
 <script>
 const SERVICE_URL='https://script.google.com/macros/s/AKfycbzQIkRS3hLLiDMQj6WV6SyeEmFHO80f_Sl9qHciPkWpXZfuzggmfdTRLjtbvhhMZ624Zw/exec';
 let data={employees:[],profiles:[],fixedDeductions:[],temporaryDeductions:[],monthly:[],leaveHours:{}};
@@ -581,18 +663,114 @@ async function applyCSV23(){
  }catch(e){reset23();msg.textContent='未確認更新成功。'+e.message+' 請重新比對。'}
  finally{locked23(false)}
 }
-let adminGrant,initialized=false;
+let adminGrant=null,owner233='',timer233=0,refresh233=null,active233=0,wait233=null,started233=false;
+const endpoint233='https://heremay-passkey-backend-943533867342.asia-east1.run.app/auth/step-up/';
+function account233(){
+ let e;try{e=JSON.parse(localStorage.getItem('heremay.currentEmployee'))}catch{}
+ return String(e?.account||e?.loginAccount||e?.username||localStorage.getItem('heremay.lastFaceAccount')||'').trim()
+}
+function authError233(text){return /(?:驗證|認證|授權|憑證).{0,8}(?:失效|逾時|過期|到期)|請重新(?:驗證|認證)|請先完成本人驗證/.test(String(text))}
+function same233(){
+ if(owner233&&owner233!==account233()){
+  document.documentElement.setAttribute('data-password-locked','');adminGrant=null;
+  location.reload();throw Error('帳號變更，請重新認證')
+ }
+}
+async function request233(path,account,fields){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const r=await fetch(endpoint233+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account,purpose:'attendance',...fields}),signal:controller.signal});
+  const a=await r.json();
+  if(!r.ok||!a.ok||!a.token){
+   const err=Error(authError233(a.message)?'薪資管理身分認證已失效，請重新認證。':a.message||'身分認證未完成');
+   err.reauth=[400,401,403].includes(r.status)||authError233(a.message);throw err
+  }
+  const now=Date.now(),expiry=Number(a.expiresAt)||now+180000;
+  if(expiry<=now)throw Error('薪資管理身分認證已逾時');
+  return {authAccount:account,sensitivePurpose:'attendance',sensitiveToken:a.token,expiry,renew:now+Math.min(180000,Math.max(1000,Math.floor((expiry-now)*0.65)))}
+ }finally{clearTimeout(timeout)}
+}
 async function verifyAdmin(account,password){
- const r=await fetch('https://heremay-passkey-backend-943533867342.asia-east1.run.app/auth/step-up/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account,password,purpose:'attendance'})});
- const a=await r.json();if(!a.ok||!a.token)throw Error(a.message||'請重新認證');
- return {authAccount:account,sensitivePurpose:'attendance',sensitiveToken:a.token}
+ same233();
+ return request233('password',account,{password})
+}
+function schedule233(ms){
+ clearTimeout(timer233);
+ if(!adminGrant)return;
+ timer233=setTimeout(()=>{if(adminGrant&&!active233)renew233().catch(()=>{})},ms??Math.max(250,adminGrant.renew-Date.now()))
+}
+function ask233(){
+ if(!wait233){
+  let resume;
+  const promise=new Promise(resolve=>{resume=resolve});
+  wait233={promise,resume};
+  desktopPassword.lock()
+ }
+ return wait233.promise
+}
+function renew233(){
+ if(refresh233)return refresh233;
+ const g=adminGrant;
+ if(!g)return Promise.resolve();
+ refresh233=(async()=>{
+  try{
+   same233();
+   const next=await request233('refresh',g.authAccount,{token:g.sensitiveToken});
+   if(g===adminGrant){same233();adminGrant=next;schedule233()}
+  }catch(e){
+   if(g!==adminGrant)return;
+   if(e.reauth||Date.now()>=g.expiry){desktopPassword.lock();return}
+   g.renew=Math.min(g.expiry,Date.now()+20000);schedule233()
+  }
+ })().finally(()=>{refresh233=null});
+ return refresh233
 }
 async function call(action,payload){
- const g=adminGrant;if(!g)throw Error('請先完成身分認證');
- const r=await fetch(SERVICE_URL,{method:'POST',body:new URLSearchParams({action,payload:JSON.stringify({...payload,...g})})});
- if(g!==adminGrant)throw Error('身分已變更，請重讀');
- const a=await r.json();if(!a.ok)throw Error(a.message||'無法完成操作');return a;
+ for(let attempt=0;attempt<2;attempt++){
+  same233();
+  if(refresh233)await refresh233;
+  if(adminGrant&&Date.now()>=adminGrant.renew&&!active233)await renew233();
+  if(!adminGrant||adminGrant.expiry<=Date.now())await ask233();
+  same233();
+  const g=adminGrant;
+  if(!g)throw Error('請重新完成薪資管理身分認證');
+  const {authAccount,sensitivePurpose,sensitiveToken}=g;
+  let a;
+  active233++;
+  try{
+   const r=await fetch(SERVICE_URL,{method:'POST',body:new URLSearchParams({action,payload:JSON.stringify({...payload,authAccount,sensitivePurpose,sensitiveToken})})});
+   a=await r.json()
+  }finally{active233--;if(!active233)schedule233()}
+  same233();
+  if(!adminGrant)await ask233();
+  if(a.ok)return a;
+  if(!authError233(a.message))throw Error(a.message||'無法完成操作');
+  // Retry only a confirmed authentication rejection before the handler ran.
+  if(attempt)throw Error('薪資管理身分認證未通過，請確認主管權限。');
+  if(g===adminGrant)await ask233()
+ }
 }
-desktopPassword.page(g=>{adminGrant=g;if(!initialized){initialized=true;init()}else loadData()},verifyAdmin,()=>{if(adminGrant){adminGrant=null;location.reload()}});
+function resume233(){
+ same233();
+ if(adminGrant&&!active233){
+  if(Date.now()>=adminGrant.renew)renew233();else schedule233()
+ }
+}
+document.addEventListener('visibilitychange',resume233);
+window.addEventListener('focus',resume233);
+window.addEventListener('pageshow',resume233);
+window.addEventListener('storage',e=>{if(!e.key||['heremay.currentEmployee','heremay.lastFaceAccount'].includes(e.key))same233()});
+desktopPassword.page(g=>{
+ same233();owner233=g.authAccount;adminGrant=g;schedule233();
+ const waiting=wait233;wait233=null;waiting?.resume();
+ if(!started233){started233=true;init()}
+},verifyAdmin,()=>{
+ clearTimeout(timer233);adminGrant=null;
+ if(started233){
+  const title=document.querySelector('dialog:not(#nhiDialog) h2');
+  if(title)title.textContent='薪資管理｜請重新認證以繼續';
+ }
+});
 </script></body></html>
+
 
