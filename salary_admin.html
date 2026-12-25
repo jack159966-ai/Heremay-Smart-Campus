@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v2.0.1</title>
+<title>和美智慧校園｜薪資計算 v2.1.0</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -98,11 +98,20 @@ main,
 }
 @media screen{.memo{min-width:11em;max-width:13em}}.memo{overflow-wrap:anywhere;text-align:left}@media print{th:last-child,td:last-child{display:none}td .inline-input{width:100%}.memo{white-space:normal}}</style>
 <style>html[data-password-locked] body > :not(dialog){display:none!important}dialog::backdrop{background:#eef3f8}dialog{border:1px solid #c8d6e4;border-radius:14px;padding:24px;color:#17324d}dialog button{margin:4px;padding:8px}@media screen{.memo{min-width:11em;max-width:13em}}.memo{overflow-wrap:anywhere;text-align:left}@media print{th:last-child,td:last-child{display:none}td .inline-input{width:100%}.memo{white-space:normal}}</style>
-<style>#paySetup label{font-size:14px;color:#19435a}#paySetup input:not([type=checkbox]),#paySetup select{display:block;width:100%}#paySetup input[type=checkbox]{width:auto;height:auto}#paySetup details{margin:12px 0}#payHint,#ruleInfo{font-size:14px;color:#86450b;line-height:1.6}.modal-card{max-height:94vh;overflow:auto}.form-grid input:read-only{background:#eef5fa}#salaryBody .name{position:sticky;left:0;background:white;z-index:2}@media print{.table-wrap th,.table-wrap td{font-size:9px!important;padding:2px!important}.table-wrap input{width:54px!important;min-width:0!important}.table-wrap td:last-child,.table-wrap th:last-child{display:none!important}}@media screen{.memo{min-width:11em;max-width:13em}}.memo{overflow-wrap:anywhere;text-align:left}@media print{th:last-child,td:last-child{display:none}td .inline-input{width:100%}.memo{white-space:normal}}</style></head>
+<style>#paySetup label{font-size:14px;color:#19435a}#paySetup input:not([type=checkbox]),#paySetup select{display:block;width:100%}#paySetup input[type=checkbox]{width:auto;height:auto}#paySetup details{margin:12px 0}#payHint,#ruleInfo{font-size:14px;color:#86450b;line-height:1.6}.modal-card{max-height:94vh;overflow:auto}.form-grid input:read-only{background:#eef5fa}#salaryBody .name{position:sticky;left:0;background:white;z-index:2}@media print{.table-wrap th,.table-wrap td{font-size:9px!important;padding:2px!important}.table-wrap input{width:54px!important;min-width:0!important}.table-wrap td:last-child,.table-wrap th:last-child{display:none!important}}@media screen{.memo{min-width:11em;max-width:13em}}.memo{overflow-wrap:anywhere;text-align:left}@media print{th:last-child,td:last-child{display:none}td .inline-input{width:100%}.memo{white-space:normal}}</style><style>
+.block,#paySetup{padding:13px;background:#f2f7fa;border-radius:12px;margin:12px 0;line-height:1.6;font-size:14px}
+#editor{border:0;margin:0;padding:0;min-width:0}.block h4{margin:0 0 8px;color:#185773;font-size:16px}
+.modal-card{width:min(980px,97vw)}.modal-head,.actions{position:sticky;background:white;z-index:5;padding:12px 0;align-items:center;flex-wrap:wrap}.modal-head{top:-18px}.actions{bottom:-18px}
+#preview,.pass{color:#116448;font-weight:bold}.warn{color:#aa4416}.actions{justify-content:space-between;border-top:1px solid #cddce8}
+.entry,.adjust{display:grid;grid-template-columns:2fr 1fr 2fr auto;gap:7px;align-items:center;margin:8px 0}.adjust{grid-template-columns:2fr 1fr 1.4fr 2fr}.entry input,.adjust input{min-width:0;width:100%}
+#salaryBody .details{white-space:normal;text-align:left;line-height:1.7}
+[hidden]{display:none!important}
+@media print{.table-wrap{overflow:visible}.table-wrap td,.table-wrap th{white-space:normal;overflow-wrap:anywhere;position:static!important;min-width:0!important}.panel{margin:0;width:100%}tr{break-inside:avoid}}
+</style></head>
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>v2.0.1｜薪資、加項、勞健保、請假扣款與代扣</p></div>
+  <div><h1>薪資計算</h1><p>v2.1.0｜薪資、加項、勞健保、請假扣款與代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -113,39 +122,47 @@ main,
   <div class="field"><label>薪資月份</label><input id="month" type="month"></div>
   <div class="field"><label>部門</label><select id="pool"><option value="">全部部門</option><option>幼兒部</option><option>安親部</option><option>庶務組</option></select></div>
   <div class="field"><label>姓名搜尋</label><input id="keyword" placeholder="輸入姓名"></div>
-  <div class="spacer"></div>
+  <button class="primary" id="mode" onclick="toggleCheck()">全園請假核對表</button><select id="reviewFilter" hidden onchange="render()"><option value="">全部人員</option><option value="any">有請假紀錄</option><option value="alert">待審、異動或打卡提醒</option><option value="open">尚未完成核對</option></select>
   <button class="light" onclick="loadData()">更新資料</button>
   <button class="primary" onclick="window.print()">列印／另存 PDF</button>
  </section>
 
  <div id="status" class="status">準備讀取薪資資料……</div>
 
- <section class="cards">
+ <section id="summary" class="cards">
   <div class="card"><span>本月人數</span><b id="peopleCount">0</b></div>
   <div class="card"><span>已核算實領合計</span><b id="netTotal">$0</b></div>
   <div class="card"><span>待核人數（未列入實領合計）</span><b id="pendingTotal">$0</b></div>
  </section>
 
  <section class="panel">
-  <div class="panel-head"><h2 id="tableTitle">月薪資試算</h2><span class="small">點「設定／代扣」新增本月代扣與說明，每筆說明最多 10 字。</span></div>
+  <div class="panel-head"><h2 id="tableTitle">月薪資試算</h2><span id="counts" class="small"></span></div>
   <div class="table-wrap">
    <table>
-    <thead><tr>
+    <thead><tr id="payHead">
      <th>姓名</th><th>部門</th><th>薪資</th><th>加項</th>
      <th>勞就保雇主</th><th>健保雇主</th><th>雇主勞退</th><th>雇主職災</th><th>勞就保自付</th><th>健保自付</th>
-<th>扣薪假時數</th><th>請假扣款</th><th>代扣</th><th>說明</th>
-     <th>實領薪資</th><th>操作</th>
-    </tr></thead>
+<th>核准假天數</th><th>請假扣款</th><th>代扣</th><th>說明</th>
+     <th>實領薪資</th><th>核對狀態</th><th>操作</th>
+    </tr><tr id="checkHead" hidden><th>姓名</th><th>部門</th><th>日期／時段／假別／狀態</th><th>核准天數</th><th>待審件數</th><th>打卡提醒</th><th>調整筆數</th><th>核對狀態</th><th>操作</th></tr></thead>
     <tbody id="salaryBody"></tbody>
    </table>
   </div>
  </section>
 </main>
 
-<div id="profileModal" class="modal">
+<div id="profileModal" role="dialog" aria-modal="true" class="modal">
  <div class="modal-card">
   <div class="modal-head"><div><h3 id="profileTitle">薪資設定</h3><div id="profileInfo" class="small"></div></div><button class="light" onclick="closeProfile()">關閉</button></div>
 
+<fieldset id="editor" oninput="updateQuote();quote()">
+<section class="block"><h4>薪資與加項</h4><label>薪資（元）　<input id="pBasic" type="number" min="0"></label>
+<div id="additions"></div><button class="light" onclick="line('additions')">＋ 新增加項</button></section>
+<section class="block"><h4>本月請假及打卡核對</h4><div id="events"></div><details><summary>歷次核對紀錄</summary><div id="history"></div></details><p id="alerts" class="warn"></p>
+<p>事假全扣，病假與生理假扣半薪。每月按 30 天，整月合計後四捨五入。打卡異常不自動扣薪。</p>
+<div class="adjust"><strong>假單</strong><strong>試算</strong><strong>實扣（留空依試算）</strong><strong>調整原因（老師可見）</strong></div>
+<div id="deduct"></div><div id="manual"></div><button class="light" onclick="line('manual')">＋ 補登請假扣款</button></section>
+<section class="block"><h4>其他代扣</h4><div id="other"></div><button class="light" onclick="line('other')">＋ 新增代扣</button></section>
 <div class="deduction-box" id="paySetup">
 <h4>投保與提繳設定</h4>
 <label><input type="checkbox" id="auto"> 自動帶入雙方負擔（一般受僱、勞保＋就保、勞退新制）</label>
@@ -162,7 +179,7 @@ main,
 <p id="payHint" role="status"></p>
 </div>
   <div class="form-grid">
-   <div class="field"><label>薪資</label><input id="pBasic" type="number" min="0"></div>
+
    <div class="field"><label>勞就保雇主負擔</label><input id="pLaborEmployer" type="number" min="0"></div>
    <div class="field"><label>健保雇主負擔</label><input id="pHealthEmployer" type="number" min="0"></div>
    <div class="field"><label>雇主勞退</label><input id="pPensionEmployer" type="number" min="0"></div>
@@ -184,19 +201,7 @@ main,
 
 
 
-  <div class="deduction-box">
-   <h4>本月代扣</h4>
-   <div class="small">例如團購、聚餐、旅遊眷屬自負額，只作用於目前薪資月份。</div>
-   <div id="tempList"></div>
-   <div class="deduction-row" style="grid-template-columns:1.4fr .7fr 1.6fr auto">
-    <div class="field"><label>項目名稱</label><input id="newTempTitle" placeholder="例如：員工旅遊眷屬費"></div>
-    <div class="field"><label>金額</label><input id="newTempAmount" type="number" min="0"></div>
-<div class="field"><label>說明（最多 10 字）</label><input id="newTempNote" maxlength="10" placeholder="例如：團購水果"></div>
-    <button id="addTempBtn" class="primary" onclick="addTemp()">新增</button>
-   </div>
-  </div>
-
-  <div class="actions"><button id="saveProfileBtn" class="primary" onclick="saveProfile()">儲存薪資參數</button></div>
+<p><label><input type="checkbox" id="defaults"> 同步更新後續月份的薪資與投保預設（不含加項、請假及代扣）</label></p></fieldset>  <div class="actions"><span id="preview"></span><button id="saveProfileBtn" class="primary" onclick="saveProfile()">確認並儲存本月</button></div>
  </div>
 </div>
 
@@ -213,36 +218,6 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function money(n){return new Intl.NumberFormat('zh-TW',{style:'currency',currency:'TWD',maximumFractionDigits:0}).format(Number(n)||0)}
 function num(v){const n=Number(v||0);return Number.isFinite(n)?Math.round(n):0}
 function monthValue(){return document.getElementById('month').value}
-function jsonp(url,timeoutMs=22000){
- return new Promise((resolve,reject)=>{
-  const cb='cb_'+Date.now()+'_'+Math.random().toString(36).slice(2),s=document.createElement('script');
-  let done=false;
-  const finish=(fn,v)=>{if(done)return;done=true;clearTimeout(timer);try{delete window[cb]}catch(e){};s.remove();fn(v)};
-  window[cb]=r=>finish(resolve,r);
-  s.onerror=()=>finish(reject,new Error('連線失敗'));
-  const timer=setTimeout(()=>finish(reject,new Error('連線逾時')),timeoutMs);
-  s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;
-  document.body.appendChild(s);
- })
-}
-async function jsonpRetry(url,retries=2){
- let last;
- for(let i=0;i<=retries;i++){
-  try{return await jsonp(url,22000+i*7000)}
-  catch(e){
-   last=e;
-   if(i<retries){
-    document.getElementById('status').textContent=`雲端回應較慢，正在第 ${i+2} 次嘗試……`;
-    await new Promise(r=>setTimeout(r,1200*(i+1)));
-   }
-  }
- }
- throw last||new Error('連線失敗');
-}
-async function call(action,payload){
- const url=`${SERVICE_URL}?action=${encodeURIComponent(action)}&payload=${encodeURIComponent(JSON.stringify(payload||{}))}&_=${Date.now()}`;
- return jsonp(url,60000);
-}
 function setBusy(button,busy,label){
  if(!button)return;
  if(busy){
@@ -318,24 +293,6 @@ function calcRow(v){
  return v;
 }
 function charge(v,k){return v.issue&&v.insurance?.auto||v[k]==null||v[k]===''?'待核':money(v[k])}
-function paintPay(tr,v){
- const gross=v.basic+v.overtime,net=gross-v.laborEmployee-v.healthEmployee-v.leaveDeduction-v.fixed-v.temp;
- for(const k of keys)tr.querySelector('.'+k).textContent=charge(v,k);
-
- tr.querySelector('.net').textContent=v.issue?'待核':money(net);
- tr.querySelector('.savebtn').disabled=!!v.issue;
- tr.title=v.issue||'';
-}
-function recalcRow(input){
- const tr=input.closest('tr'),v=rowValues(data.employees.find(e=>e.employeeId===tr.dataset.id));
- tr.querySelectorAll('input[data-k]').forEach(x=>v[x.dataset.k]=num(x.value));
- paintPay(tr,calcRow(v));recalcTotals();
-}
-function recalcTotals(){
- let net=0,n=0;
- document.querySelectorAll('#salaryBody .net').forEach(td=>{if(td.textContent==='待核')n++;else net+=num(td.textContent.replace(/[^\d-]/g,''))});
- el('netTotal').textContent=money(net);el('pendingTotal').textContent=n+' 人';
-}
 let paySeq=0;
 function init(){
  el('paySetup').addEventListener('input',updateQuote);el('pBasic').addEventListener('input',updateQuote);
@@ -350,12 +307,12 @@ async function loadData(){
  if(!monthValue())return;
  document.getElementById('status').textContent='正在讀取薪資資料……';
  try{
-  const r=await jsonpRetry(`${SERVICE_URL}?action=getSalaryBundle&month=${encodeURIComponent(monthValue())}&_=${Date.now()}`,2);
+  const r=await call('saveMonthlySalary',{operation:'month',month:monthValue()});
   if(!r.ok)throw new Error(r.message||'讀取失敗');
   if(seq!==paySeq)return;
-  if(r.salaryRevision!=='2.0.1')throw Error('請更新 salary_api.gs 並重新部署');
+  if(r.salaryRevision!=='2.1.0')throw Error('請更新 salary_api.gs 並重新部署');
   data=r;render();
-  el('ruleInfo').textContent=(r.rules?r.rules.year+' 年級距'+(r.rules.draft?'（健保草案，僅試算）':''):'本年度請手動核對')+' ｜ '+r.check+' ｜ 名單外舊參數 '+r.unmatched+' 筆，未合併。';
+  el('ruleInfo').textContent=(r.review.bad.length?'未配對假單：'+r.review.bad.join('、')+' ｜ ':'')+(r.rules?r.rules.year+' 年級距'+(r.rules.draft?'（健保草案，僅試算）':''):'本年度請手動核對')+' ｜ '+r.check+' ｜ 名單外舊參數 '+r.unmatched+' 筆，未合併。';
   document.getElementById('status').textContent=`已讀取 ${monthValue()} 薪資資料，共 ${data.employees.length} 位人員。`;
  }catch(e){
   if(seq===paySeq)el('status').textContent='讀取失敗：'+e.message;
@@ -388,189 +345,140 @@ function rowValues(e){
   leaveHours:Number(data.leaveHours?.[e.employeeId]??m.leaveHours??0),
   leaveDeduction:m.leaveDeduction??0,
   fixed:fixedTotal(e.employeeId),
-  temp:tempTotal(e.employeeId)
+  temp:m.detail?hmSum(m.detail.other):tempTotal(e.employeeId)
  }
 }
 function filteredEmployees(){
  const pool=document.getElementById('pool').value,q=document.getElementById('keyword').value.trim().toLowerCase();
  return data.employees.filter(e=>(!pool||e.pool===pool)&&(!q||String(e.employeeName).toLowerCase().includes(q)));
 }
+// Units of 1/120 of a dollar. Round only the combined monthly amount.
+function hmApproved(l){return ['已核准','自動成立'].includes(l.status)}
+function hmFactor(l){return l.type==='事假'?2:['病假','生理假'].includes(l.type)?1:0}
+function hmPending(l){return !hmApproved(l)&&!['已取消','已駁回','駁回'].includes(l.status)}
+function hmSource(a){return JSON.stringify(a.map(x=>[x.id,x.date,x.period,x.type,x.days,x.hours,x.status]))}
+function hmTotal(rows,basic){
+ const units=rows.map(x=>x.actual==null||x.actual===''?basic*2*x.days*hmFactor(x):Number(x.actual)*120);
+ const total=Math.floor((units.reduce((a,b)=>a+b,0)+60)/120);
+ const amounts=units.map(n=>Math.floor(n/120));
+ const left=total-amounts.reduce((a,b)=>a+b,0);
+ units.map((n,i)=>({i,r:n%120})).sort((a,b)=>b.r-a.r||a.i-b.i).slice(0,left).forEach(x=>amounts[x.i]++);
+ return {total,amounts};
+}
+function hmSum(a){return a.reduce((s,x)=>s+Number(x.amount),0)}
+function hmLines(a){return a.filter(x=>hmApproved(x)&& (hmFactor(x)||['家庭照顧假','扣薪假'].includes(x.type)))}
+let checking=false,edit,busy=false;
+function info(id){
+ const p=data.review.by[id],a=p.leaves,m=monthlyOf(id),d=m.detail,ok=a.filter(hmApproved),pending=a.filter(hmPending).length;
+ const changed=d&&(hmSource(d.leaves)!==hmSource(a)||JSON.stringify(d.alerts)!==JSON.stringify(p.alerts));
+ const issued=data.issued.includes(id);
+ const state=changed?'需重核':pending?'待審核':issued?'已發放':d?'已核對':'未核對';
+ return {...p,ok,pending,state,issued,changed,days:ok.reduce((s,x)=>s+x.days,0),adjust:d?d.rows.filter(x=>x.actual!=null).length+d.manual.length:0}
+}
+function toggleCheck(){checking=!checking;render()}
+function labelLeave(x){return [x.date.slice(5),x.period,x.type,x.days+'天',x.status].join(' ')}
 function render(){
- const list=filteredEmployees(),body=document.getElementById('salaryBody');
- body.innerHTML=list.length?list.map(e=>{
-  const v=calcRow(rowValues(e)),gross=v.basic+v.overtime,net=gross-v.laborEmployee-v.healthEmployee-v.leaveDeduction-v.fixed-v.temp;
-  return `<tr data-id="${esc(e.employeeId)}">
-   <td class="name">${esc(e.employeeName)}</td><td>${esc(e.pool||'')}</td>
-   <td><input class="inline-input" data-k="basic" type="number" value="${v.basic}" onchange="recalcRow(this)"></td>
-   <td><input class="inline-input" data-k="overtime" type="number" value="${v.overtime}" onchange="recalcRow(this)"></td>
-   ${keys.map(k=>`<td class="money ${k}">${charge(v,k)}</td>`).join('')}
-   <td>${v.leaveHours}</td>
-   <td><input class="inline-input" data-k="leaveDeduction" type="number" value="${v.leaveDeduction}" onchange="recalcRow(this)"></td>
-   <td class="money">${money(v.fixed+v.temp)}</td><td class="memo">${[...activeFixed(e.employeeId),...tempsOf(e.employeeId)].map(x=>esc(x.note||x.title)).join('<br>')}</td>
-   <td class="money net">${v.issue?'待核':money(net)}</td>
-   <td><button class="rowbtn" onclick="openProfile(this.closest('tr').dataset.id)">設定／代扣</button> <button class="savebtn" ${v.issue?'disabled':''} onclick="saveRow(this.closest('tr').dataset.id)">儲存</button></td>
-  </tr>`
- }).join(''):'<tr><td colspan="16" class="empty">沒有符合條件的人員</td></tr>';
- document.getElementById('peopleCount').textContent=list.length;
- recalcTotals();
- document.getElementById('tableTitle').textContent=`${monthValue()} 月薪資試算`;
+ const body=el('salaryBody'),filter=el('reviewFilter');
+ el('mode').textContent=checking?'返回薪資大表':'全園請假核對表';
+ filter.hidden=!checking;
+ el('payHead').hidden=checking;el('checkHead').hidden=!checking;
+ el('summary').hidden=checking;
+ el('tableTitle').textContent=monthValue()+(checking?' 全園請假核對表':' 薪資大表');
+ const all=filteredEmployees();
+ const list=all.filter(e=>{
+  const p=info(e.employeeId);
+  return !checking||!filter.value||(filter.value==='alert'?p.pending||p.changed||p.alerts.length:filter.value==='open'?!['已發放','已核對'].includes(p.state):p.leaves.length)
+ });
+ let net=0,n=0;
+ body.innerHTML=list.map(e=>{
+  const id=e.employeeId,p=info(id),m=monthlyOf(id),v=calcRow(rowValues(e)),d=m.detail;
+  const done=['已發放','已核對'].includes(p.state);
+  const value=v.basic+Number(v.overtime)-v.laborEmployee-v.healthEmployee-v.leaveDeduction-v.fixed-v.temp;
+  if(done&&!v.issue)net+=value;else n++;
+  const flag='<strong class="'+(done?'pass':'warn')+'">'+p.state+'</strong>';
+  const action='<td><button class="rowbtn" onclick="openProfile(this.closest(\'tr\').dataset.id)">'+(p.issued||monthValue()<'2026-12'?'查看':'設定／核對')+'</button></td>';
+  const start='<tr data-id="'+esc(id)+'"><td class="name">'+esc(e.employeeName)+'</td><td>'+esc(e.pool)+'</td>';
+  if(checking)return start+'<td class="details">'+(p.leaves.map(x=>esc(labelLeave(x))).join('<br>')||'無')+'</td><td>'+p.days+'</td><td>'+p.pending+'</td><td class="details">'+(p.alerts.map(esc).join('<br>')||'—')+'</td><td>'+p.adjust+'</td><td>'+flag+'<br>'+esc(d?.by||'')+'</td>'+action+'</tr>';
+  const other=d?d.other:[...activeFixed(id),...tempsOf(id)];
+  return start+'<td>'+money(v.basic)+'</td><td>'+money(v.overtime)+'</td>'+keys.map(k=>'<td>'+charge(v,k)+'</td>').join('')+'<td>'+p.days+'</td><td>'+(p.changed?'需重核':d||v.leaveDeduction?money(v.leaveDeduction):hmLines(p.leaves).length?'待核':'$0')+'</td><td>'+money(v.temp+v.fixed)+'</td><td class="memo">'+other.map(x=>esc(x.note||x.title)).join('<br>')+'</td><td class="net">'+(v.issue||!done?'待核':money(value))+'</td><td>'+flag+'</td>'+action+'</tr>'
+ }).join('')||'<tr><td colspan="'+(checking?9:17)+'">目前沒有符合條件的人員</td></tr>';
+ el('peopleCount').textContent=all.length;el('netTotal').textContent=money(net);el('pendingTotal').textContent=n+' 人';
+ el('counts').textContent=checking?'顯示 '+list.length+'／'+all.length+' 人 ｜ 已核對或發放 '+all.filter(e=>['已核對','已發放'].includes(info(e.employeeId).state)).length+' 人 ｜ 待審 '+all.reduce((s,e)=>s+info(e.employeeId).pending,0)+' 筆。整日無打卡紀錄需另查班表。':'金額請點「設定／核對」輸入，未核對不列入實領合計。';
 }
-async function saveRow(id){
- const e=data.employees.find(x=>x.employeeId===id),tr=document.querySelector(`tr[data-id="${CSS.escape(id)}"]`),v=rowValues(e);
- tr.querySelectorAll('input[data-k]').forEach(x=>v[x.dataset.k]=num(x.value));
- if(v.frozen&&v.insurance?.auto&&num(monthlyOf(id).basicSalary)!==v.basic)return alert('已存月份調整薪資，請從設定／代扣重新核對級距。');
- calcRow(v);if(v.issue)return alert(v.issue);
- const payload={payVersion:'2.0',insurance:v.insurance,pensionEmployer:v.pensionEmployer,accidentEmployer:v.accidentEmployer,month:monthValue(),employeeId:id,employeeName:e.employeeName,pool:e.pool,basicSalary:v.basic,overtimePay:v.overtime,laborEmployer:v.laborEmployer,healthEmployer:v.healthEmployer,laborEmployee:v.laborEmployee,healthEmployee:v.healthEmployee,leaveHours:v.leaveHours,leaveDeduction:v.leaveDeduction,fixedDeductionTotal:v.fixed,temporaryDeductionTotal:v.temp,status:'草稿'};
- if(!confirm(`確定儲存 ${e.employeeName} ${monthValue()} 的薪資試算嗎？`))return;
- const btn=tr.querySelector('.savebtn');
- try{
-  setBusy(btn,true,'儲存中…');
-  const r=await call('saveMonthlySalary',payload);
-  if(!r.ok)throw new Error(r.message);
-  const idx=data.monthly.findIndex(x=>x.employeeId===id);
-  if(idx>=0)data.monthly[idx]=r.salary||payload;else data.monthly.push(r.salary||payload);
-  document.getElementById('status').textContent=`${e.employeeName} 的薪資試算已儲存。`;
-  alert('薪資試算已儲存。');
- }catch(err){
-  alert('儲存失敗：'+err.message);
- }finally{
-  setBusy(btn,false);
- }
+function line(group,x={}){
+ const r=document.createElement('div');r.className='entry';
+ r.innerHTML='<input aria-label="項目" placeholder="項目名稱" maxlength="100"><input aria-label="金額" placeholder="金額" type="number" min="0"><input aria-label="說明" placeholder="說明（10 字）" maxlength="10"><button class="danger">移除</button>';
+ const f=r.querySelectorAll('input');f[0].value=x.title||'';f[1].value=x.amount??'';f[2].value=x.note||'';
+ r.querySelector('button').onclick=()=>{r.remove();quote()};el(group).append(r);quote()
 }
-let deductionBackup;function openProfile(id){
- deductionBackup=data.temporaryDeductions.slice();
- selected=data.employees.find(x=>x.employeeId===id);if(!selected)return;
- const p=monthlyOf(id).salaryId?monthlyOf(id):profileOf(id);
- document.getElementById('profileTitle').textContent=`${selected.employeeName}｜薪資設定`;
- document.getElementById('profileInfo').textContent=`${selected.pool||''}｜目前薪資月份 ${monthValue()}`;
- document.getElementById('pBasic').value=p.basicSalary||0;document.getElementById('pLaborEmployer').value=p.laborEmployer||0;document.getElementById('pHealthEmployer').value=p.healthEmployer||0;document.getElementById('pLaborEmployee').value=p.laborEmployee||0;document.getElementById('pHealthEmployee').value=p.healthEmployee||0;
- for(const k of ['newTempTitle','newTempAmount','newTempNote'])el(k).value='';
- fillCfg(p);
- renderDeductionLists();document.getElementById('profileModal').classList.add('show');
+function rows(group){return Array.from(el(group).children,r=>{const a=r.querySelectorAll('input');return {title:a[0].value.trim(),amount:a[1].value===''?NaN:+a[1].value,note:a[2].value.trim()}})}
+function openProfile(id){
+ document.querySelector('main').inert=true;selected=data.employees.find(x=>x.employeeId===id);
+ const m=monthlyOf(id),p=info(id),v=rowValues(selected),d=m.detail;
+ edit={p,m,lines:hmLines(p.leaves),readonly:p.issued||monthValue()<'2026-12'};
+ el('profileTitle').textContent=selected.employeeName+' ｜ '+monthValue();
+ el('profileInfo').textContent=[selected.pool,p.state,d?.by,d?.at].filter(Boolean).join('　');
+ el('pBasic').value=v.basic;fillCfg(m.salaryId?m:profileOf(id));
+ el('defaults').checked=false;
+ el('events').textContent=p.leaves.map(labelLeave).join('　／　')||'本月無請假紀錄';
+ el('alerts').textContent=[...p.alerts,p.pending?'尚有待審或未知狀態，請先處理。':'',p.changed?'出勤或假單已變更，請重新核對。':'',!d&&m.leaveDeduction?'原有請假扣款 '+money(m.leaveDeduction)+'，請核對差額，舊金額不重複加入。':''].filter(Boolean).join(' ｜ ');
+ el('history').textContent=(d?.history||[]).map(x=>[x.at,x.by,'扣款 '+money(x.total),...x.rows.filter(l=>l.reason).map(l=>l.date+' '+l.reason+' '+money(l.amount))].join('　')).join(' ／ ')||'尚無前次核對紀錄';
+ el('deduct').innerHTML=edit.lines.map((x,i)=>{
+  const old=d?.rows.find(y=>y.id===x.id&&y.date===x.date&&y.type===x.type&&y.days===x.days);
+  return '<div class="adjust"><span>'+esc(labelLeave(x))+'</span><b></b><input type="number" min="0" aria-label="實際扣款" placeholder="'+(hmFactor(x)?'依試算':'須核定')+'" value="'+esc(old?.actual??'')+'"><input maxlength="100" placeholder="調整原因（老師可見）" value="'+esc(old?.reason||'')+'"></div>'
+ }).join('');
+ for(const g of ['additions','manual','other'])el(g).replaceChildren();
+ const groups=d||{additions:v.overtime?[{title:'原有加項',amount:v.overtime}]:[],manual:[],other:tempsOf(id)};
+ for(const g of ['additions','manual','other'])for(const x of groups[g])line(g,x);
+ el('editor').disabled=edit.readonly;
+ el('saveProfileBtn').hidden=edit.readonly;el('saveProfileBtn').disabled=!!p.pending;
+ el('profileModal').classList.add('show');document.querySelector('.modal-card').scrollTop=0;quote()
 }
-function closeProfile(){
- if((pendingTemp.length||pendingDeletes.length) &&
-    !confirm('尚有未同步的代扣異動，確定放棄本次代扣異動嗎？'))return;
- if(deductionBackup){data.temporaryDeductions=deductionBackup;deductionBackup=null;pendingTemp=[];pendingDeletes=[];render()}
- document.getElementById('profileModal').classList.remove('show')
+function adjustments(){
+ return edit.lines.map((x,i)=>{const a=el('deduct').children[i].querySelectorAll('input');return {...x,actual:a[0].value===''?null:+a[0].value,reason:a[1].value.trim()}})
 }
-function renderDeductionLists(){
- const temps=tempsOf(selected.employeeId);
-
- document.getElementById('tempList').innerHTML=temps.length?temps.map(x=>`<div class="deduction-row" style="grid-template-columns:1.4fr .7fr 1.6fr auto"><div><b>${esc(x.title)}${x._pending?'（尚未同步）':''}</b></div><div>${money(x.amount)}</div><div class="small">${esc(x.note||'')}</div><button class="danger" onclick="deleteDeduction('temp','${esc(x.deductionId)}')">刪除</button></div>`).join(''):'<div class="empty">本月尚無代扣</div>';
+function quote(){
+ if(!edit)return;
+ updateQuote();const basic=+el('pBasic').value,a=adjustments(),calc=hmTotal(a,basic);
+ a.forEach((x,i)=>el('deduct').children[i].querySelector('b').textContent=hmFactor(x)?(basic*2*x.days*hmFactor(x)/120).toLocaleString('zh-TW',{maximumFractionDigits:3}):'人工核定');
+ const leave=calc.total+hmSum(rows('manual')),plus=hmSum(rows('additions')),other=hmSum(rows('other'));
+ const net=basic+plus-leave-other-fixedTotal(selected.employeeId)-num(el('pLaborEmployee').value)-num(el('pHealthEmployee').value);
+ const incomplete=a.some(x=>!hmFactor(x)&&x.actual==null)||!Number.isFinite(net)||keys.some(k=>amountField(k).value==='')||!updateQuote();
+ el('preview').textContent=incomplete?'請補齊金額及投保資料':'加項 '+money(plus)+'　請假扣款 '+money(leave)+'　代扣 '+money(other)+'　實領 '+money(net);
+ return net
 }
+function closeProfile(){if(!busy){document.querySelector('main').inert=false;edit=null;el('profileModal').classList.remove('show')}}
 async function saveProfile(){
+ if(busy||edit.readonly||edit.p.pending)return;
  if(!updateQuote())return alert(el('payHint').textContent);
- if(keys.some(k=>amountField(k).value===''||+amountField(k).value<0||!Number.isInteger(+amountField(k).value)))return alert('請核對六項金額，無負擔請填 0。');
- const btn=document.getElementById('saveProfileBtn');
- const payload={
-  month:monthValue(),
-  employeeId:selected.employeeId,
-  employeeName:selected.employeeName,
-  pool:selected.pool,
-  payVersion:'2.0',insurance:getCfg(),pensionEmployer:num(el('pPensionEmployer').value),accidentEmployer:num(el('pAccidentEmployer').value),
-  basicSalary:num(document.getElementById('pBasic').value),
-  laborEmployer:num(document.getElementById('pLaborEmployer').value),
-  healthEmployer:num(document.getElementById('pHealthEmployer').value),
-  laborEmployee:num(document.getElementById('pLaborEmployee').value),
-  healthEmployee:num(document.getElementById('pHealthEmployee').value)
- };
- if(!confirm('確定儲存本月及後續薪資參數與代扣異動？下月預設加保 30 日，由本園計健保。'))return;
+ const a=adjustments(),m=edit.m;
+ if(a.some(x=>x.actual==null?!hmFactor(x):!x.reason||!Number.isSafeInteger(x.actual)||x.actual<0))return alert('人工核定請輸入整數金額及原因。免扣請填 0。');
+ if(['pBasic',...keys.map(k=>amountField(k).id)].some(id=>el(id).value===''||!Number.isSafeInteger(+el(id).value)||+el(id).value<0))return alert('請核對薪資與六項負擔金額。');
+ const payload={operation:'confirm',payVersion:'2.0',month:monthValue(),employeeId:selected.employeeId,employeeName:selected.employeeName,pool:selected.pool,insurance:getCfg(),basicSalary:+el('pBasic').value,defaults:el('defaults').checked,version:m.detail?.version||'',alertSource:JSON.stringify(edit.p.alerts),source:hmSource(edit.p.leaves),adjustments:a.map(x=>({id:x.id,actual:x.actual,reason:x.reason})),expected:quote()};
+ for(const k of keys)payload[k]=+amountField(k).value;
+ for(const g of ['additions','other','manual']){
+  payload[g]=rows(g);if(payload[g].some(x=>!x.title||!Number.isSafeInteger(x.amount)||x.amount<0))return alert('請填妥各筆名稱及整數金額，或移除空白列。')
+ }
+ if(!confirm(selected.employeeName+' '+monthValue()+'\n'+el('preview').textContent+'\n'+(payload.defaults?'同步更新後續薪資及投保預設。':'只儲存本月。')+'確認已核對請假及打卡提醒？'))return;
+ busy=true;el('editor').disabled=true;setBusy(el('saveProfileBtn'),true,'儲存中…');
  try{
-  setBusy(btn,true,'同步中…');
-  document.getElementById('status').textContent='正在一次同步薪資參數與代扣資料……';
-
-  const r=await call('saveSalaryProfile',payload);
-  if(!r.ok)throw new Error(r.message||'薪資參數儲存失敗');
-
-  for(const x of pendingDeletes){
-   const d=await call('deleteSalaryDeduction',x);
-   if(!d.ok)throw new Error(d.message||'刪除代扣失敗');
-  }
-
-
-
-
-  for(const x of pendingTemp){
-   const t=await call('saveTemporaryDeduction',x);
-   if(!t.ok)throw new Error(t.message||'代扣儲存失敗');
-  }
-
-  const profile=r.profile||payload;
-  const idx=data.profiles.findIndex(x=>x.employeeId===selected.employeeId);
-  if(idx>=0)data.profiles[idx]=profile;else data.profiles.push(profile);
-
-
-  pendingTemp=[];
-  pendingDeletes=[];deductionBackup=null;
-
-  document.getElementById('status').textContent=`${selected.employeeName} 的薪資參數與代扣資料已同步完成。`;
-  alert('薪資參數與代扣資料已同步完成。');
-  closeProfile();
-  await loadData();
- }catch(err){
-  document.getElementById('status').textContent='同步未完成，畫面上的資料仍保留，請稍後再按一次儲存。';
-  alert('同步失敗：'+err.message);
- }finally{
-  setBusy(btn,false);
- }
+  const r=await call('saveMonthlySalary',payload);
+  data.monthly=data.monthly.filter(x=>x.employeeId!==selected.employeeId).concat(r.salary);
+  busy=false;closeProfile();render();el('status').textContent=selected.employeeName+' 已核對並儲存。'+(r.warning||'');if(r.warning)alert(r.warning)
+ }catch(e){alert('未確認儲存成功，請先更新資料核對。'+e.message)}
+ finally{busy=false;el('editor').disabled=false;setBusy(el('saveProfileBtn'),false)}
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-function addTemp(){
- const title=document.getElementById('newTempTitle').value.trim();
- const amount=num(document.getElementById('newTempAmount').value);
- const note=document.getElementById('newTempNote').value;
- if(!title||!Number.isSafeInteger(amount)||amount<=0){alert('請填寫代扣名稱與正整數金額。');return}
- const deductionId='TD_'+monthValue().replace('-','')+'_'+selected.employeeId+'_SI_'+
-  Array.from(new TextEncoder().encode(title+'|'+amount+'|'+note)).reduce((a,b)=>(a*31+b)>>>0,7).toString(36);
- const payload={deductionId,month:monthValue(),employeeId:selected.employeeId,employeeName:selected.employeeName,title,amount,note,_pending:true};
- const idx=data.temporaryDeductions.findIndex(x=>x.deductionId===deductionId);
- if(idx>=0)data.temporaryDeductions[idx]=payload;else data.temporaryDeductions.push(payload);
- const q=pendingTemp.findIndex(x=>x.deductionId===deductionId);
- if(q>=0)pendingTemp[q]=payload;else pendingTemp.push(payload);
- document.getElementById('newTempTitle').value='';
- document.getElementById('newTempAmount').value='';
- document.getElementById('newTempNote').value='';
- renderDeductionLists();
- render();
- document.getElementById('status').textContent='代扣已暫存於本機，按「儲存薪資參數」後才會同步雲端。';
+let adminGrant,initialized=false;
+async function verifyAdmin(account,password){
+ const r=await fetch('https://heremay-passkey-backend-943533867342.asia-east1.run.app/auth/step-up/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account,password,purpose:'attendance'})});
+ const a=await r.json();if(!a.ok||!a.token)throw Error(a.message||'請重新認證');
+ return {authAccount:account,sensitivePurpose:'attendance',sensitiveToken:a.token}
 }
-function deleteDeduction(kind,id){
- if(!confirm('確定刪除這筆代扣嗎？按「儲存薪資參數」後才會同步雲端。'))return;
-
-
-
-
-  data.temporaryDeductions=data.temporaryDeductions.filter(x=>x.deductionId!==id);
-  pendingTemp=pendingTemp.filter(x=>x.deductionId!==id);
-
- if(deductionBackup.some(x=>x.deductionId===id)&&!pendingDeletes.some(x=>x.kind===kind&&x.deductionId===id)){
-  pendingDeletes.push({kind,deductionId:id});
- }
- renderDeductionLists();
- render();
- document.getElementById('status').textContent='刪除動作已暫存於本機，按「儲存薪資參數」後才會同步雲端。';
+async function call(action,payload){
+ const g=adminGrant;if(!g)throw Error('請先完成身分認證');
+ const r=await fetch(SERVICE_URL,{method:'POST',body:new URLSearchParams({action,payload:JSON.stringify({...payload,...g})})});
+ if(g!==adminGrant)throw Error('身分已變更，請重讀');
+ const a=await r.json();if(!a.ok)throw Error(a.message||'無法完成操作');return a;
 }
-let initialized=false;
-desktopPassword.page(()=>{if(!initialized){initialized=true;init();}});
-</script>
-</body>
-</html>
+desktopPassword.page(g=>{adminGrant=g;if(!initialized){initialized=true;init()}else loadData()},verifyAdmin,()=>{if(adminGrant){adminGrant=null;location.reload()}});
+</script></body></html>

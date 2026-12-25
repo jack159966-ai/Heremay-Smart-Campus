@@ -2,14 +2,14 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜我的薪資條 v1.5.2</title>
+<title>和美智慧校園｜我的薪資條 v2.1.0</title>
 <style>
 body{margin:0;background:#fff4f8;color:#442334;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}.wrap{max-width:760px;margin:auto;padding:16px}header{background:linear-gradient(135deg,#f06b9b,#df4f84);color:#fff;border-radius:18px;padding:18px}h1{margin:0;font-size:23px}header p{margin:6px 0 0;font-weight:700}.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.back{border:0;border-radius:10px;padding:9px 12px;background:#fff;color:#c23f73;font-weight:900}.status{margin:12px 0;padding:11px;background:#fff;border:1px solid #f0cbd8;border-radius:12px;font-weight:800}.list{display:grid;gap:10px}.item{background:#fff;border:1px solid #efc9d7;border-radius:14px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px}.item h3{margin:0}.item p{margin:4px 0 0;color:#806171}.item button{border:0;border-radius:10px;padding:9px 12px;background:#df4f84;color:#fff;font-weight:900}.modal{position:fixed;inset:0;background:rgba(54,24,39,.68);display:none;align-items:center;justify-content:center;padding:14px}.modal.show{display:flex}.card{width:min(700px,96vw);max-height:92vh;overflow:auto;background:#fff;border-radius:18px;padding:16px}.slip{border:1px solid #111;padding:14px}.slip h2{text-align:center;margin:0 0 4px}.meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:10px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #111;padding:8px;text-align:left}.total{font-weight:900;font-size:17px}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.actions button{border:0;border-radius:10px;padding:9px 12px;font-weight:900}.print{background:#df4f84;color:#fff}.close{background:#eee}
 .auth-modal{position:fixed;inset:0;z-index:1000;background:rgba(54,24,39,.68);display:none;align-items:center;justify-content:center;padding:16px}.auth-modal.show{display:flex}.auth-card{width:min(480px,96vw);max-height:92vh;overflow:auto;background:#fff;border-radius:22px;padding:22px;box-sizing:border-box}.auth-card h2{margin:0 0 16px;font-size:25px}.auth-account{padding:14px;border:1px solid #efc9d7;border-radius:14px;background:#fff8fb;font-size:17px;line-height:1.7}.auth-stack{display:grid;gap:10px;margin-top:14px}.auth-card button{width:100%;border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:900}.auth-primary{background:#df4f84;color:#fff}.auth-light{background:#f5eaf0;color:#70344f}.auth-password{display:none;margin-top:12px}.auth-password.show{display:block}.auth-password input{width:100%;box-sizing:border-box;border:1px solid #e6b9ca;border-radius:12px;padding:13px;font-size:20px;text-align:center;letter-spacing:4px}.auth-small{margin-top:8px;color:#806171;font-size:14px;font-weight:700;line-height:1.55}.auth-error{min-height:24px;margin-top:8px;color:#bd2f61;font-weight:900}
 @media print{@page{size:A4 portrait;margin:14mm}body{background:#fff}.wrap,.actions{display:none!important}.modal{position:static!important;display:block!important;background:#fff!important;padding:0!important}.card{width:auto!important;max-height:none!important;overflow:visible!important;padding:0!important}.slip{border:1px solid #000}}
 </style></head>
 <body>
-<div class="wrap"><header><div class="top"><div><h1>我的薪資條</h1><p>僅顯示已由園方正式發放的薪資資料｜v1.5.2</p></div><button class="back" onclick="goBackToAttendance()">返回打卡區</button></div></header><div id="status" class="status">正在讀取薪資條……</div><div id="list" class="list"></div></div>
+<div class="wrap"><header><div class="top"><div><h1>我的薪資條</h1><p>僅顯示已由園方正式發放的薪資資料｜v2.1.0</p></div><button class="back" onclick="goBackToAttendance()">返回打卡區</button></div></header><div id="status" class="status">正在讀取薪資條……</div><div id="list" class="list"></div></div>
 <div id="modal" class="modal"><div class="card"><div id="slip" class="slip"></div><div class="actions"><button class="close" onclick="closeModal()">關閉</button><button class="print" onclick="window.print()">列印／另存 PDF</button></div></div></div>
 <div id="salaryAuthModal" class="auth-modal"><div class="auth-card">
  <h2>🔐 請確認本人操作</h2>
@@ -24,6 +24,10 @@ body{margin:0;background:#fff4f8;color:#442334;font-family:"Microsoft JhengHei",
 const SERVICE_URL='https://script.google.com/macros/s/AKfycbzQIkRS3hLLiDMQj6WV6SyeEmFHO80f_Sl9qHciPkWpXZfuzggmfdTRLjtbvhhMZ624Zw/exec';
 const PASSKEY_API_BASE='https://heremay-passkey-backend-943533867342.asia-east1.run.app';
 let slips=[],salaryAuthPending=null,salaryAuthGrant=null;
+function payItems(lines,label,total){
+ const items=lines?.length?lines:[{amount:total}];
+ return items.map(x=>'<tr><td style="white-space:normal;overflow-wrap:anywhere">'+esc([label,x.title,x.note].filter(Boolean).join(' · '))+'</td><td>'+money(x.amount)+'</td></tr>').join('')
+}
 function money(n){return new Intl.NumberFormat('zh-TW',{style:'currency',currency:'TWD',maximumFractionDigits:0}).format(Number(n)||0)}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function jsonp(url){return new Promise((resolve,reject)=>{const cb='cb_'+Date.now()+'_'+Math.random().toString(36).slice(2),s=document.createElement('script'),timer=setTimeout(()=>{cleanup();reject(new Error('薪資資料讀取逾時，請重新開啟'))},45000);function cleanup(){clearTimeout(timer);delete window[cb];s.remove();}window[cb]=r=>{cleanup();resolve(r);};s.onerror=()=>{cleanup();reject(new Error('連線失敗'));};s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.body.appendChild(s);});}
@@ -130,10 +134,10 @@ function openSlip(i){
   : (Number(s.fixedDeductionTotal)||0)>0
     ? `<tr><td>固定代扣合計</td><td>${money(s.fixedDeductionTotal)}</td></tr>`:'';
  const tempRows=temp.length
-  ? temp.map(d=>`<tr><td>${esc(d.title||'臨時代扣')}</td><td>${money(d.amount)}</td></tr>`).join('')
+  ? temp.map(d=>`<tr><td>${esc([d.title,d.note].filter(Boolean).join(' · '))}</td><td>${money(d.amount)}</td></tr>`).join('')
   : (Number(s.temporaryDeductionTotal)||0)>0
-    ? `<tr><td>臨時代扣合計</td><td>${money(s.temporaryDeductionTotal)}</td></tr>`:'';
- document.getElementById('slip').innerHTML=`<h2>私立和美幼兒園 薪資明細</h2><div class="meta"><span>月份：${esc(x.month)}</span><span>姓名：${esc(x.employeeName)}</span></div><table><tr><th>應發項目</th><th>金額</th></tr><tr><td>基本薪資</td><td>${money(s.basicSalary)}</td></tr><tr><td>加班費</td><td>${money(s.overtimePay)}</td></tr><tr><th>扣除項目</th><th>金額</th></tr><tr><td>勞保員工自付</td><td>${money(s.laborEmployee)}</td></tr><tr><td>健保員工自付</td><td>${money(s.healthEmployee)}</td></tr><tr><td>請假扣款</td><td>${money(s.leaveDeduction)}</td></tr>${fixedRows}${tempRows}<tr><td>應發薪資</td><td>${money(s.grossSalary)}</td></tr><tr class="total"><td>實領薪資</td><td>${money(s.netSalary)}</td></tr></table>`;
+    ? `<tr><td>代扣合計</td><td>${money(s.temporaryDeductionTotal)}</td></tr>`:'';
+ document.getElementById('slip').innerHTML=`<h2>私立和美幼兒園 薪資明細</h2><div class="meta"><span>月份：${esc(x.month)}</span><span>姓名：${esc(x.employeeName)}</span></div><table><tr><th>應發項目</th><th>金額</th></tr><tr><td>薪資</td><td>${money(s.basicSalary)}</td></tr>${payItems(s.additions,'加項',s.overtimePay)}<tr><th>扣除項目</th><th>金額</th></tr><tr><td>勞保員工自付</td><td>${money(s.laborEmployee)}</td></tr><tr><td>健保員工自付</td><td>${money(s.healthEmployee)}</td></tr>${payItems(s.leaveItems,'請假扣款',s.leaveDeduction)}${fixedRows}${tempRows}<tr class="total"><td>實領薪資</td><td>${money(s.netSalary)}</td></tr></table>`;
  document.getElementById('modal').classList.add('show')
 }
 function closeModal(){document.getElementById('modal').classList.remove('show')}
@@ -160,3 +164,4 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',clearSalaryAccess);
 </script></body></html>
+

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資條發放 v1.2.1</title>
+<title>和美智慧校園｜薪資條發放 v2.1.0</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--green:#16734a;--red:#b42318}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1f2d3a;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -30,18 +30,18 @@ input,select{border:1px solid #cbd6e1;border-radius:9px;padding:9px;background:#
 <style>html[data-password-locked] body > :not(dialog){display:none!important}dialog::backdrop{background:#eef3f8}dialog{border:1px solid #c8d6e4;border-radius:14px;padding:24px;color:#17324d}dialog button{margin:4px;padding:8px}</style>
 </head>
 <body>
-<header><div class="wrap"><div><h1>薪資條發放</h1><p>v1.2.1｜園內保存、個人發放、預覽與補印</p></div><button class="light" onclick="location.href='admin.html'">返回主管首頁</button></div></header>
+<header><div class="wrap"><div><h1>薪資條發放</h1><p>v2.1.0｜園內保存、個人發放、預覽與補印</p></div><button class="light" onclick="location.href='admin.html'">返回主管首頁</button></div></header>
 <main>
  <section class="toolbar">
   <div class="field"><label>薪資月份</label><input id="month" type="month"></div>
   <div class="spacer"></div>
   <button class="light" onclick="loadData()">更新資料</button>
-  <button class="green" onclick="publishAll()">發放全部已儲存薪資</button>
+  <button class="green" onclick="publishAll()">發放已核對薪資</button>
  </section>
  <div id="status" class="status">準備讀取薪資條資料……</div>
  <section class="panel">
-  <div class="panel-head"><h2 id="title">薪資條清單</h2><span>只有已在「薪資計算」儲存的人員可以發放</span></div>
-  <div class="table-wrap"><table><thead><tr><th>姓名</th><th>部門</th><th>應發薪資</th><th>扣除合計</th><th>實領薪資</th><th>狀態</th><th>操作</th></tr></thead><tbody id="body"></tbody></table></div>
+  <div class="panel-head"><h2 id="title">薪資條清單</h2><span>已核對且未發放者才可發放</span></div>
+  <div class="table-wrap"><table><thead><tr><th>姓名</th><th>部門</th><th>扣除合計</th><th>實領薪資</th><th>狀態</th><th>操作</th></tr></thead><tbody id="body"></tbody></table></div>
  </section>
 </main>
 <div id="modal" class="modal">
@@ -54,57 +54,33 @@ input,select{border:1px solid #cbd6e1;border-radius:9px;padding:9px;background:#
 <script>
 const SERVICE_URL='https://script.google.com/macros/s/AKfycbzQIkRS3hLLiDMQj6WV6SyeEmFHO80f_Sl9qHciPkWpXZfuzggmfdTRLjtbvhhMZ624Zw/exec';
 let data={monthly:[],slips:[]};
+function payItems(lines,label,total){
+ const items=lines?.length?lines:[{amount:total}];
+ return items.map(x=>'<tr><td style="white-space:normal;overflow-wrap:anywhere">'+esc([label,x.title,x.note].filter(Boolean).join(' · '))+'</td><td>'+money(x.amount)+'</td></tr>').join('')
+}
 function money(n){return new Intl.NumberFormat('zh-TW',{style:'currency',currency:'TWD',maximumFractionDigits:0}).format(Number(n)||0)}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function jsonp(url,timeout=60000){return new Promise((resolve,reject)=>{const cb='cb_'+Date.now()+'_'+Math.random().toString(36).slice(2),s=document.createElement('script');let done=false;const end=(fn,v)=>{if(done)return;done=true;clearTimeout(t);try{delete window[cb]}catch(e){};s.remove();fn(v)};window[cb]=r=>end(resolve,r);s.onerror=()=>end(reject,new Error('連線失敗'));const t=setTimeout(()=>end(reject,new Error('連線逾時')),timeout);s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.body.appendChild(s)})}
-async function jsonpRetry(url,retries=2){
- let last;
- for(let i=0;i<=retries;i++){
-  try{return await jsonp(url,60000+i*15000)}
-  catch(e){
-   last=e;
-   if(i<retries){
-    document.getElementById('status').textContent=`雲端回應較慢，正在第 ${i+2} 次嘗試……`;
-    await new Promise(r=>setTimeout(r,1500*(i+1)));
-   }
-  }
- }
- throw last||new Error('連線失敗');
-}
-async function call(action,payload){return jsonp(`${SERVICE_URL}?action=${action}&payload=${encodeURIComponent(JSON.stringify(payload||{}))}&_=${Date.now()}`,60000)}
-function cacheKey(month){return `heremay.salarySlipAdmin.${month}`}
 function init(){const d=new Date();document.getElementById('month').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;document.getElementById('month').addEventListener('change',loadData);loadData()}
+let seqNo=0;
 async function loadData(){
- const month=document.getElementById('month').value;
- document.getElementById('status').textContent='正在讀取薪資條資料……';
+ const seq=++seqNo,month=document.getElementById('month').value;
+ data={monthly:[],slips:[]};render();
+ const label=document.getElementById('status');label.textContent='正在讀取薪資條…';
  try{
-  const r=await jsonpRetry(`${SERVICE_URL}?action=getSalarySlipAdminBundle&month=${encodeURIComponent(month)}&_=${Date.now()}`,2);
-  if(!r.ok)throw new Error(r.message||'雲端回傳失敗');
+  const r=await call('saveMonthlySalary',{operation:'slips',month});
+  if(seq!==seqNo)return;
   data=r;
-  localStorage.setItem(cacheKey(month),JSON.stringify(r));
-  render();
-  document.getElementById('status').textContent=`已讀取 ${month}：${data.monthly.length} 筆已儲存薪資。`;
- }catch(e){
-  let cached=null;
-  try{cached=JSON.parse(localStorage.getItem(cacheKey(month))||'null')}catch(err){}
-  if(cached){
-   data=cached;
-   render();
-   document.getElementById('status').textContent=`雲端暫時回應較慢，先顯示上次成功讀取的 ${data.monthly.length} 筆資料；稍後再按「更新資料」。`;
-  }else{
-   document.getElementById('status').textContent=`雲端暫時沒有回應（${e.message}），不是薪資資料消失；請稍後再按「更新資料」。`;
-  }
- }
+  for(const x of data.slips)if(!salaryOf(x.employeeId))data.monthly.push({...x.snapshot,employeeId:x.employeeId,employeeName:x.employeeName});
+  render();label.textContent=month+' 已儲存 '+data.monthly.length+' 人。未核對或假單有變更者暫停發放。';
+ }catch(e){if(seq===seqNo)label.textContent='讀取失敗：'+e.message}
 }
-function render(){const month=document.getElementById('month').value;document.getElementById('title').textContent=`${month} 薪資條清單`;document.getElementById('body').innerHTML=data.monthly.length?data.monthly.map(x=>{const slip=data.slips.find(s=>s.employeeId===x.employeeId),ded=x.laborEmployee+x.healthEmployee+x.leaveDeduction+x.fixedDeductionTotal+x.temporaryDeductionTotal;return `<tr><td class="name">${esc(x.employeeName)}</td><td>${esc(x.pool)}</td><td>${money(x.grossSalary)}</td><td>${money(ded)}</td><td>${money(x.netSalary)}</td><td class="${slip?'ok':'wait'}">${slip?'已發放':'尚未發放'}</td><td><button class="light" onclick="preview('${esc(x.employeeId)}')">預覽</button> <button class="primary" onclick="publishOne('${esc(x.employeeId)}')">${slip?'重新發放':'發放'}</button></td></tr>`}).join(''):'<tr><td colspan="7">本月尚無已儲存薪資資料</td></tr>'}
+function render(){const month=document.getElementById('month').value;document.getElementById('title').textContent=`${month} 薪資條清單`;document.getElementById('body').innerHTML=data.monthly.length?data.monthly.map(x=>{const slip=data.slips.find(s=>s.employeeId===x.employeeId),ded=x.laborEmployee+x.healthEmployee+x.leaveDeduction+x.fixedDeductionTotal+x.temporaryDeductionTotal;return `<tr><td class="name">${esc(x.employeeName)}</td><td>${esc(x.pool)}</td><td>${money(ded)}</td><td>${money(x.netSalary)}</td><td class="${slip?'ok':'wait'}">${slip?'已發放':x.ready?'可發放':'需核對'}</td><td><button class="light" onclick="preview('${esc(x.employeeId)}')">預覽</button> <button class="primary" ${slip||!x.ready?'disabled':''} onclick="publishOne('${esc(x.employeeId)}')">${slip?'已發放':'發放'}</button></td></tr>`}).join(''):'<tr><td colspan="6">本月尚無已儲存薪資資料</td></tr>'}
 function salaryOf(id){return data.monthly.find(x=>x.employeeId===id)}
 function slipOf(id){return data.slips.find(x=>x.employeeId===id)}
 function preview(id){
  const current=salaryOf(id)||{};
  const published=slipOf(id)?.snapshot||{};
- const publishedHasDetails=(published.fixedDeductions&&published.fixedDeductions.length)||(published.temporaryDeductions&&published.temporaryDeductions.length);
- const currentHasDetails=(current.fixedDeductions&&current.fixedDeductions.length)||(current.temporaryDeductions&&current.temporaryDeductions.length);
- const s=(!publishedHasDetails&&currentHasDetails)?current:{...current,...published};
+ const s=slipOf(id)?published:current;
  showSlip(s,id);
 }
 function showSlip(s,id){
@@ -116,16 +92,34 @@ function showSlip(s,id){
   : (Number(s.fixedDeductionTotal)||0)>0
     ? `<tr><td>固定代扣合計</td><td>${money(s.fixedDeductionTotal)}</td></tr>`:'';
  const tempRows=temp.length
-  ? temp.map(x=>`<tr><td>${esc(x.title||'臨時代扣')}</td><td>${money(x.amount)}</td></tr>`).join('')
+  ? temp.map(x=>`<tr><td>${esc([x.title,x.note].filter(Boolean).join(' · '))}</td><td>${money(x.amount)}</td></tr>`).join('')
   : (Number(s.temporaryDeductionTotal)||0)>0
-    ? `<tr><td>臨時代扣合計</td><td>${money(s.temporaryDeductionTotal)}</td></tr>`:'';
- document.getElementById('slipBox').innerHTML=`<h2>私立和美幼兒園 薪資明細</h2><div class="meta"><span>月份：${esc(s.month||document.getElementById('month').value)}</span><span>姓名：${esc(s.employeeName||employee.employeeName||'')}</span></div><table><tr><th>應發項目</th><th>金額</th></tr><tr><td>基本薪資</td><td>${money(s.basicSalary)}</td></tr><tr><td>加班費</td><td>${money(s.overtimePay)}</td></tr><tr><th>扣除項目</th><th>金額</th></tr><tr><td>勞保員工自付</td><td>${money(s.laborEmployee)}</td></tr><tr><td>健保員工自付</td><td>${money(s.healthEmployee)}</td></tr><tr><td>請假扣款</td><td>${money(s.leaveDeduction)}</td></tr>${fixedRows}${tempRows}<tr><td>應發薪資</td><td>${money(s.grossSalary)}</td></tr><tr class="total"><td>實領薪資</td><td>${money(s.netSalary)}</td></tr></table>`;
+    ? `<tr><td>代扣合計</td><td>${money(s.temporaryDeductionTotal)}</td></tr>`:'';
+ document.getElementById('slipBox').innerHTML=`<h2>私立和美幼兒園 薪資明細</h2><div class="meta"><span>月份：${esc(s.month||document.getElementById('month').value)}</span><span>姓名：${esc(s.employeeName||employee.employeeName||'')}</span></div><table><tr><th>應發項目</th><th>金額</th></tr><tr><td>薪資</td><td>${money(s.basicSalary)}</td></tr>${payItems(s.additions,'加項',s.overtimePay)}<tr><th>扣除項目</th><th>金額</th></tr><tr><td>勞保員工自付</td><td>${money(s.laborEmployee)}</td></tr><tr><td>健保員工自付</td><td>${money(s.healthEmployee)}</td></tr>${payItems(s.leaveItems,'請假扣款',s.leaveDeduction)}${fixedRows}${tempRows}<tr class="total"><td>實領薪資</td><td>${money(s.netSalary)}</td></tr></table>`;
  document.getElementById('modal').classList.add('show')
 }
 function closeModal(){document.getElementById('modal').classList.remove('show')}
 async function publishOne(id){const x=salaryOf(id);if(!x)return;if(!confirm(`確定發放 ${x.employeeName} ${document.getElementById('month').value} 的薪資條嗎？`))return;try{const r=await call('publishSalarySlip',{month:document.getElementById('month').value,employeeId:id});if(!r.ok)throw new Error(r.message);await loadData();alert('薪資條已保存並發送到個人帳號。')}catch(e){alert('發放失敗：'+e.message)}}
-async function publishAll(){if(!data.monthly.length)return alert('本月沒有可發放的薪資資料。');if(!confirm(`確定發放 ${data.monthly.length} 位員工的薪資條嗎？`))return;let ok=0,fail=0;for(const x of data.monthly){try{const r=await call('publishSalarySlip',{month:document.getElementById('month').value,employeeId:x.employeeId});if(r.ok)ok++;else fail++}catch(e){fail++}}await loadData();alert(`發放完成：成功 ${ok} 筆，失敗 ${fail} 筆。`)}
-let initialized=false;
-desktopPassword.page(()=>{if(!initialized){initialized=true;init();}});
+async function publishAll(){
+ const month=document.getElementById('month'),list=data.monthly.filter(x=>x.ready&&!slipOf(x.employeeId));
+ if(!list.length)return alert('沒有已核對且尚未發放的薪資條。');
+ if(!confirm('發放 '+month.value+' 已核對的 '+list.length+' 人？已發放及未核對者將略過。'))return;
+ month.disabled=true;const errors=[];let count=0;
+ try{for(const x of list){try{await call('publishSalarySlip',{month:month.value,employeeId:x.employeeId});count++}catch(e){errors.push(x.employeeName+' '+e.message);break}}}
+ finally{month.disabled=false;await loadData();alert('已發放 '+count+' 人。'+errors.join('；'))}
+}
+let adminGrant,initialized=false;
+async function verifyAdmin(account,password){
+ const r=await fetch('https://heremay-passkey-backend-943533867342.asia-east1.run.app/auth/step-up/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account,password,purpose:'attendance'})});
+ const a=await r.json();if(!a.ok||!a.token)throw Error(a.message||'請重新認證');
+ return {authAccount:account,sensitivePurpose:'attendance',sensitiveToken:a.token}
+}
+async function call(action,payload){
+ const g=adminGrant;if(!g)throw Error('請先完成身分認證');
+ const r=await fetch(SERVICE_URL,{method:'POST',body:new URLSearchParams({action,payload:JSON.stringify({...payload,...g})})});
+ if(g!==adminGrant)throw Error('身分已變更，請重讀');
+ const a=await r.json();if(!a.ok)throw Error(a.message||'無法完成操作');return a;
+}
+desktopPassword.page(g=>{adminGrant=g;if(!initialized){initialized=true;init()}else loadData()},verifyAdmin,()=>{if(adminGrant){adminGrant=null;location.reload()}});
 </script>
 </body></html>
