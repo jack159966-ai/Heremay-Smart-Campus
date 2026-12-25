@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v2.1.3</title>
+<title>和美智慧校園｜薪資計算 v2.3.0</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -107,25 +107,25 @@ main,
 #salaryBody .details{white-space:normal;text-align:left;line-height:1.7}
 [hidden]{display:none!important}
 @media print{.table-wrap{overflow:visible}.table-wrap td,.table-wrap th{white-space:normal;overflow-wrap:anywhere;position:static!important;min-width:0!important}.panel{margin:0;width:100%}tr{break-inside:avoid}}
+</style><style>
+#nhiDialog{padding:0;max-height:94vh;width:min(780px,94vw);overflow:auto;color:#17324d}#nhiDialog section{padding:6px 24px 18px}#nhiDialog h2{margin:0 0 6px;font-size:21px}#nhiDialog header{padding:20px;color:white}#nhiDialog .hint{font-size:14px;color:#536579}#nhiDialog a{color:#185d86}#nhiDialog a.dl{display:inline-block;border-radius:8px;background:#1768ac;color:white;padding:10px 14px;margin-right:12px;text-decoration:none}#nhiDiff{max-height:30vh;overflow:auto}#nhiDiff table{min-width:0;width:100%}#nhiDiff tr>*:last-child{position:static;box-shadow:none;min-width:0}#nhiMsg{font-weight:700;color:#854715}
 </style></head>
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>v2.1.3｜薪資、加項、勞健保、請假扣款與代扣</p></div>
+  <div><h1>薪資計算</h1><p>v2.3.0｜薪資、加項、勞健保、請假扣款與代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
 
 <main>
-<div class="no-print" style="background:white;padding:10px;border-radius:10px;line-height:1.7;font-size:14px"><strong id="report" role="status"></strong>
-<details><summary style="cursor:pointer;color:#185773">健保未取得時，手動比對官方 CSV</summary>
-<a href="https://data.gov.tw/dataset/20246" target="_blank" rel="noopener">開啟政府資料開放平臺</a>　請確認下載的年度及生效月份，選擇受僱者正式表。只在本機比對，不上傳。<input type="file" accept=".csv" onchange="compareFile(this)"><div id="localReport" role="status"></div></details></div>
 <div class="no-print" id="ruleInfo"></div>
  <section class="toolbar no-print">
   <div class="field"><label>薪資月份</label><input id="month" type="month"></div>
   <div class="field"><label>部門</label><select id="pool"><option value="">全部部門</option><option>幼兒部</option><option>安親部</option><option>庶務組</option></select></div>
   <div class="field"><label>姓名搜尋</label><input id="keyword" placeholder="輸入姓名"></div>
   <button class="primary" id="mode" onclick="toggleCheck()">全園請假核對表</button><select id="reviewFilter" hidden onchange="render()"><option value="">全部人員</option><option value="any">有請假紀錄</option><option value="alert">待審、異動或打卡提醒</option><option value="open">尚未完成核對</option></select>
+  <button class="light" onclick="openCSV23()">健保級距更新</button>
   <button class="light" onclick="loadData()">更新資料</button>
   <button class="primary" onclick="window.print()">列印／另存 PDF</button>
  </section>
@@ -208,6 +208,26 @@ main,
  </div>
 </div>
 
+<dialog id="nhiDialog" aria-labelledby="nhiTitle">
+ <header><button class="light" style="float:right" id="nhiClose" onclick="el('nhiDialog').close()">關閉</button><h2 id="nhiTitle">健保級距更新</h2>有一定雇主的受僱者 · 健保費負擔金額表（三）</header>
+ <section>
+  <p><b>1　下載健保署正式表</b></p>
+  <a class="dl" id="directCSV" href="https://info.nhi.gov.tw/api/iode0000s01/Dataset?rId=A21030000I-B10006-00V" target="_blank" rel="noopener">下載 115 年 1 月 CSV</a>
+  <a href="https://data.gov.tw/dataset/20246" target="_blank" rel="noopener">查看最新公告及其他月份</a>
+  <p class="hint">請先核對公告生效日期。若有較新表格，請從最新公告下載，勿用舊檔回填。</p>
+  <p><b>2　選擇下載的 CSV，立即比對</b></p>
+  <input type="file" id="nhiFile" accept=".csv,text/csv" onchange="checkCSV23(this)">
+  <p id="nhiMsg" role="status"></p>
+  <div id="nhiDiff"></div>
+  <div id="nhiConfirm" hidden>
+   <p><b>3　確認套用月份</b></p>
+   <label>官方生效月份 <input id="nhiStart" type="month" required></label>
+   <p class="hint">只接受月初生效的正式表。舊月份及已發放薪資不重算，受影響的未發放薪資須重新核對。</p>
+   <label><input type="checkbox" id="nhiOK"> 已核實這是最新正式表，且生效月份正確</label>
+   <p><button id="nhiApply" class="primary" onclick="applyCSV23()">確認更新健保級距</button></p>
+  </div>
+ </section>
+</dialog>
 <script src="desktop-password.js?v=1"></script>
 <script>
 const SERVICE_URL='https://script.google.com/macros/s/AKfycbzQIkRS3hLLiDMQj6WV6SyeEmFHO80f_Sl9qHciPkWpXZfuzggmfdTRLjtbvhhMZ624Zw/exec';
@@ -270,7 +290,7 @@ function updateQuote(){
  for(const k of keys)amountField(k).readOnly=cfg.auto;
  if(!cfg.auto){hint.textContent='手動核對六項金額。特殊身分、補助或不同投保日數請依繳款單輸入。';return true}
  try{
-  const q=hmPayCalc_(data.rules,cfg,el('pBasic').value);
+  if(!data.rules)throw Error('無可用雲端正式表，請先核對');const q=hmPayCalc_(data.rules,cfg,el('pBasic').value);
   for(const k of keys)amountField(k).value=q[k];
   hint.textContent='勞就保／健保／勞退／職災基數　'+q.grades.join(' ／ ')+(data.rules.draft?'　健保草案，僅供試算，請改手動核對。':'　請對照實際申報。');
   return !data.rules.draft;
@@ -296,44 +316,6 @@ function calcRow(v){
  return v;
 }
 function charge(v,k){return v.issue&&v.insurance?.auto||v[k]==null||v[k]===''?'待核':money(v[k])}
-let requested=false,monitorText='';
-function paintMonitor(r){
- if(!r.monitor){el('report').textContent='請更新薪資後端 v2.1.3';return}
- const m=r.monitor;
- el('report').textContent=m.year+' 年當月檢查 ｜ '+(monitorText||m.text);
- if(requested||m.done)return;
- requested=true;
- el('report').textContent=m.year+' 年 ｜ 正在補查未完成的表格，可先核對薪資…';
- call('saveMonthlySalary',{operation:'compare'}).then(x=>{monitorText=x.message}).catch(()=>{monitorText=m.text+' ｜ 補查未完成'}).finally(()=>{el('report').textContent=m.year+' 年當月檢查 ｜ '+monitorText})
-}
-function localTable(raw,table){
- if(/草案|未定案|<html/i.test(raw))throw Error('請選擇已生效的受僱者正式表');
- const rows=raw.trim().split(/\r?\n/).filter(x=>x.trim()).map(x=>x.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(v=>v.replace(/[",\s]/g,'')));
- const h=rows.shift();
- if(!h[1]?.includes('投保金額')||!h[2]?.includes('本人')||!h[6]?.includes('投保單位'))throw Error('請確認是健保署受僱者 CSV');
- if(rows.length<50||rows.some((r,i)=>+r[0]!==i+1||r.length<8||!r.slice(1,8).every(x=>/^\d+$/.test(x)&&+x>0)))throw Error('檔案欄位或級距不完整');
- const old=new Map(table.map(a=>[a[0],a])),diff=[];
- for(const r of rows){
-  const a=r.slice(1,7).map(Number),b=old.get(a[0]);
-  if(!b||b.some((x,i)=>x!==a[i]))diff.push(a[0]);
-  old.delete(a[0])
- }
- diff.push(...old.keys());
- return diff.length?'級距或金額有差異，請核對投保金額 '+diff.join('、'):'共 '+rows.length+' 級，與所選月份的系統表一致'
-}
-async function compareFile(input){
- const file=input.files[0],r=data.rules,month=monthValue();input.value='';
- if(!file)return;
- try{
-  if(!r||r.draft||data.month!==month)throw Error('所選月份尚無可比對的正式表');
-  if(file.size>1000000)throw Error('請確認選取的是官方 CSV');
-  const bytes=await file.arrayBuffer();let raw=new TextDecoder().decode(bytes);
-  if(raw.includes('�'))raw=new TextDecoder('big5').decode(bytes);
-  if(data.rules!==r||monthValue()!==month)return;
-  el('localReport').textContent=month+' 本機比對 ｜ '+localTable(raw,r.health)+'。未變更設定。'
- }catch(e){el('localReport').textContent=e.message}
-}
-
 let paySeq=0;
 function init(){
  el('paySetup').addEventListener('input',updateQuote);el('pBasic').addEventListener('input',updateQuote);
@@ -344,16 +326,16 @@ function init(){
  loadData();
 }
 async function loadData(){
- el('localReport').textContent='';const seq=++paySeq;data.employees=[];render();el('ruleInfo').textContent='';
+ const seq=++paySeq;data.employees=[];render();el('ruleInfo').textContent='';
  if(!monthValue())return;
  document.getElementById('status').textContent='正在讀取薪資資料……';
  try{
   const r=await call('saveMonthlySalary',{operation:'month',month:monthValue()});
   if(!r.ok)throw new Error(r.message||'讀取失敗');
   if(seq!==paySeq)return;
-  if(r.salaryRevision!=='2.1.0')throw Error('請更新 salary_api.gs 並重新部署');
-  data=r;render();paintMonitor(r);
-  el('ruleInfo').textContent=(r.review.bad.length?'未配對假單：'+r.review.bad.join('、')+' ｜ ':'')+(r.rules?r.rules.year+' 年級距'+(r.rules.draft?'（健保草案，僅試算）':''):'本年度請手動核對')+' ｜ 名單外舊參數 '+r.unmatched+' 筆，未合併。';
+  if(r.driveVersion!==23)throw Error('請更新 salary_api.gs 並重新部署');
+  data=r;render();
+  el('ruleInfo').textContent=(r.review.bad.length?'未配對假單：'+r.review.bad.join('、')+' ｜ ':'')+(r.rules?r.rules.year+' 年級距'+(r.rules.draft?'（健保草案，僅試算）':''):'本年度請手動核對')+' ｜ '+r.check+' ｜ 名單外舊參數 '+r.unmatched+' 筆，未合併。';
   document.getElementById('status').textContent=`已讀取 ${monthValue()} 薪資資料，共 ${data.employees.length} 位人員。`;
  }catch(e){
   if(seq===paySeq)el('status').textContent='讀取失敗：'+e.message;
@@ -411,7 +393,7 @@ function hmLines(a){return a.filter(x=>hmApproved(x)&& (hmFactor(x)||['家庭照
 let checking=false,edit,busy=false;
 function info(id){
  const p=data.review.by[id],a=p.leaves,m=monthlyOf(id),d=m.detail,ok=a.filter(hmApproved),pending=a.filter(hmPending).length;
- const changed=d&&(hmSource(d.leaves)!==hmSource(a)||JSON.stringify(d.alerts)!==JSON.stringify(p.alerts));
+ const changed=!data.issued.includes(id)&&d&&(m.rateChanged||hmSource(d.leaves)!==hmSource(a)||JSON.stringify(d.alerts)!==JSON.stringify(p.alerts));
  const issued=data.issued.includes(id);
  const state=changed?'需重核':pending?'待審核':issued?'已發放':d?'已核對':'未核對';
  return {...p,ok,pending,state,issued,changed,days:ok.reduce((s,x)=>s+x.days,0),adjust:d?d.rows.filter(x=>x.actual!=null).length+d.manual.length:0}
@@ -462,7 +444,7 @@ function openProfile(id){
  el('pBasic').value=v.basic;fillCfg(m.salaryId?m:profileOf(id));
  el('defaults').checked=false;
  el('events').textContent=p.leaves.map(labelLeave).join('　／　')||'本月無請假紀錄';
- el('alerts').textContent=[...p.alerts,p.pending?'尚有待審或未知狀態，請先處理。':'',p.changed?'出勤或假單已變更，請重新核對。':'',!d&&m.leaveDeduction?'原有請假扣款 '+money(m.leaveDeduction)+'，請核對差額，舊金額不重複加入。':''].filter(Boolean).join(' ｜ ');
+ el('alerts').textContent=[...p.alerts,p.pending?'尚有待審或未知狀態，請先處理。':'',p.changed?'級距、出勤或假單已變更，請重新核對。':'',!d&&m.leaveDeduction?'原有請假扣款 '+money(m.leaveDeduction)+'，請核對差額，舊金額不重複加入。':''].filter(Boolean).join(' ｜ ');
  el('history').textContent=(d?.history||[]).map(x=>[x.at,x.by,'扣款 '+money(x.total),...x.rows.filter(l=>l.reason).map(l=>l.date+' '+l.reason+' '+money(l.amount))].join('　')).join(' ／ ')||'尚無前次核對紀錄';
  el('deduct').innerHTML=edit.lines.map((x,i)=>{
   const old=d?.rows.find(y=>y.id===x.id&&y.date===x.date&&y.type===x.type&&y.days===x.days);
@@ -495,7 +477,7 @@ async function saveProfile(){
  const a=adjustments(),m=edit.m;
  if(a.some(x=>x.actual==null?!hmFactor(x):!x.reason||!Number.isSafeInteger(x.actual)||x.actual<0))return alert('人工核定請輸入整數金額及原因。免扣請填 0。');
  if(['pBasic',...keys.map(k=>amountField(k).id)].some(id=>el(id).value===''||!Number.isSafeInteger(+el(id).value)||+el(id).value<0))return alert('請核對薪資與六項負擔金額。');
- const payload={operation:'confirm',payVersion:'2.0',month:monthValue(),employeeId:selected.employeeId,employeeName:selected.employeeName,pool:selected.pool,insurance:getCfg(),basicSalary:+el('pBasic').value,defaults:el('defaults').checked,version:m.detail?.version||'',alertSource:JSON.stringify(edit.p.alerts),source:hmSource(edit.p.leaves),adjustments:a.map(x=>({id:x.id,actual:x.actual,reason:x.reason})),expected:quote()};
+ const payload={operation:'confirm',rateTable:data.rules?.version||'',payVersion:'2.0',month:monthValue(),employeeId:selected.employeeId,employeeName:selected.employeeName,pool:selected.pool,insurance:getCfg(),basicSalary:+el('pBasic').value,defaults:el('defaults').checked,version:m.detail?.version||'',alertSource:JSON.stringify(edit.p.alerts),source:hmSource(edit.p.leaves),adjustments:a.map(x=>({id:x.id,actual:x.actual,reason:x.reason})),expected:quote()};
  for(const k of keys)payload[k]=+amountField(k).value;
  for(const g of ['additions','other','manual']){
   payload[g]=rows(g);if(payload[g].some(x=>!x.title||!Number.isSafeInteger(x.amount)||x.amount<0))return alert('請填妥各筆名稱及整數金額，或移除空白列。')
@@ -508,6 +490,59 @@ async function saveProfile(){
   busy=false;closeProfile();render();el('status').textContent=selected.employeeName+' 已核對並儲存。'+(r.warning||'');if(r.warning)alert(r.warning)
  }catch(e){alert('未確認儲存成功，請先更新資料核對。'+e.message)}
  finally{busy=false;el('editor').disabled=false;setBusy(el('saveProfileBtn'),false)}
+}
+let csv23=null,working23=false;
+function locked23(on){
+ working23=on;
+ for(const key of ['nhiClose','nhiFile','nhiStart','nhiOK','nhiApply'])el(key).disabled=on;
+}
+function reset23(){
+ csv23=null;el('nhiOK').checked=false;el('nhiStart').value='';el('nhiMsg').textContent='';el('nhiDiff').replaceChildren();el('nhiConfirm').hidden=true
+}
+function openCSV23(){
+ reset23();el('nhiFile').value='';
+ el('directCSV').hidden=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',year:'numeric'}).format(new Date())!=='2026';
+ el('nhiDialog').showModal()
+}
+el('nhiDialog').addEventListener('cancel',e=>{if(working23)e.preventDefault()});
+el('nhiDialog').addEventListener('close',reset23);
+async function checkCSV23(input){
+ reset23();const file=input.files[0];if(!file)return;
+ const msg=el('nhiMsg');locked23(true);
+ try{
+  if(file.size>250000||!file.name.toLowerCase().endsWith('.csv')||/草案|預告/.test(file.name))throw Error('請選擇正式 CSV 原檔。');
+  msg.textContent='正在核對雲端正式表…';
+  const bytes=await file.arrayBuffer();let csv=new TextDecoder().decode(bytes);
+  if(csv.includes('�'))csv=new TextDecoder('big5').decode(bytes);
+  if(!csv.slice(0,600).includes('投保金額')||!csv.slice(0,600).includes('投保單位'))throw Error('請選擇健保署受僱者負擔金額表。');
+  const r=await call('saveMonthlySalary',{operation:'nhiPreview',csv});
+  if(!r.first&&!r.diff.length){msg.textContent='共 '+r.count+' 級，與 '+r.effective+' 生效的現行表完全相同，繼續沿用。';await loadData();return}
+  csv23={csv,version:r.version};el('nhiStart').min=r.effective.slice(0,7);el('nhiStart').max=r.first?'2027-01':r.month;if(r.first)el('nhiStart').value='2027-01';
+  const names=['投保金額','本人','加 1 眷','加 2 眷','加 3 眷','園方'];
+  const list=[];
+  for(const x of r.diff){
+   for(let i=1;i<=5;i++){
+    const a=x.old?.[i],b=x.next?.[i];if(a===b)continue;
+    list.push('<tr><td>'+money(x.grade)+'</td><td>'+names[i]+'</td><td>'+(a==null?'新增':money(a))+'</td><td>'+(b==null?'移除':money(b))+'</td></tr>')
+   }
+  }
+  msg.textContent=(r.first?'建立 116 年基準，同時採用 116 年勞就保、職災和勞退表。相較 115 年底，共 ':'相較 '+r.effective+' 正式表，共 ')+r.diff.length+' 級有差異，尚未更新。';
+  el('nhiDiff').innerHTML='<table><thead><tr><th>投保金額</th><th>負擔項目</th><th>現行金額</th><th>檔案金額</th></tr></thead><tbody>'+list.join('')+'</tbody></table>';
+  el('nhiConfirm').hidden=false;
+ }catch(e){msg.textContent='比對未完成。'+e.message}
+ finally{locked23(false);input.value=''}
+}
+async function applyCSV23(){
+ if(!csv23||working23)return;
+ const start=el('nhiStart'),msg=el('nhiMsg');
+ if(!start.value||!start.checkValidity()||!el('nhiOK').checked){msg.textContent='請確認已生效月份並勾選核實欄位。';return}
+ locked23(true);
+ try{
+  msg.textContent='正在更新並驗證正式表…';
+  const r=await call('saveMonthlySalary',{...csv23,operation:'nhiApply',start:start.value,confirmed:true});
+  reset23();msg.textContent=r.updated?'健保級距已更新，自 '+r.date+' 生效。'+r.warning:'金額相同，沿用原表。';await loadData()
+ }catch(e){reset23();msg.textContent='未確認更新成功。'+e.message+' 請重新比對。'}
+ finally{locked23(false)}
 }
 let adminGrant,initialized=false;
 async function verifyAdmin(account,password){
