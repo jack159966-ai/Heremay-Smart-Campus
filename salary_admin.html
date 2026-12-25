@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v2.1.0</title>
+<title>和美智慧校園｜薪資計算 v2.1.1</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -111,7 +111,7 @@ main,
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>v2.1.0｜薪資、加項、勞健保、請假扣款與代扣</p></div>
+  <div><h1>薪資計算</h1><p>v2.1.1｜薪資、加項、勞健保、請假扣款與代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -159,7 +159,7 @@ main,
 <section class="block"><h4>薪資與加項</h4><label>薪資（元）　<input id="pBasic" type="number" min="0"></label>
 <div id="additions"></div><button class="light" onclick="line('additions')">＋ 新增加項</button></section>
 <section class="block"><h4>本月請假及打卡核對</h4><div id="events"></div><details><summary>歷次核對紀錄</summary><div id="history"></div></details><p id="alerts" class="warn"></p>
-<p>事假全扣，病假與生理假扣半薪。每月按 30 天，整月合計後四捨五入。打卡異常不自動扣薪。</p>
+<p>事假全扣，病假與生理假扣半薪。每月按 30 天，<strong>整月加總後四捨五入，明細以整元顯示。</strong>打卡異常不自動扣薪。</p>
 <div class="adjust"><strong>假單</strong><strong>試算</strong><strong>實扣（留空依試算）</strong><strong>調整原因（老師可見）</strong></div>
 <div id="deduct"></div><div id="manual"></div><button class="light" onclick="line('manual')">＋ 補登請假扣款</button></section>
 <section class="block"><h4>其他代扣</h4><div id="other"></div><button class="light" onclick="line('other')">＋ 新增代扣</button></section>
@@ -440,7 +440,7 @@ function adjustments(){
 function quote(){
  if(!edit)return;
  updateQuote();const basic=+el('pBasic').value,a=adjustments(),calc=hmTotal(a,basic);
- a.forEach((x,i)=>el('deduct').children[i].querySelector('b').textContent=hmFactor(x)?(basic*2*x.days*hmFactor(x)/120).toLocaleString('zh-TW',{maximumFractionDigits:3}):'人工核定');
+ a.forEach((x,i)=>el('deduct').children[i].querySelector('b').textContent=hmFactor(x)?(x.actual==null?calc.amounts[i]:Math.round(basic*2*x.days*hmFactor(x)/120)).toLocaleString('zh-TW'):'人工核定');
  const leave=calc.total+hmSum(rows('manual')),plus=hmSum(rows('additions')),other=hmSum(rows('other'));
  const net=basic+plus-leave-other-fixedTotal(selected.employeeId)-num(el('pLaborEmployee').value)-num(el('pHealthEmployee').value);
  const incomplete=a.some(x=>!hmFactor(x)&&x.actual==null)||!Number.isFinite(net)||keys.some(k=>amountField(k).value==='')||!updateQuote();
