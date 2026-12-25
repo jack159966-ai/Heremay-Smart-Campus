@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v2.3.5</title>
+<title>和美智慧校園｜薪資計算 v2.3.6</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -125,7 +125,7 @@ main,
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>v2.3.5｜薪資、加項、勞健保、請假扣款與代扣</p></div>
+  <div><h1>薪資計算</h1><p>v2.3.6｜薪資、加項、勞健保、請假扣款與代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -224,8 +224,8 @@ main,
  <header><button class="light" style="float:right" id="nhiClose" onclick="el('nhiDialog').close()">關閉</button><h2 id="nhiTitle">健保級距更新</h2>有一定雇主的受僱者 · 健保費負擔金額表（三）</header>
  <section>
   <h3>① 下載健保表</h3>
-  <a class="dl" id="official234" href="https://data.gov.tw/dataset/20246" target="_blank" rel="noopener">到官方網站選擇健保表 ↗</a>
-  <p>找到「資料資源下載網址」，從下往上找<strong>最新且已生效</strong>的月份，點旁邊的 CSV。若出現選項，按<strong>「儲存」</strong>。下載完成後回到本頁。</p>
+  <div id="catalog236" aria-live="polite"></div>
+  <p>若瀏覽器詢問，按「儲存」。等下載完成，再進行第②步。</p>
   <div id="nhiDrop">
    <strong>② 選擇剛下載的檔案</strong>
    <div>按下方按鈕，連按兩下剛下載的 CSV。若沒看到，請點左邊的「下載」。</div>
@@ -637,10 +637,29 @@ async function pick235(){
   reset23();el('nhiMsg').textContent='請改按「選擇檔案」，點左邊的「下載」再選 CSV。';
  }
 }
+let seq236=0;
+el('nhiDialog').addEventListener('close',()=>{seq236++});
+async function latest236(){
+ const seq=++seq236,box=el('catalog236');
+ box.textContent='正在查詢官方最新已生效的健保表…';
+ try{
+  const r=await call('saveMonthlySalary',{operation:'nhiCatalog236'});
+  if(seq!==seq236)return;
+  if(!/^https:\/\/info\.nhi\.gov\.tw\/api\/iode0000s01\/Dataset\?rId=A21030000I-B10006-[A-Za-z0-9]+$/.test(r.url)||!r.date||r.date>r.checked)throw Error();
+  const a=document.createElement('a');
+  a.className='dl';a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';
+  a.textContent='下載 '+r.label+' CSV';
+  a.onclick=e=>{if(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(new Date())!==r.checked){e.preventDefault();latest236()}};
+  box.replaceChildren(a,document.createTextNode('最新已生效表（'+r.checked+' 查詢）'));
+ }catch(e){
+  if(seq!==seq236)return;
+  box.innerHTML='無法確認最新版。 <button type="button" onclick="latest236()">重新查詢</button> <a href="https://data.gov.tw/dataset/20246" target="_blank" rel="noopener">查看官方清單</a>';
+ }
+}
 function openCSV23(){
  reset23();el('nhiFile').value='';
  el('pick232').textContent=window.showOpenFilePicker?'從下載資料夾選檔':'選擇檔案';
- el('nhiDialog').showModal();el('nhiDialog').scrollTop=0
+ el('nhiDialog').showModal();el('nhiDialog').scrollTop=0;latest236()
 }
 el('nhiDialog').addEventListener('cancel',e=>{if(working23)e.preventDefault()});
 el('nhiDialog').addEventListener('close',reset23);
