@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v2.6.0</title>
+<title>和美智慧校園｜薪資計算 v2.7.0</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -129,7 +129,7 @@ main,
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>v2.6.0｜薪資、加項、勞健保、請假扣款與代扣</p></div>
+  <div><h1>薪資計算</h1><p>v2.7.0｜薪資、加項、勞健保、請假扣款與代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -141,7 +141,7 @@ main,
   <div class="field"><label>部門</label><select id="pool"><option value="">全部部門</option><option>幼兒部</option><option>安親部</option><option>庶務組</option></select></div>
   <div class="field"><label>姓名搜尋</label><input id="keyword" placeholder="輸入姓名"></div>
   <button class="primary" id="mode" onclick="toggleCheck()">全園請假核對表</button><select id="reviewFilter" hidden onchange="render()"><option value="">全部人員</option><option value="any">有請假紀錄</option><option value="alert">待審、異動或打卡提醒</option><option value="open">尚未完成核對</option></select>
-  <button class="light" onclick="openCSV23()">健保級距更新</button>
+  <button class="primary" onclick="open27()">批次調薪</button><button class="light" onclick="openCSV23()">健保級距更新</button>
   <button class="light" onclick="loadData()">更新資料</button>
   <button class="primary" onclick="window.print()">列印／另存 PDF</button>
  </section>
@@ -250,6 +250,39 @@ main,
   </div>
  </section>
 </dialog>
+<style>
+#batch27 .modal-card{width:min(1150px,98vw);padding:0 18px 10px}
+#batch27 .modal-head{top:0}#batch27 h2{margin:0;font-size:21px;color:#174c79}
+#batch27 .top27,#batch27 .actions,.tr27{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#batch27 .actions{bottom:0;border-top:1px solid #cbd9e6;justify-content:space-between}
+#batch27 input:not([type=checkbox]){width:110px}#batch27 #date27{width:168px}
+#batch27 input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#1768ac}
+#batch27 input:read-only:not([type=checkbox]){background:#f1f5f9}
+#batch27 [hidden]{display:none}
+.tr27{padding:12px;border-bottom:1px solid #dce6ef;font-size:14px}
+.tr27.on{background:#eef7ff;border-left:4px solid #1768ac}
+.tr27>label:first-child{min-width:150px;font-weight:bold}
+.tr27 small{display:block;color:#52687d;margin:3px 0 0}
+.tr27 .result27{color:#00644b;font-weight:800}
+.extra27{flex-basis:100%;line-height:2.5}
+.extra27 label{margin-right:12px}
+#batch27 .extra27 input[type=number]{width:84px}
+#batch27 summary{cursor:pointer;padding:12px 0}
+#past27{line-height:2;max-height:180px;overflow:auto}
+#batch27 button:disabled{opacity:.5;cursor:default}
+</style>
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="title27" id="batch27"><div class="modal-card">
+<div class="modal-head"><h2 id="title27">批次調薪</h2><button class="light" id="close27" onclick="close27()">關閉</button></div>
+<div class="top27"><label>生效月份 <input type="month" id="date27" min="2027-01" onchange="read27()"></label>
+<label>共用調幅（元） <input type="number" min="1" id="common27" placeholder="自行輸入"></label>
+<button class="light" onclick="apply27()">填入已勾選人員</button></div>
+<p class="small">勾選後可逐人修改調幅。沒有原月薪時請先填寫。調薪只更新薪資預設，月結及薪資條需另行確認。</p>
+<div id="msg27" class="status" role="status"></div>
+<details><summary>查看歷次調薪</summary><div id="past27"></div></details>
+<div id="list27" oninput="totals27()"></div>
+<div class="actions"><b id="sum27"></b><button class="primary" id="go27" onclick="save27()" disabled>核對並套用調薪</button></div>
+</div></div>
+
 <script>
 const desktopPassword = (() => {
 
@@ -622,6 +655,94 @@ async function send26(i,leave){
  el('retry26').hidden=false;
  }finally{busy=false}
 }
+let batch27=null,writing27=false,seq27=0;
+function open27(){
+ const d=new Date(),m=new Date(Date.UTC(d.getFullYear(),d.getMonth()+1,1)).toISOString().slice(0,7);
+ el('date27').value=[monthValue()||m,'2027-01',new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(d).slice(0,7)].sort().pop();
+ el('common27').value='';document.querySelector('main').inert=true;
+ el('batch27').classList.add('show');el('batch27').querySelector('.modal-card').scrollTop=0;read27()
+}
+function close27(){
+ if(writing27)return;
+ seq27++;batch27=null;el('batch27').classList.remove('show');document.querySelector('main').inert=false
+}
+async function read27(){
+ const month=el('date27').value;
+ if(batch27&&el('list27').querySelector('.pick27:checked')&&!confirm('切換月份會清除這次尚未套用的輸入，確定切換？')){el('date27').value=batch27.month;return}
+ const n=++seq27;batch27=null;
+ for(const id of ['list27','past27','sum27'])el(id).textContent='';
+ el('go27').disabled=true;el('msg27').textContent='讀取人員與生效月份的投保級距…';
+ try{
+ const r=await call('saveMonthlySalary',{operation:'raiseList27',month});
+ if(n!==seq27)return;
+ if(!r.list||r.month!==month)throw Error('請更新薪資後端');
+ batch27=r;
+ el('msg27').textContent=(r.rules?'依 '+r.rules.effective+' 生效表試算':'生效月份尚無可用正式級距，僅預排月薪，取得正式表後再載入該月試算。')+'　按新月薪自動對級、全月 30 天、本園計健保。請核對眷口、費率與實際申報。';
+ el('past27').innerHTML=r.history.map(([m,name,b,d,v,at])=>'<div>'+esc(m+'　'+name+'　'+money(b)+' ＋ '+money(d)+' → '+money(v)+'　'+at)+'</div>').join('')||'尚無調薪紀錄';
+ el('list27').innerHTML=r.list.map((p,i)=>{
+ const num=(k,v,lock=false)=>'<input type="number" class="'+k+'" min="0" step="any" value="'+esc(v)+'" '+(lock?'readonly':'')+'>';
+ return '<div class="tr27"><label><input class="pick27" type="checkbox" '+(p.block?'disabled':'')+' onchange="pick27('+i+')"> '+esc(p.name)+'<small>'+esc(p.pool+' · '+p.id)+'</small></label>'+
+ (p.block?'<span>'+esc(p.block)+'，已鎖定</span>':'<label>原月薪 '+num('base27',p.base||'',!!p.base)+'<small>'+esc(p.source)+'</small></label><label>增加 '+num('delta27','')+'</label><span class="result27"></span><div class="extra27" hidden>'+
+ '<label>健保眷口 <select class="dep27"><option value="">請選擇</option>'+['本人','加 1 人','加 2 人','加 3 人以上'].map((v,j)=>'<option value="'+j+'" '+(String(j)===p.dep?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+ '<label>職災 % '+num('rate27',p.rate)+'</label><label>勞退 % '+num('ret27',p.ret)+'</label><label><input type="checkbox" class="part27" '+(p.part?'checked':'')+'>部分工時</label>'+
+ (p.special?'<div class="warn">原有手動或指定投保設定。套用後將改用新月薪自動對級，特殊申報請取消勾選。</div>':'')+'<div class="quote27"></div></div>')+'</div>'
+ }).join('');totals27()
+ }catch(e){if(n===seq27)el('msg27').textContent=e.message}
+}
+function pick27(i){
+ const row=el('list27').children[i],v=row.querySelector('.delta27');
+ if(!v.value)v.value=el('common27').value;totals27()
+}
+function apply27(){
+ if(!batch27||writing27)return;
+ const value=+el('common27').value,selected=el('list27').querySelectorAll('.pick27:checked');
+ if(!selected.length||!Number.isSafeInteger(value)||value<=0)return alert('請先勾選人員並輸入正整數調幅');
+ const fields=Array.from(selected,x=>x.closest('.tr27').querySelector('.delta27'));
+ if(fields.some(x=>x.value&&+x.value!==value)&&!confirm('已填寫的個別調幅也會改為 '+money(value)+'，確定覆蓋？'))return;
+ fields.forEach(x=>x.value=value);totals27()
+}
+function totals27(){
+ if(!batch27||writing27)return;
+ const rows=[],preview=[],labels=[];let total=0,valid=true;
+ batch27.list.forEach((p,i)=>{
+ if(p.block)return;
+ const row=el('list27').children[i],q=k=>row.querySelector('.'+k+'27'),on=q('pick').checked;
+ row.classList.toggle('on',on);q('extra').hidden=!on;
+ const base=+q('base').value,delta=+q('delta').value,basic=base+delta;
+ const ok=[base,delta,basic].every(x=>Number.isSafeInteger(x)&&x>0&&x<=99999999);
+ q('result').textContent=ok?'新月薪 '+money(basic):on?'請填正整數月薪及調幅':'';
+ if(!on)return;
+ const c={dep:q('dep').value,rate:q('rate').value,ret:q('ret').value,part:q('part').checked,days:30};
+ rows.push({id:p.id,stamp:p.stamp,base,delta,...c});
+ if(ok)total+=delta;
+ labels.push(p.name+'　'+money(base)+' ＋ '+money(delta)+' → '+money(basic));
+ try{
+ if(!ok)throw Error('請補齊薪資');
+ if(!c.dep||!/^\d{1,3}(\.\d{1,4})?$/.test(c.rate)||!(+c.rate>0&&+c.rate<=100)||!/^\d{1,3}(\.\d)?$/.test(c.ret)||!(+c.ret>=6&&+c.ret<=100))throw Error('請核對眷口與費率');
+ const v=batch27.rules?hmPayCalc_(batch27.rules,c,basic):{};
+ preview.push([p.id,basic,...['laborEmployee','healthEmployee','laborEmployer','healthEmployer','pensionEmployer','accidentEmployer'].map(k=>v[k]??null)]);
+ q('quote').textContent=batch27.rules?'員工自付　勞就保 '+money(v.laborEmployee)+'　健保 '+money(v.healthEmployee)+'　｜　園方負擔　勞就保 '+money(v.laborEmployer)+'　健保 '+money(v.healthEmployer)+'　勞退 '+money(v.pensionEmployer)+'　職災 '+money(v.accidentEmployer):'保費及勞退待正式級距生效後試算';
+ }catch(e){valid=false;q('quote').textContent=e.message}
+ });
+ el('sum27').textContent='已選 '+rows.length+' 人　'+(valid?'每月增加 '+money(total):'請補齊勾選人員的資料');
+ el('go27').disabled=!rows.length||!valid;
+ return {rows,preview,labels}
+}
+async function save27(){
+ if(!batch27||writing27)return;
+ const {rows,preview,labels}=totals27(),month=batch27.month;
+ if(el('go27').disabled||el('date27').value!==month)return;
+ if(!confirm(month+' 生效　'+el('sum27').textContent+'\n'+labels.join('\n')+'\n'+(batch27.rules?'':'保費尚待正式表。')+'確認以新月薪自動對級並更新預設？同批不能重複套用，不會發放薪資。'))return;
+ writing27=true;el('list27').inert=true;el('date27').disabled=el('close27').disabled=el('go27').disabled=true;el('go27').textContent='正在套用…';
+ try{
+ const r=await call('saveMonthlySalary',{operation:'raiseSave27',month,version:batch27.rules?.version||'',rows,preview});
+ if(r.count!==rows.length)throw Error('請確認歷程');
+ writing27=false;close27();await loadData();
+ alert('已更新 '+r.count+' 人，從 '+month+' 生效。請在生效月核對投保及薪資。')
+ }catch(e){alert(e.message+'\n未確認套用結果，請先關閉再開啟並核對歷程，避免重複。');batch27=null;el('list27').textContent='';el('sum27').textContent='請重新開啟核對歷程'}
+ finally{writing27=false;el('list27').inert=false;el('date27').disabled=el('close27').disabled=false;el('go27').textContent='核對並套用調薪'}
+}
+
 function openProfile(id,keep26=false){
  const prev26=keep26?adjustments():[];
  el('status26').textContent='';el('retry26').hidden=true;
@@ -667,7 +788,7 @@ async function saveProfile(){
  const a=adjustments(),m=edit.m;
  if(a.some(x=>x.actual==null?!hmFactor(x):!x.reason||!Number.isSafeInteger(x.actual)||x.actual<0))return alert('人工核定請輸入整數金額及原因。免扣請填 0。');
  if(['pBasic',...keys.map(k=>amountField(k).id)].some(id=>el(id).value===''||!Number.isSafeInteger(+el(id).value)||+el(id).value<0))return alert('請核對薪資與六項負擔金額。');
- const payload={operation:'confirm',rateTable:data.rules?.version||'',payVersion:'2.0',month:monthValue(),employeeId:selected.employeeId,employeeName:selected.employeeName,pool:selected.pool,insurance:getCfg(),basicSalary:+el('pBasic').value,defaults:el('defaults').checked,version:m.detail?.version||'',alertSource:JSON.stringify(edit.p.alerts),source:hmSource(edit.p.leaves),adjustments:a.map(x=>({id:x.id,actual:x.actual,reason:x.reason})),expected:quote()};
+ const payload={operation:'confirm',rev27:profileOf(selected.employeeId).rev27||'',rateTable:data.rules?.version||'',payVersion:'2.0',month:monthValue(),employeeId:selected.employeeId,employeeName:selected.employeeName,pool:selected.pool,insurance:getCfg(),basicSalary:+el('pBasic').value,defaults:el('defaults').checked,version:m.detail?.version||'',alertSource:JSON.stringify(edit.p.alerts),source:hmSource(edit.p.leaves),adjustments:a.map(x=>({id:x.id,actual:x.actual,reason:x.reason})),expected:quote()};
  for(const k of keys)payload[k]=+amountField(k).value;
  for(const g of ['additions','other','manual']){
   payload[g]=rows(g);if(payload[g].some(x=>!x.title||!Number.isSafeInteger(x.amount)||x.amount<0))return alert('請填妥各筆名稱及整數金額，或移除空白列。')
@@ -677,7 +798,7 @@ async function saveProfile(){
  try{
   const r=await call('saveMonthlySalary',payload);
   data.monthly=data.monthly.filter(x=>x.employeeId!==selected.employeeId).concat(r.salary);
-  busy=false;closeProfile();render();el('status').textContent=selected.employeeName+' 已核對並儲存。'+(r.warning||'');if(r.warning)alert(r.warning)
+  busy=false;closeProfile();render();el('status').textContent=selected.employeeName+' 已核對並儲存。'+(r.warning||'');if(r.warning)alert(r.warning);if(payload.defaults)await loadData()
  }catch(e){alert('未確認儲存成功，請先更新資料核對。'+e.message)}
  finally{busy=false;el('editor').disabled=false;setBusy(el('saveProfileBtn'),false)}
 }
