@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>訊息中心 v1.6.1｜2026-12-30</title>
+  <title>訊息中心 v1.6.2｜2026-12-30</title>
   <style>
     :root{--blue:#4774b3;--ink:#23344e;--muted:#728096;--line:#d8e4f2;--bg:#edf5fc;--card:#fff;--new:#fff9e9}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
@@ -22,8 +22,10 @@
   <div class="toolbar"><span class="count" id="count">讀取中…</span><button class="action" id="allRead" onclick="markAllRead()" hidden>全部已讀</button><button class="action" id="history" type="button" aria-pressed="false" onclick="toggleReadMessages()">查看已讀</button></div>
   <button hidden id="retry161" class="action" onclick="retryReads()">重新核對已讀</button>
   <div id="receipt161" role="status" style="color:#086352;font-weight:bold;margin:10px 0"></div>
+  <div id="warn162" role="status" style="color:#944213"></div>
   <section class="list" id="list"><div class="loading">正在讀取訊息…</div></section>
-  <div style="text-align:center;color:#728096;font-size:12px;margin-top:20px">v1.6.1｜2026-12-30</div>
+  <details id="history162" hidden style="margin:18px 0;color:#425c75;font-size:15px;line-height:1.65"><summary style="padding:12px;cursor:pointer">同步紀錄</summary><p id="note162"></p>這些編號暫時比對不到雲端通知，未列入待同步。日後出現在清單時會自動核對。</details>
+  <div style="text-align:center;color:#728096;font-size:12px;margin-top:20px">v1.6.2｜2026-12-30</div>
 </main>
 <style>.label33{display:inline-block;background:#e0eff6;color:#20597a;padding:3px 9px;border-radius:9px;margin-right:6px;font-size:14px}.orange33{background:#fff0d6;color:#894000}.red33{background:#ffe3e4;color:#98242e}.ack33,#submit33{background:#076857;color:white;margin:8px 6px 0 0}#check33{max-width:min(92vw,420px);border:0;border-radius:18px;color:#153952;padding:22px}#check33::backdrop{background:#11283f99}#check33 input{display:block;width:100%;padding:12px;border:1px solid #bcc8d8;border-radius:10px;font-size:18px}#error33{color:#994326}</style>
 <style>
@@ -72,9 +74,27 @@
   function dropReads(ids){
     pendingReads=pendingList().filter(id=>!ids.has(id));save('.reads',pendingReads);
   }
+  function archived162(){return [...new Set(stored('.parked162',[]))]}
+  function persist162(key,list){
+    localStorage.setItem(storageKey+key,JSON.stringify(list));
+    if(localStorage.getItem(storageKey+key)!==JSON.stringify(list))throw Error('儲存失敗')
+  }
   function reconcile(){
     verifiedIds=new Set(items.map(x=>x.id));
-    dropReads(new Set(items.filter(x=>x.isRead===true).map(x=>x.id)));
+    const read=new Set(items.filter(x=>x.isRead===true).map(x=>x.id));
+    try{
+      const pending=pendingList(),old=archived162();
+      const all=[...new Set([...pending,...old])].filter(id=>!read.has(id));
+      const parked=all.filter(id=>!verifiedIds.has(id));
+      const active=all.filter(id=>verifiedIds.has(id));
+      // Keep both copies until transitions in both directions have been persisted.
+      persist162('.parked162',[...new Set([...old,...parked])]);
+      persist162('.reads',active);
+      persist162('.parked162',parked);
+      document.getElementById('warn162').textContent='';
+    }catch(_){
+      document.getElementById('warn162').textContent='手機儲存空間或權限不足，舊紀錄尚未整理完成。';
+    }
     applyPending();
   }
   function readStatus(){
@@ -122,7 +142,7 @@
     loading=true;
     try{
       const r=await api('list',{limit:200});
-      items=r.items||[];generalVerified=true;messageSyncNote='已同步 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});
+      if(!Array.isArray(r.items)||r.items.some(x=>!x||!x.id))throw Error('訊息清單不完整');items=r.items;generalVerified=true;messageSyncNote='已同步 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});
       reconcile();saveItems();
       render(r.unread||0);
       notifyNewest(loadedOnce);
@@ -143,6 +163,9 @@
     const unreadItems=items.filter(x=>!x.isRead&&x.source!=='私訊');
     unread=unreadItems.length+Object.values(sourceCounts).filter(n=>n>0).length;
     document.getElementById('count').textContent=(unread?'未讀 '+unread+' 則':(generalVerified?'目前沒有未讀訊息':'一般通知尚未確認'))+'｜'+messageSyncNote+readStatus();
+    const parked=archived162().length;
+    document.getElementById('history162').hidden=!parked;
+    document.getElementById('note162').textContent='本機暫存 '+parked+' 筆舊已讀紀錄。';
     const retry=document.getElementById('retry161');retry.hidden=!pendingReads.length;retry.disabled=syncingReads||retrying;
     try{save('.homeUnread',{state:{general:unreadItems.length,...sourceCounts},updatedAt:Date.now()})}catch(error){}
     document.getElementById('allRead').hidden=!unreadItems.length;
@@ -320,6 +343,7 @@
 </script>
 </body>
 </html>
+
 
 
 
