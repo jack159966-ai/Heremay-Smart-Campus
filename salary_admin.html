@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v2.4.0</title>
+<title>和美智慧校園｜薪資計算 v2.5.0</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -125,7 +125,7 @@ main,
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>v2.4.0｜薪資、加項、勞健保、請假扣款與代扣</p></div>
+  <div><h1>薪資計算</h1><p>v2.5.0｜薪資、加項、勞健保、請假扣款與代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -479,7 +479,7 @@ function filteredEmployees(){
 function hmApproved(l){return ['已核准','自動成立'].includes(l.status)}
 function hmFactor(l){return ['事假','家庭照顧假'].includes(l.type)?2:['病假','生理假'].includes(l.type)?1:0}
 function hmPending(l){return !hmApproved(l)&&!['已取消','已駁回','駁回'].includes(l.status)}
-function hmSource(a){return JSON.stringify(a.map(x=>[x.id,x.date,x.period,x.type,x.days,x.hours,x.status]))}
+function hmSource(a){return JSON.stringify(a.map(x=>[x.id,x.date,x.period,x.type,x.days,x.hours,x.status,...(x.family?['家庭照顧假']:[])]))}
 function hmTotal(rows,basic){
  const units=rows.map(x=>x.actual==null||x.actual===''?basic*2*x.days*hmFactor(x):Number(x.actual)*120);
  const total=Math.floor((units.reduce((a,b)=>a+b,0)+60)/120);
@@ -491,15 +491,26 @@ function hmTotal(rows,basic){
 function hmSum(a){return a.reduce((s,x)=>s+Number(x.amount),0)}
 function hmLines(a){return a.filter(x=>hmApproved(x)&& (hmFactor(x)||['家庭照顧假','扣薪假'].includes(x.type)))}
 let checking=false,edit,busy=false;
+function matchPay25(x,d){
+ return d?.rows?.find(y=>y.id===x.id&&y.date===x.date&&y.type===x.type&&y.days===x.days);
+}
+function previewPay25(p,m,basic){
+ if(p.issued||monthValue()<'2026-12')return money(m.leaveDeduction||0);
+ const rows=hmLines(p.leaves).map(x=>({...x,actual:matchPay25(x,m.detail)?.actual??null}));
+ if(rows.some(x=>!hmFactor(x)&&x.actual==null)||(!basic&&rows.length))return '待核定';
+ const amount=hmTotal(rows,Number(basic)).total+hmSum(m.detail?.manual||[]);
+ if(m.detail&&!p.changed&&Number(m.leaveDeduction)===amount)return money(amount);
+ return money(amount)+(rows.length||amount||m.leaveDeduction?'<br><small>試算</small>':'');
+}
 function info(id){
  const p=data.review.by[id],a=p.leaves,m=monthlyOf(id),d=m.detail,ok=a.filter(hmApproved),pending=a.filter(hmPending).length;
- const changed=!data.issued.includes(id)&&d&&(m.rateChanged||hmSource(d.leaves)!==hmSource(a)||JSON.stringify(d.alerts)!==JSON.stringify(p.alerts));
+ const changed=!data.issued.includes(id)&&(d?(m.rateChanged||hmSource(d.leaves)!==hmSource(a)||JSON.stringify(d.alerts)!==JSON.stringify(p.alerts)):!!m.salaryId);
  const issued=data.issued.includes(id);
  const state=changed?'需重核':pending?'待審核':issued?'已發放':d?'已核對':'未核對';
  return {...p,ok,pending,state,issued,changed,days:ok.reduce((s,x)=>s+x.days,0),adjust:d?d.rows.filter(x=>x.actual!=null).length+d.manual.length:0}
 }
 function toggleCheck(){checking=!checking;render()}
-function labelLeave(x){return [x.date.slice(5),x.period,x.type,x.period.includes('–')?x.hours+'小時':x.days+'天',x.status].join(' ')}
+function labelLeave(x){return [x.date.slice(5),x.period,x.family?'家庭照顧假':x.type,x.period.includes('–')?x.hours+'小時':x.days+'天',x.status].join(' ')}
 function render(){
  const body=el('salaryBody'),filter=el('reviewFilter');
  el('mode').textContent=checking?'返回薪資大表':'全園請假核對表';
@@ -518,12 +529,14 @@ function render(){
   const done=['已發放','已核對'].includes(p.state);
   const value=v.basic+Number(v.overtime)-v.laborEmployee-v.healthEmployee-v.leaveDeduction-v.fixed-v.temp;
   if(done&&!v.issue)net+=value;else n++;
-  const flag='<strong class="'+(done?'pass':'warn')+'">'+p.state+'</strong>';
+  const dates25=(p.missingDates||[]).map(x=>x.slice(5).replace('-','/'));
+  const missing25=dates25.length?'<br><span class="warn">整天未打卡 '+dates25.length+' 天<br>'+dates25.join('、')+'</span>':'';
+  const flag='<strong class="'+(done?'pass':'warn')+'">'+p.state+'</strong>'+missing25;
   const action='<td><button class="rowbtn" onclick="openProfile(this.closest(\'tr\').dataset.id)">'+(p.issued||monthValue()<'2026-12'?'查看':'設定／核對')+'</button></td>';
   const start='<tr data-id="'+esc(id)+'"><td class="name">'+esc(e.employeeName)+'</td><td>'+esc(e.pool)+'</td>';
   if(checking)return start+'<td class="details">'+(p.leaves.map(x=>esc(labelLeave(x))).join('<br>')||'無')+'</td><td>'+p.days+'</td><td>'+p.pending+'</td><td class="details">'+(p.alerts.map(esc).join('<br>')||'—')+'</td><td>'+p.adjust+'</td><td>'+flag+'<br>'+esc(d?.by||'')+'</td>'+action+'</tr>';
   const other=d?d.other:[...activeFixed(id),...tempsOf(id)];
-  return start+'<td>'+money(v.basic)+'</td><td>'+money(v.overtime)+'</td>'+keys.map(k=>'<td>'+charge(v,k)+'</td>').join('')+'<td>'+p.days+'</td><td>'+(p.changed?'需重核':d||v.leaveDeduction?money(v.leaveDeduction):hmLines(p.leaves).length?'待核':'$0')+'</td><td>'+money(v.temp+v.fixed)+'</td><td class="memo">'+other.map(x=>esc(x.note||x.title)).join('<br>')+'</td><td class="net">'+(v.issue||!done?'待核':money(value))+'</td><td>'+flag+'</td>'+action+'</tr>'
+  return start+'<td>'+money(v.basic)+'</td><td>'+money(v.overtime)+'</td>'+keys.map(k=>'<td>'+charge(v,k)+'</td>').join('')+'<td>'+p.days+'</td><td>'+previewPay25(p,m,v.basic)+'</td><td>'+money(v.temp+v.fixed)+'</td><td class="memo">'+other.map(x=>esc(x.note||x.title)).join('<br>')+'</td><td class="net">'+(v.issue||!done?'待核':money(value))+'</td><td>'+flag+'</td>'+action+'</tr>'
  }).join('')||'<tr><td colspan="'+(checking?9:17)+'">目前沒有符合條件的人員</td></tr>';
  el('peopleCount').textContent=all.length;el('netTotal').textContent=money(net);el('pendingTotal').textContent=n+' 人';
  el('counts').textContent=checking?'顯示 '+list.length+'／'+all.length+' 人 ｜ 已核對或發放 '+all.filter(e=>['已核對','已發放'].includes(info(e.employeeId).state)).length+' 人 ｜ 待審 '+all.reduce((s,e)=>s+info(e.employeeId).pending,0)+' 筆。整日無打卡紀錄需另查班表。':'金額請點「設定／核對」輸入，未核對不列入實領合計。';
@@ -544,10 +557,10 @@ function openProfile(id){
  el('pBasic').value=v.basic;fillCfg(m.salaryId?m:profileOf(id));
  el('defaults').checked=false;
  el('events').textContent=p.leaves.map(labelLeave).join('　／　')||'本月無請假紀錄';
- el('alerts').textContent=[...p.alerts,p.pending?'尚有待審或未知狀態，請先處理。':'',p.changed?'級距、出勤或假單已變更，請重新核對。':'',!d&&m.leaveDeduction?'原有請假扣款 '+money(m.leaveDeduction)+'，請核對差額，舊金額不重複加入。':''].filter(Boolean).join(' ｜ ');
+ el('alerts').textContent=[...p.alerts,p.pending?'尚有待審或未知狀態，請先處理。':'',p.changed?'舊結算或資料異動，請重新核對。':'',!d&&m.leaveDeduction?'上次已存扣款 '+money(m.leaveDeduction)+'，請核對差額，舊金額不重複加入。':''].filter(Boolean).join(' ｜ ');
  el('history').textContent=(d?.history||[]).map(x=>[x.at,x.by,'扣款 '+money(x.total),...x.rows.filter(l=>l.reason).map(l=>l.date+' '+l.reason+' '+money(l.amount))].join('　')).join(' ／ ')||'尚無前次核對紀錄';
  el('deduct').innerHTML=edit.lines.map((x,i)=>{
-  const old=d?.rows.find(y=>y.id===x.id&&y.date===x.date&&y.type===x.type&&y.days===x.days);
+  const old=matchPay25(x,d);
   return '<div class="adjust"><span>'+esc(labelLeave(x))+'</span><b></b><input type="number" min="0" aria-label="實際扣款" placeholder="'+(hmFactor(x)?'依試算':'須核定')+'" value="'+esc(old?.actual??'')+'"><input maxlength="100" placeholder="調整原因（老師可見）" value="'+esc(old?.reason||'')+'"></div>'
  }).join('');
  for(const g of ['additions','manual','other'])el(g).replaceChildren();
@@ -567,13 +580,14 @@ function quote(){
  const leave=calc.total+hmSum(rows('manual')),plus=hmSum(rows('additions')),other=hmSum(rows('other'));
  const net=basic+plus-leave-other-fixedTotal(selected.employeeId)-num(el('pLaborEmployee').value)-num(el('pHealthEmployee').value);
  const incomplete=a.some(x=>!hmFactor(x)&&x.actual==null)||!Number.isFinite(net)||keys.some(k=>amountField(k).value==='')||!updateQuote();
- el('preview').textContent=incomplete?'請補齊金額及投保資料':'加項 '+money(plus)+'　請假扣款 '+money(leave)+'　代扣 '+money(other)+'　實領 '+money(net);
+ el('preview').textContent=incomplete?'請補齊金額及投保資料':'加項 '+money(plus)+'　請假扣款 '+money(leave)+'　代扣 '+money(other)+(edit.p.missingDates?.length?'　暫估實領 ':'　實領 ')+money(net);
  return net
 }
 function closeProfile(){if(!busy){document.querySelector('main').inert=false;edit=null;el('profileModal').classList.remove('show')}}
 async function saveProfile(){
  if(busy||edit.readonly||edit.p.pending)return;
  if(!updateQuote())return alert(el('payHint').textContent);
+ if(edit.p.missingDates?.length&&!confirm('以下日期整天未打卡，未自動扣薪：'+edit.p.missingDates.join('、')+'。若未查明請按取消，先至出缺勤統計補正或處理假單。已查證並繼續核對？'))return;
  const a=adjustments(),m=edit.m;
  if(a.some(x=>x.actual==null?!hmFactor(x):!x.reason||!Number.isSafeInteger(x.actual)||x.actual<0))return alert('人工核定請輸入整數金額及原因。免扣請填 0。');
  if(['pBasic',...keys.map(k=>amountField(k).id)].some(id=>el(id).value===''||!Number.isSafeInteger(+el(id).value)||+el(id).value<0))return alert('請核對薪資與六項負擔金額。');
