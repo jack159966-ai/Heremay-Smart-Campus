@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>訊息中心 v1.6.0｜2026-12-30</title>
+  <title>訊息中心 v1.6.1｜2026-12-30</title>
   <style>
     :root{--blue:#4774b3;--ink:#23344e;--muted:#728096;--line:#d8e4f2;--bg:#edf5fc;--card:#fff;--new:#fff9e9}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
@@ -20,11 +20,22 @@
   <header><h1>🔔 訊息中心</h1><button class="back" onclick="goBack()">返回</button></header>
   <div class="person" id="person"></div>
   <div class="toolbar"><span class="count" id="count">讀取中…</span><button class="action" id="allRead" onclick="markAllRead()" hidden>全部已讀</button><button class="action" id="history" type="button" aria-pressed="false" onclick="toggleReadMessages()">查看已讀</button></div>
+  <button hidden id="retry161" class="action" onclick="retryReads()">重新核對已讀</button>
+  <div id="receipt161" role="status" style="color:#086352;font-weight:bold;margin:10px 0"></div>
   <section class="list" id="list"><div class="loading">正在讀取訊息…</div></section>
-  <div style="text-align:center;color:#728096;font-size:12px;margin-top:20px">v1.6.0｜2026-12-30</div>
+  <div style="text-align:center;color:#728096;font-size:12px;margin-top:20px">v1.6.1｜2026-12-30</div>
 </main>
 <style>.label33{display:inline-block;background:#e0eff6;color:#20597a;padding:3px 9px;border-radius:9px;margin-right:6px;font-size:14px}.orange33{background:#fff0d6;color:#894000}.red33{background:#ffe3e4;color:#98242e}.ack33,#submit33{background:#076857;color:white;margin:8px 6px 0 0}#check33{max-width:min(92vw,420px);border:0;border-radius:18px;color:#153952;padding:22px}#check33::backdrop{background:#11283f99}#check33 input{display:block;width:100%;padding:12px;border:1px solid #bcc8d8;border-radius:10px;font-size:18px}#error33{color:#994326}</style>
-<dialog id="check33"><form onsubmit="accept33(event)"><strong id="topic33"></strong><p>確認後停止後續提醒。缺卡仍須另行補正。</p><p role="status" id="error33"></p><button type="button" onclick="if(!busy33)$33('check33').close()">取消</button><button id="submit33" type="submit">確認收到</button></form></dialog>
+<style>
+#check33{box-sizing:border-box;width:min(92vw,420px);padding:22px;line-height:1.55;overflow-wrap:anywhere}
+#topic33{font-size:21px}#hint161{font-size:17px;margin:14px 0 20px}
+#check33 footer{display:grid;grid-template-columns:2fr 3fr;gap:12px}
+#check33 button,.item button.ack33{min-height:52px;border:0;border-radius:14px;font-size:18px;font-weight:700;padding:10px 6px;width:100%;margin:0}
+#check33 button[type=button]{color:#203f60;background:#eaf0f6}
+#check33 button:disabled{opacity:.6}
+.item button.ack33{margin-top:12px;background:#086858;color:white}
+#retry161[hidden]{display:none}
+</style><dialog aria-labelledby="topic33" aria-describedby="hint161" id="check33"><form onsubmit="accept33(event)"><strong id="topic33"></strong><p id="hint161"></p><p role="status" id="error33"></p><footer><button type="button" onclick="if(!busy33)$33('check33').close()">取消</button><button id="submit33" type="submit">確認收到</button></footer></form></dialog>
 <script src="./notification-read-sync.js?v=1.0.0"></script>
 <script>
   const PARAMS = Object.fromEntries(new URLSearchParams(location.search).entries());
@@ -55,19 +66,41 @@
   let pendingReads=stored('.reads',[]);
   function saveItems(){save('.items',{items,updatedAt:Date.now()});}
   function applyPending(){pendingReads=stored('.reads',[]);items.forEach(x=>{if(pendingReads.includes(x.id))x.isRead=true;});}
-  function queueRead(id){if(!pendingReads.includes(id))pendingReads.push(id);save('.reads',pendingReads);const x=items.find(v=>v.id===id);if(x)x.isRead=true;saveItems();render(0);}
+  function queueRead(id){pendingReads=pendingList();if(!pendingReads.includes(id))pendingReads.push(id);save('.reads',pendingReads);const x=items.find(v=>v.id===id);if(x)x.isRead=true;saveItems();render(0);}
+  let verifiedIds=null, retrying=false;
+  function pendingList(){return [...new Set(stored('.reads',[]))]}
+  function dropReads(ids){
+    pendingReads=pendingList().filter(id=>!ids.has(id));save('.reads',pendingReads);
+  }
+  function reconcile(){
+    verifiedIds=new Set(items.map(x=>x.id));
+    dropReads(new Set(items.filter(x=>x.isRead===true).map(x=>x.id)));
+    applyPending();
+  }
+  function readStatus(){
+    if(!pendingReads.length)return '';
+    if(!verifiedIds)return '｜正在核對 '+pendingReads.length+' 筆已讀紀錄';
+    const n=pendingReads.filter(id=>verifiedIds.has(id)).length,other=pendingReads.length-n;
+    return (n?'｜'+n+' 筆已讀'+(syncingReads?'同步中':'待同步'):'')+(other?'｜'+other+' 筆舊紀錄未在本次清單中，已保留':'');
+  }
+  async function retryReads(){
+    if(retrying||loading||syncingReads)return;
+    retrying=true;render();
+    try{await load()}finally{retrying=false;render()}
+  }
   async function flushReads(){
-    if(syncingReads||!pendingReads.length)return;
-    syncingReads=true;
+    if(syncingReads||!verifiedIds||!pendingReads.length)return;
+    syncingReads=true;render();
     try{
-      for(const id of [...pendingReads]){
+      for(const id of pendingList()){
+        if(!verifiedIds.has(id)||!pendingList().includes(id))continue;
         try{
-          const result=await api('markRead',{notificationId:id});
-          if(result.notificationId&&result.notificationId!==id)continue;
-          pendingReads=stored('.reads',[]).filter(v=>v!==id);save('.reads',pendingReads);
-        }catch(e){console.warn('已讀回傳待重試',e.message)}
+          const r=await api('markRead',{notificationId:id});
+          if(r.notificationId!==id)continue;
+          dropReads(new Set([id]));render();
+        }catch(err){console.warn('已讀同步暫停',err.message);break}
       }
-    }finally{syncingReads=false;render();}
+    }finally{syncingReads=false;render()}
   }
   const MEDIA_INBOX='https://heremay-8t.myqnapcloud.com:9444/admin.html';
   document.getElementById('person').textContent = identity.name ? identity.name + ' 的訊息' : '我的訊息';
@@ -90,7 +123,7 @@
     try{
       const r=await api('list',{limit:200});
       items=r.items||[];generalVerified=true;messageSyncNote='已同步 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});
-      applyPending();saveItems();
+      reconcile();saveItems();
       render(r.unread||0);
       notifyNewest(loadedOnce);
       loadedOnce=true;
@@ -109,7 +142,8 @@
   function render(unread){
     const unreadItems=items.filter(x=>!x.isRead&&x.source!=='私訊');
     unread=unreadItems.length+Object.values(sourceCounts).filter(n=>n>0).length;
-    document.getElementById('count').textContent=(unread?'未讀 '+unread+' 則':(generalVerified?'目前沒有未讀訊息':'一般通知尚未確認'))+'｜'+messageSyncNote+(pendingReads.length?'｜'+pendingReads.length+' 筆已讀待回傳，將自動重試':'');
+    document.getElementById('count').textContent=(unread?'未讀 '+unread+' 則':(generalVerified?'目前沒有未讀訊息':'一般通知尚未確認'))+'｜'+messageSyncNote+readStatus();
+    const retry=document.getElementById('retry161');retry.hidden=!pendingReads.length;retry.disabled=syncingReads||retrying;
     try{save('.homeUnread',{state:{general:unreadItems.length,...sourceCounts},updatedAt:Date.now()})}catch(error){}
     document.getElementById('allRead').hidden=!unreadItems.length;
     const box=document.getElementById('list');
@@ -144,6 +178,7 @@
   function ask33(id){
     if(busy33)return;
     const x=items.find(y=>y.id===id);if(!x)return;
+    $33('hint161').textContent=x.source==='打卡提醒'?'確認後停止這則提醒。如有缺卡，仍需另行補正。':x.source==='推播測試'||/通知測試/.test(x.title)?'確認收到後，這次測試就會停止提醒。':'確認收到後，這則通知就會停止提醒。';
     target33=id;$33('topic33').textContent=x.title;
     $33('error33').textContent='';
     const g=grant33();
@@ -169,7 +204,9 @@
       if(!result.ok||result.id!==id)throw Error('尚未確認，請檢查帳號與訊息中心部署版本');
       const item=items.find(y=>y.id===id);
       if(item){item.priority=item.priority.split('・')[0]+'・已確認';item.isRead=true}
-      $33('check33').close();render();load()
+      dropReads(new Set([id]));saveItems();
+      $33('receipt161').textContent='✓ 已確認收到「'+$33('topic33').textContent+'」，這則通知已停止提醒。';
+      $33('check33').close();render();$33('receipt161').scrollIntoView({block:'nearest'});load()
     }catch(err){$33('error33').textContent=err.message+'。請重新整理核對。'}
     finally{busy33=false;$33('submit33').disabled=false}
   }
@@ -276,12 +313,13 @@
     items=cached.items;generalVerified=true;messageSyncNote='暫存 '+new Date(cached.updatedAt).toLocaleString('zh-TW')+'，背景更新中';applyPending();render(0);loadedOnce=true;
     document.getElementById('count').textContent+='（快取，更新中…）';
   }
-  window.addEventListener('pageshow',()=>{applyPending();render();flushReads();refreshPrivate();load();});
+  window.addEventListener('pageshow',()=>{applyPending();render();refreshPrivate();load();});
   render();refreshPrivate();load();
   setInterval(()=>{if(!document.hidden){refreshPrivate();load();}},30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshPrivate();load();}});
 </script>
 </body>
 </html>
+
 
 
