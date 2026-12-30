@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v2.3.6</title>
+<title>和美智慧校園｜薪資計算 v2.4.0</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -125,7 +125,7 @@ main,
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>v2.3.6｜薪資、加項、勞健保、請假扣款與代扣</p></div>
+  <div><h1>薪資計算</h1><p>v2.4.0｜薪資、加項、勞健保、請假扣款與代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -174,10 +174,10 @@ main,
 <section class="block"><h4>薪資與加項</h4><label>薪資（元）　<input id="pBasic" type="number" min="0"></label>
 <div id="additions"></div><button class="light" onclick="line('additions')">＋ 新增加項</button></section>
 <section class="block"><h4>本月請假及打卡核對</h4><div id="events"></div><details><summary>歷次核對紀錄</summary><div id="history"></div></details><p id="alerts" class="warn"></p>
-<p>事假全扣，病假與生理假扣半薪。每月按 30 天，<strong>整月加總後四捨五入，明細以整元顯示。</strong>打卡異常不自動扣薪。</p>
+<p>事假含家庭照顧假全扣，公傷病假不扣薪，病假與生理假扣半薪。每月按 30 天，<strong>整月加總後四捨五入，明細以整元顯示。</strong>打卡異常不自動扣薪。</p>
 <div class="adjust"><strong>假單</strong><strong>試算</strong><strong>實扣（留空依試算）</strong><strong>調整原因（老師可見）</strong></div>
 <div id="deduct"></div><div id="manual"></div><button class="light" onclick="line('manual')">＋ 補登請假扣款</button></section>
-<section class="block"><h4>其他代扣</h4><div id="other"></div><button class="light" onclick="line('other')">＋ 新增代扣</button></section>
+<section class="block"><h4>其他代扣</h4><button type="button" class="light" onclick="if(confirm('僅限已核實同一事故、同一期間的可抵充金額，請勿重複列計。'))line('other',{title:'職災給付抵充'})">＋ 職災給付抵充</button><div id="other"></div><button class="light" onclick="line('other')">＋ 新增代扣</button></section>
 <div class="deduction-box" id="paySetup">
 <h4>投保與提繳設定</h4>
 <label><input type="checkbox" id="auto"> 自動帶入雙方負擔（一般受僱、勞保＋就保、勞退新制）</label>
@@ -477,7 +477,7 @@ function filteredEmployees(){
 }
 // Units of 1/120 of a dollar. Round only the combined monthly amount.
 function hmApproved(l){return ['已核准','自動成立'].includes(l.status)}
-function hmFactor(l){return l.type==='事假'?2:['病假','生理假'].includes(l.type)?1:0}
+function hmFactor(l){return ['事假','家庭照顧假'].includes(l.type)?2:['病假','生理假'].includes(l.type)?1:0}
 function hmPending(l){return !hmApproved(l)&&!['已取消','已駁回','駁回'].includes(l.status)}
 function hmSource(a){return JSON.stringify(a.map(x=>[x.id,x.date,x.period,x.type,x.days,x.hours,x.status]))}
 function hmTotal(rows,basic){
@@ -499,7 +499,7 @@ function info(id){
  return {...p,ok,pending,state,issued,changed,days:ok.reduce((s,x)=>s+x.days,0),adjust:d?d.rows.filter(x=>x.actual!=null).length+d.manual.length:0}
 }
 function toggleCheck(){checking=!checking;render()}
-function labelLeave(x){return [x.date.slice(5),x.period,x.type,x.days+'天',x.status].join(' ')}
+function labelLeave(x){return [x.date.slice(5),x.period,x.type,x.period.includes('–')?x.hours+'小時':x.days+'天',x.status].join(' ')}
 function render(){
  const body=el('salaryBody'),filter=el('reviewFilter');
  el('mode').textContent=checking?'返回薪資大表':'全園請假核對表';

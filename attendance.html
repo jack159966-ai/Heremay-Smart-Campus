@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>和美智慧校園｜差勤管理 v2.12.14</title>
+  <title>和美智慧校園｜差勤管理 v2.13.0</title>
   <style>
     :root{
       --bg:#f4f9ff;--card:#fff;--blue:#438fd1;--blue2:#75b9e8;--ink:#2f3f4b;
@@ -81,7 +81,7 @@
   <header class="top">
     <div class="title"><h1>差勤管理</h1><p>和美智慧校園｜員工個人頁面</p></div>
     <button class="back" onclick="goBack()">← 返回</button>
-    <span class="version">v2.12.14｜2026-12-12｜開頁自動定位</span>
+    <span class="version">v2.13.0｜補登與小時假</span>
   </header>
 
   <section class="card who">
@@ -134,15 +134,25 @@
 
   <section class="card panel active" id="leavePanel">
     <div class="section-title"><h2>🗓️ 月曆選擇請假日</h2><span class="tag">可多選日期</span></div>
-    <div class="calendar-head"><button class="month-btn" onclick="changeMonth(-1)">‹</button><div class="month-title" id="monthTitle"></div><button class="month-btn" onclick="changeMonth(1)">›</button></div>
+    <details id="desk13" hidden style="background:#eef7ff;padding:14px;border-radius:16px;margin-bottom:14px"><summary style="cursor:pointer;font-weight:bold">主管專用｜代登、審核與變更假別</summary>
+<p class="hint">依下方月曆月份顯示。代登請選老師，再使用月曆及下方表單。確認後直接生效。</p>
+<select class="input" id="target13"></select><div id="rows13" style="max-height:340px;overflow:auto"></div>
+</details><div class="calendar-head"><button class="month-btn" onclick="changeMonth(-1)">‹</button><div class="month-title" id="monthTitle"></div><button class="month-btn" onclick="changeMonth(1)">›</button></div>
     <div class="week"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
     <div class="calendar" id="calendar"></div>
     <p id="calendarRosterStatus" role="status"></p>
     <div class="selected-list" id="selectedList"></div>
     <div class="form-row">
-      <select class="input" id="leaveType"><option value="特休">特休</option><option value="事假">事假</option><option value="病假">病假</option><option value="公假">公假</option><option value="婚假">婚假</option><option value="產假">產假</option><option value="陪產檢及陪產假">陪產檢及陪產假</option><option value="喪假">喪假</option><option value="補休">補休</option><option value="考試週補休">考試週補休</option></select>
+      <select class="input" id="leaveType"><option value="特休">特休</option><option value="事假">事假</option><option value="病假">病假</option><option>公傷病假</option><option value="公假">公假</option><option value="婚假">婚假</option><option value="產假">產假</option><option value="陪產檢及陪產假">陪產檢及陪產假</option><option value="喪假">喪假</option><option value="補休">補休</option><option value="考試週補休">考試週補休</option></select>
       <select class="input" id="period"><option value="全天">全天</option><option value="上午">上午</option><option value="下午">下午</option></select>
-      <textarea class="input wide" id="reason" rows="2" placeholder="其他假別請簡述原因；特休可不填"></textarea>
+      <div class="wide" style="grid-column:1/-1;line-height:2">
+<label id="famBox" hidden><input type="checkbox" id="fam13"> 本次為家庭照顧假（含在事假內）</label>
+<div id="bal13" class="hint"></div>
+<div id="spanBox" hidden><label><input type="checkbox" id="hour13"> 按小時請假</label>
+<div id="times13" hidden><input type="time" id="start13" value="08:00"> 至 <input type="time" id="end13" value="10:00"><br>先從月曆選日期及任一時段，再填起訖。送出以此處為準，請勿含休息時間。</div></div>
+<label><input type="checkbox" id="urgent13"> 緊急請假，已聯絡主管</label>
+<div class="hint">補登請在事發後 7 天內送出，跨月可辦。逾期請聯絡主管。人數額滿仍可送審。</div>
+</div><textarea maxlength="180" class="input wide" id="reason" rows="2" placeholder="其他假別請簡述原因；特休可不填"></textarea>
     </div>
     <button class="apply" onclick="submitLeave()">送出請假</button>
     <div class="my-leave-box">
@@ -205,6 +215,10 @@
 </div>
 <div class="toast" id="toast"></div>
 <script>
+  var deskData=null,ready13=false,busy13=false;
+  by13('target13').onchange=()=>{selectedDates.clear();reset13();renderCalendar()};
+  by13('desk13').ontoggle=()=>{if(!by13('desk13').open&&hmTarget()){by13('target13').value='';by13('target13').onchange()}};
+  by13("leaveType").addEventListener('change',reset13);by13('hour13').onchange=by13('start13').onchange=by13('end13').onchange=show13;
   const SERVICE_URL = 'https://script.google.com/macros/s/AKfycbzQIkRS3hLLiDMQj6WV6SyeEmFHO80f_Sl9qHciPkWpXZfuzggmfdTRLjtbvhhMZ624Zw/exec';
   const PASSKEY_API_BASE = 'https://heremay-passkey-backend-943533867342.asia-east1.run.app';
   const ATTENDANCE_SESSION_KEY = 'heremay.attendanceAreaGrant';
@@ -680,7 +694,7 @@
     }
     if(force||oldId!==newId){
       cloudReady=false;
-      cloudMyLeaves=[];
+      cloudMyLeaves=[];ready13=false;deskData=null;draw13();
       campusCalendar=null;calendarMonth='';
       cloudSharedLeaves=[];
       cloudPunches=[];
@@ -814,12 +828,19 @@
   function currentMinutesLocal(){
     const d=new Date(); return d.getHours()*60+d.getMinutes();
   }
+  function hourlyPunch13(plan,now,entry){
+    return plan!=null&&cloudMyLeaves.some(r=>{
+      if(r.date!==todayKey()||!['已核准','自動成立'].includes(r.status)||!r.period.includes('–'))return false;
+      const [a,b]=r.period.split('–').map(x=>timeToMinutesLocal(x));
+      return entry?a<=plan&&plan<b&&now>=plan&&now<=b:a<plan&&plan<=b&&now>=a&&now<=plan;
+    });
+  }
   function selectedHalfDayLeave(){
     const today=todayKey(), id=String(employeeKey());
     return sharedLeaves().find(x=>
       String(x.date||'')===today &&
       String(x.employeeId||'')===id &&
-      !['已取消','駁回','已駁回'].includes(String(x.status||'')) &&
+      ['已核准','自動成立'].includes(x.status) &&
       ['上午','下午'].includes(String(x.period||''))
     )||null;
   }
@@ -835,13 +856,13 @@
     const so=timeToMinutesLocal(String(s.scheduledOut||'').slice(0,5));
 
     if(kind==='in'||kind==='dutyIn'){
-      if(leave&&leave.period==='上午')return{abnormal:false,overtime:false};
+      if(hourlyPunch13(si,now,true)||leave&&leave.period==='上午')return{abnormal:false,overtime:false};
       if(si!==null&&now<si-early)return{abnormal:true,overtime:false,type:'過早上班打卡',scheduled:s.scheduledIn};
       if(si!==null&&now>si+late)return{abnormal:true,overtime:false,type:'延後上班打卡',scheduled:s.scheduledIn};
     }
 
     if(kind==='out'||kind==='dutyOut'){
-      if(leave&&leave.period==='下午')return{abnormal:false,overtime:false};
+      if(hourlyPunch13(so,now,false)||leave&&leave.period==='下午')return{abnormal:false,overtime:false};
       if(s.flexibleOut)return{abnormal:false,overtime:false};
 
       if(so!==null){
@@ -1250,7 +1271,7 @@ function renderPersonalBalances(){
       !['已取消','駁回','已駁回'].includes(x.status)
     );
   }
-  function myActiveLeaveOn(date){
+  function myActiveLeaveOn(date){if(hmTarget())return deskData.rows.find(r=>r.date===date&&String(r.employeeId)===hmTarget());
     const id=String(employeeKey());
     return sharedLeaves().find(x=>
       String(x.date||'')===String(date||'')&&
@@ -1316,7 +1337,7 @@ function renderPersonalBalances(){
         const mark=document.createElement('span');mark.className='mark '+leaveCountClass(rows.length);
         mark.textContent=rows.length?rows.length+' 筆':'✓';button.append(mark);
       }
-      button.disabled=q.off&&!rows.length;
+      button.disabled=q.off&&!rows.length&&!hmTarget();
       button.onclick=()=>selectDate(key);calendar.append(button);
     }
     renderSelected();
@@ -1340,7 +1361,7 @@ function renderPersonalBalances(){
     }
     if(!rows.length)dayLeavePeople.textContent=ready?'當天無有效假單。':'全園名單尚未取得。';
     for(const [label,el,remaining] of [['上午',amQuota,q.am],['下午',pmQuota,q.pm]]){
-      const availability=q.locked?'已鎖定特休':remaining<=0?'暫停受理特休':`特休可再 ${remaining} 人`;
+      const availability=q.locked?'特休須覆核':remaining<=0?'特休轉主管審核':`特休可再 ${remaining} 人`;
       el.textContent=`${pool}${label}：${availability}`;
       el.className=remaining<=0?'quota-warn':'quota-ok';
     }
@@ -1350,7 +1371,7 @@ function renderPersonalBalances(){
     const choiceBox=document.getElementById('periodChoiceBox');
     const alreadyNote=document.getElementById('alreadyLeaveNote');
 
-    if(q.off){
+    if(q.off&&!hmTarget()){
       modalDate.textContent=key+"｜全園請假狀況";
       choiceBox.style.display="none";alreadyNote.style.display="none";
     }else if(mine){
@@ -1366,10 +1387,7 @@ function renderPersonalBalances(){
         alreadyNote.style.display='none';
         alreadyNote.textContent='';
       }
-      const annual=leaveType.value==='特休';
-      fullDayChoice.disabled=annual&&annualPeriodUnavailable(q,'全天');
-      amChoice.disabled=annual&&annualPeriodUnavailable(q,'上午');
-      pmChoice.disabled=annual&&annualPeriodUnavailable(q,'下午');
+      fullDayChoice.disabled=amChoice.disabled=pmChoice.disabled=false;
     }
   }
   function annualPeriodUnavailable(q,p){
@@ -1379,11 +1397,7 @@ function renderPersonalBalances(){
     const mine=myActiveLeaveOn(pendingDate);
     if(mine){toastMsg(`這一天已有您送出的${mine.type}（${mine.period}），不能重複申請`);hidePeriodModal();return}
     const q=availability(pendingDate);
-    if(q.off)return;
-    if(leaveType.value==='特休'&&annualPeriodUnavailable(q,p)){
-      toastMsg(q.locked?'該日已鎖定特休':q.people>=annualStaffingLimit?'當日已達 3 人請假，暫停受理特休':'該時段特休名額已滿');
-      return;
-    }
+    if(q.off&&!hmTarget())return;
     period.value=p;
     selectedDates.set(pendingDate,p);
     hidePeriodModal();
@@ -1392,12 +1406,75 @@ function renderPersonalBalances(){
   }
   function hidePeriodModal(){periodModal.classList.remove('show')}
   function closePeriodModal(e){if(e.target.id==='periodModal')hidePeriodModal()}
-  function renderSelected(){selectedList.innerHTML='';[...selectedDates.entries()].sort().forEach(([d,p])=>{const el=document.createElement('div');el.className='selected-item';el.innerHTML=`<div><strong>${d}</strong><span>${p}</span></div><button class="remove" onclick="removeDate('${d}')">移除</button>`;selectedList.append(el)})}
+  function renderSelected(){selectedList.innerHTML='';[...selectedDates.entries()].sort().forEach(([d,p])=>{const el=document.createElement('div');el.className='selected-item';el.innerHTML=`<div><strong>${d}</strong><span>${p}</span></div><button class="remove" onclick="removeDate('${d}')">移除</button>`;selectedList.append(el)});show13()}
   function removeDate(d){selectedDates.delete(d);renderCalendar()}
+  function by13(id){return document.getElementById(id)}
+  function hmTarget(){return deskData?by13('target13').value:''}
+  function pay13(id){return deskData.paid.includes(String(id))?'（已存月薪，確認後須重核薪資）':''}
+  function reset13(){for(const id of ['fam13','hour13','urgent13'])by13(id).checked=false;show13()}
+  function show13(){
+    const t=leaveType.value,f=t==='事假';
+    by13('famBox').hidden=!f;by13('spanBox').hidden=!['事假','病假'].includes(t);
+    by13('times13').hidden=!by13('hour13').checked;
+    if(document.querySelectorAll)document.querySelectorAll('#selectedList .selected-item span').forEach((el,i)=>{const item=[...selectedDates.entries()].sort()[i];if(item)el.textContent=by13('hour13').checked?by13('start13').value+'–'+by13('end13').value:item[1]});
+    const y=String([...selectedDates.keys()][0]||todayKey()).slice(0,4);
+    let all=112,fam=56;
+    for(const r of cloudMyLeaves||[]){
+      if(!String(r.date).startsWith(y+'-')||!['事假','家庭照顧假'].includes(r.type)||['已取消','已駁回','駁回'].includes(r.status))continue;
+      const h=Number(r.hours)||r.days*8;all-=h;if(r.family||r.type==='家庭照顧假')fam-=h;
+    }
+    by13('bal13').textContent=f&&!hmTarget()&&ready13?y+' 年事假剩 '+Math.max(0,all)+' 小時，其中家庭照顧假可用 '+Math.max(0,Math.min(fam,all))+' 小時（含待審預留）':'';
+    document.querySelector('#leavePanel .apply').textContent=hmTarget()?'主管代登並立即生效':'送出請假';
+  }
+  function draw13(){
+    const sel=by13('target13'),box=by13('rows13');
+    if(sel.value)selectedDates.clear();
+    by13('desk13').hidden=!deskData;box.replaceChildren();sel.replaceChildren(new Option('本人申請',''));
+    if(!deskData)return;
+    for(const [id,name] of deskData.people)sel.add(new Option(name+' ・ '+id,id));
+    for(const r of deskData.rows){
+      const line=document.createElement('div');line.style='border-top:1px solid #cbddeb;padding:12px 0;line-height:1.8';
+      line.textContent=[r.date,r.employeeName,r.family?'家庭照顧假':r.type,r.period,r.status,r.reason].join(' ・ ');
+      const controls=document.createElement('div');line.append(controls);box.append(line);
+      const button=(name,action)=>{const b=document.createElement('button');b.textContent=name;b.className='sync-btn';b.onclick=action;controls.append(b)};
+      if(r.status==='待審核'){
+        button('核准',()=>act13(r,'可核准'));button('請補件',()=>act13(r,'請補件'));
+        if(!r.family&&!['家庭照顧假','公傷病假'].includes(r.type))button('不核准',()=>act13(r,'不宜核准'));
+      }else if(['自動成立','已核准'].includes(r.status)){
+        const types=leaveType.cloneNode(true);types.removeAttribute('id');types.value=r.type;controls.append(types);
+        button('變更假別',()=>act13(r,'',types.value));
+      }
+    }
+  }
+  async function act13(r,decision,type){
+    if(busy13||!cloudReady)return;
+    const target=String(r.employeeId),family=!decision&&type==='事假'&&confirm('符合家庭照顧假嗎？取消代表一般事假。');
+    const why=prompt(decision==='請補件'?'請說明須補充的資料，並聯絡老師':decision==='不宜核准'?'請填具體原因，不能只因滿額拒絕':decision?'審核備註':'請填改假原因',decision==='可核准'?'已核對':'');
+    if(!why?.trim()||why.length>150)return toastMsg('請填 1 至 150 字說明');
+    const pay=decision&&decision!=='可核准'?'':pay13(target);
+    if(!confirm(r.employeeName+' '+r.date+' '+r.period+' '+r.type+' → '+(decision||(family?'家庭照顧假':type)+'，已取得本人同意並立即生效')+pay))return;
+    busy13=true;
+    try{
+      const opt=decision?{review:r.leaveId,decision,why:why+(pay?' 確認重核薪資':'')}:{target,why,change:r.leaveId,before:r.type,rev:r.rev,consent:true,confirmPay:!!pay,family,span:r.period};
+      const result=await homepageAttendanceRequest('submitLeave',{payload:{date:r.date,type:type||r.type,period:r.period.includes('–')?'全天':r.period,reason:'HM13|'+JSON.stringify(opt)}},60000);
+      if(!result.ok)throw Error(result.message);
+      await loadCloudData(true);toastMsg(decision==='請補件'?'保留待審，請通知老師':'已更新'+pay);
+    }catch(e){toastMsg(e.message)}finally{busy13=false}
+  }
   function submitLeave(){
     if(pendingCloudAction){toastMsg('請假正在處理，請稍候');return}
     if(!selectedDates.size){toastMsg('請先從月曆選擇日期');return}
-    const type=leaveType.value,reasonText=reason.value.trim();
+    if(!ready13||!cloudReady)return toastMsg('請先同步新版差勤後端');
+    const type=leaveType.value,why=reason.value.trim(),target=hmTarget(),family=type==='事假'&&by13('fam13').checked,urgent=by13('urgent13').checked;
+    const span=['事假','病假'].includes(type)&&by13('hour13').checked?by13('start13').value+'–'+by13('end13').value:'';
+    const dates=[...selectedDates.keys()];
+    if(span){const [a,b]=span.split('–').map(x=>Date.parse('2000-01-01T'+x+'Z')),n=(b-a)/3600000;if(!Number.isInteger(n)||n<1||n>8)return toastMsg('請選 1 至 8 整小時')}
+    if(!target&&dates.some(d=>Date.parse(todayKey())-Date.parse(d)>604800000))return toastMsg('逾 7 天請主管代登');
+    if(!why&&(target||urgent||type!=='特休'||dates.some(d=>d<todayKey())))return toastMsg('請填寫原因');
+    if(target&&(!by13('desk13').open||dates.some(d=>!d.startsWith(calendarMonth))))return toastMsg('請展開主管區，只選本月日期');
+    if(target&&!confirm('代登立即生效：'+by13('target13').selectedOptions[0].text+' '+type+(family?'（家庭照顧）':'')+' '+dates.map(d=>d+' '+(span||selectedDates.get(d))).join('、')+pay13(target)))return;
+    if(!target&&type==='特休'&&dates.some(d=>annualPeriodUnavailable(availability(d),selectedDates.get(d)))&&!confirm('部分日期已額滿或鎖定，仍要送主管審核嗎？'))return;
+    const reasonText='HM13|'+JSON.stringify({why,target,span,family,urgent,confirmPay:!!target&&deskData.paid.includes(target)});
     if(type!=='特休'&&!reasonText){toastMsg('其他假別請填寫申請原因');return}
     if(!requireHomepageAttendance()){toastMsg('登入已逾時，請返回登入首頁重新登入');return}
     return submitLeaveQueue([...selectedDates.entries()],type,reasonText,0,[]);
@@ -1405,10 +1482,10 @@ function renderPersonalBalances(){
   async function submitLeaveQueue(items,type,reasonText,index,results){
     if(index>=items.length){
       selectedDates.clear();
-      reason.value='';
+      reason.value='';reset13();
       await loadCloudData(true);
       renderMyLeaves();
-
+      if(JSON.parse(reasonText.slice(5)).target)return toastMsg('主管代登已生效，請核對薪資');
       const hasStaffingReview=(results||[]).some(r=>r&&r.staffing&&r.staffing.requiresReview);
       const hasPending=(results||[]).some(r=>r&&r.leave&&String(r.leave.status||'')==='待審核');
 
@@ -1489,7 +1566,7 @@ function renderPersonalBalances(){
     const stateClass=x.status==='待審核'?'pending':'';
     const cancelBtn=withCancel&&canCancelLeave(x)?`<button class="cancel-leave" onclick="cancelLeaveById('${String(x.leaveId||'').replace(/'/g,"\'")}')">取消這筆已送出的請假</button>`:'';
     const cancelMeta=x.cancelledAt?`<div class="meta">取消時間：${x.cancelledAt}</div>`:'';
-    return `<div class="record"><strong>${x.type}｜${x.date} ${x.period}<span class="state ${stateClass}">${x.status}</span></strong><div class="meta">申請時間：${x.created}</div>${x.reason?`<div class="meta">原因：${x.reason}</div>`:''}${cancelMeta}${cancelBtn}</div>`;
+    return `<div class="record"><strong>${x.type}｜${x.date} ${x.period}<span class="state ${stateClass}">${x.status}</span></strong><div class="meta">申請時間：${x.created}</div>${x.reason?`<div class="meta">原因：${escapeOverview(x.reason)}</div>`:''}${x.family?'・家庭照顧假':''}${x.request?escapeOverview(x.request):''}${cancelMeta}${cancelBtn}</div>`;
   }
   function renderMyLeaves(){
     const box=document.getElementById('myLeaveList');if(!box)return;
@@ -1617,12 +1694,13 @@ function renderPersonalBalances(){
       const result=await fetchAttendanceBundle(month,currentMonth,55000);
       if(sequence!==attendanceLoadSequence||employeeKey()!==account)return false;
       if(!result.ok)throw new Error(result.message||'讀取失敗');
+      ready13=!!result.hm13;deskData=result.desk||null;draw13();
       annualRules=Array.isArray(result.annualRules)?result.annualRules:[];personalBalances=Array.isArray(result.personalBalances)?result.personalBalances:null;renderPersonalBalances();
       document.getElementById('annualRemain').textContent=result.annualBalance?.configured?result.annualBalance.remaining+' 天':'尚未設定';
       calendarMonth=month;
       campusCalendar=result.campusCalendar||null;
       cloudSharedLeaves=Array.isArray(result.sharedLeaves)?result.sharedLeaves:[];
-      cloudMyLeaves=Array.isArray(result.myLeaves)?result.myLeaves:[];
+      cloudMyLeaves=Array.isArray(result.myLeaves)?result.myLeaves:[];show13();
       if(Array.isArray(result.punches)){
         attendanceHistoryState='ready';
         cloudPunches=mergeCloudPunches(result.punches);
@@ -1739,7 +1817,7 @@ function renderPersonalBalances(){
 
       if(!result.ok)throw new Error(result.message||'雲端儲存失敗');
 
-      if(result.leave){
+      if(result.leave&&!(kind==='submitLeave'&&String(fields.reason).startsWith('HM13|')&&JSON.parse(fields.reason.slice(5)).target)){
         cloudMyLeaves=[result.leave,...cloudMyLeaves.filter(x=>String(x.leaveId)!==String(result.leave.leaveId))];
         cloudSharedLeaves=[result.leave,...cloudSharedLeaves.filter(x=>String(x.leaveId)!==String(result.leave.leaveId))];
         cloudReady=true;
