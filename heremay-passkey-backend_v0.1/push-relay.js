@@ -39,12 +39,30 @@ export function installPushRelay(app, { db, lookupEmployee, listEmployees }) {
     if (!publicKey) return res.status(503).json({ok:false,message:'通知服務尚未完成設定'});
     res.set('Cache-Control','no-store').json({ok:true,publicKey});
   });
+  async function pushUser33(body) {
+    const token=body?.loginToken;
+    if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(token))return null;
+    const session=(await db.collection('attendanceLoginTokens').doc(hash(token)).get()).data();
+    if(!session?.employeeNo||!session.account||!(Number(session.expiresAt)>Date.now()))return null;
+    const e=await lookupEmployee(session.employeeNo);
+    if(!e?.canLogin||!e.role||e.employeeNo!==session.employeeNo||e.account!==session.account)return null;
+    const account=String(body.account||'').trim().toLowerCase();
+    if(!account||![e.employeeNo,e.account].map(v=>String(v).trim().toLowerCase()).includes(account))return null;
+    return e;
+  }
+  app.post('/api/push/receipt/validate',async(req,res)=>{
+    try{
+      const e=await pushUser33(req.body);
+      if(!e)return res.status(401).json({ok:false,message:'請重新登入智慧校園'});
+      res.set('Cache-Control','no-store').json({ok:true,employeeNo:e.employeeNo,account:e.account});
+    }catch(_){res.status(503).json({ok:false,message:'身分確認暫時無法使用'})}
+  });
   app.post('/api/push/subscriptions', async (req,res) => {
     try {
       const account = String(req.body?.account || '').trim();
-      const password = String(req.body?.password || '');
+      if(!req.body?.loginToken)return res.status(401).json({ok:false,message:'通知已改用登入身分，請更新智慧校園並重新登入。'});
       const s = req.body?.subscription;
-      if (!account || !password || !validSubscription(s)) return res.status(400).json({ok:false,message:'訂閱資料不完整'});
+      if (!account || !validSubscription(s)) return res.status(400).json({ok:false,message:'訂閱資料不完整'});
       // Persistent limit also applies when Cloud Run creates another instance.
       const rateRef = db.collection('pushEnrollmentAttempts').doc(hash(account.toLowerCase()));
       const allowed = await db.runTransaction(async tx => {
@@ -55,8 +73,8 @@ export function installPushRelay(app, { db, lookupEmployee, listEmployees }) {
         return true;
       });
       if (!allowed) return res.status(429).json({ok:false,message:'請稍候一分鐘再試'});
-      const e = await lookupEmployee(account);
-      if (!e?.canLogin || !e.role || !password || e.password !== password) return res.status(401).json({ok:false,message:'帳號或密碼錯誤'});
+      const e = await pushUser33(req.body);
+      if(!e)return res.status(401).json({ok:false,message:'登入已逾時或帳號不符，請重新登入智慧校園'});
       const ref = subscriptions.doc(hash(s.endpoint));
       await db.runTransaction(async tx => {
         const old = (await tx.get(ref)).data();
