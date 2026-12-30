@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜出缺勤統計 v1.5.9</title>
+<title>和美智慧校園｜出缺勤統計 v1.6.0</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d7e0e9;--soft:#f3f7fb;--red:#b42318;--amber:#a15c00;--green:#16734a}
 *{box-sizing:border-box}body{margin:0;background:#edf3f8;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -81,7 +81,7 @@ th{background:#f5f8fb;color:#40556b;position:sticky;top:0;z-index:1}.name{text-a
 <body>
 <header>
  <div class="wrap">
-  <div><h1>出缺勤統計</h1><p>v1.5.9｜主管密碼認證｜缺卡日期</p></div>
+  <div><h1>出缺勤統計</h1><p>v1.6.0｜主管密碼認證｜行事曆連動</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -256,28 +256,32 @@ function init(){
  loadData();
 }
 async function loadData(){
- const y=yearValue();
+ const y=yearValue(),seq=++reading160;
  if(!await requireSensitiveAuth())return;
  document.getElementById('status').textContent='正在讀取雲端出勤與請假資料……';
  try{
   const r=await jsonpRetry(`${SERVICE_URL}?action=getAttendanceAdminBundle&${new URLSearchParams(sensitiveFields())}&year=${encodeURIComponent(y)}&_=${Date.now()}`,2);
+  if(seq!==reading160)return;
   if(!r.ok)throw new Error(r.message||'讀取失敗');
-  data={employees:r.employees||[],punches:r.punches||[],leaves:r.leaves||[]};
-  localStorage.setItem(`attendance.admin.v159.${y}`,JSON.stringify({savedAt:Date.now(),data}));
+  use160(r.schoolCalendar);
+  data={schoolCalendar:r.schoolCalendar,employees:r.employees||[],punches:r.punches||[],leaves:r.leaves||[]};
+  localStorage.setItem(`attendance.admin.v160.${y}`,JSON.stringify({savedAt:Date.now(),data}));
   renderSummary();
   document.getElementById('status').textContent=`已讀取 ${y} 年資料：${data.punches.length} 筆出勤、${data.leaves.length} 筆請假。整天未打卡依各類人員工作日檢查；一般人員週一～週五，戶外清潔週一～週六，全天請假不列入。`;
  }catch(e){
   console.error(e);
   try{
-   const cache=JSON.parse(localStorage.getItem(`attendance.admin.v159.${y}`)||'null');
+   if(seq!==reading160)return;
+   const cache=JSON.parse(localStorage.getItem(`attendance.admin.v160.${y}`)||'null');
    if(cache&&cache.data&&sensitiveGrant?.expiresAt>Date.now()&&!String(e.message).includes('驗證')){
-    data=cache.data;renderSummary();
+    data=cache.data;use160(data.schoolCalendar);warnings160=[...warnings160,"目前為快取，請更新後再補登"];renderSummary();
     const t=new Date(cache.savedAt).toLocaleString('zh-TW');
     document.getElementById('status').textContent=`雲端暫時較慢，先顯示 ${t} 的本機備份資料；請稍後按「更新資料」重試。`;
     return;
    }
   }catch(_){}
-  document.getElementById('status').textContent='暫時無法與雲端同步。系統已自動重試，請稍後再按「更新資料」。';
+  data={employees:[],punches:[],leaves:[]};holidays159={};work160={};warnings160=['同步失敗'];renderSummary();
+  document.getElementById('status').textContent='同步失敗：'+e.message;
  }
 }
 
@@ -291,7 +295,7 @@ function expectedWorkDatesFor(e,year,month){
  for(let d=1;d<=last;d++){
   const dt=new Date(y,m-1,d),w=dt.getDay();
   const expected=isFlexibleCleanerEmployee(e) ? (w>=1&&w<=6) : (w>=1&&w<=5);
-  if(expected)arr.push(`${y}-${pad(m)}-${pad(d)}`);
+  if(expected||work160[year+"-"+pad(m)+"-"+pad(d)])arr.push(`${y}-${pad(m)}-${pad(d)}`);
  }
  return arr;
 }
@@ -334,7 +338,11 @@ function abnormalReasonText(p){
  return '—';
 }
 function todayTW(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
-const holidays159={'2026-12-25':'行憲紀念日放假'};
+let holidays159={},work160={},warnings160=[],reading160=0;
+function use160(c){
+ if(!c||!c.off||!c.work)throw Error('請先部署差勤後端 v2.13.4');
+ holidays159=c.off;work160=c.work;warnings160=c.errors||[];
+}
 function campusDays(){return new Set(data.punches.filter(p=>p.in||p.out||p.dutyIn||p.dutyOut).map(p=>p.date))}
 function isMissingWholeDay(e,date,punches=data.punches,leaves=data.leaves){
  if(holidays159[date]||date>=todayTW())return false;
@@ -362,7 +370,7 @@ function employeeStats(e, punches=data.punches, leaves=data.leaves){
  if(prefix){
   const [y,m]=prefix.split('-');
   for(const d of expectedWorkDatesFor(e,y,m)){
-   if(isMissingWholeDay(e,d,ps,ls))(campus.has(d)?dates:shared).push(d);
+   if(isMissingWholeDay(e,d,ps,ls))(work160[d]||campus.has(d)?dates:shared).push(d);
   }
  }
  return {leave,late,early,other,missing,wholeDayMissing:dates.length,dates,shared,total:leave+late+early+other};
@@ -396,8 +404,8 @@ function renderSummary(){
   return a;
  },{leave:0,late:0,early:0,total:0});
 
- const allDays=[...new Set(list.flatMap(e=>expectedWorkDatesFor(e,yearValue(),monthValue())))].filter(d=>!holidays159[d]&&d<todayTW()&&!campus.has(d)).sort();
- document.getElementById('days159').textContent=(prefix==='2026-12'?'12/25 行憲紀念日放假。':'')+'整天未打卡統計至昨天。點選日期可補正。'+(allDays.length?' 全園無打卡，請核對休園或系統異常（另列）：'+allDays.map(d=>d.slice(5).replace('-','/')).join('、'):'');
+ const allDays=[...new Set(list.flatMap(e=>expectedWorkDatesFor(e,yearValue(),monthValue())))].filter(d=>!work160[d]&&!holidays159[d]&&d<todayTW()&&!campus.has(d)).sort();
+ document.getElementById('days159').textContent=(warnings160.length?'⚠️ '+warnings160.join('、')+'，缺卡日期僅供參考。':'行事曆已連動。')+Object.entries({...holidays159,...work160}).filter(([d])=>d.startsWith(prefix)).sort().map(([d,t])=>d.slice(5).replace('-','/')+' '+t).join('、')+' '+'整天未打卡統計至昨天。點選日期可補正。'+(allDays.length?' 全園無打卡，請核對休園或系統異常（另列）：'+allDays.map(d=>d.slice(5).replace('-','/')).join('、'):'');
  document.getElementById('cPeople').textContent=list.length;
  document.getElementById('tableTitle').textContent=`${yearValue()} 年 ${Number(monthValue())} 月考勤統計`;
 }
@@ -458,7 +466,7 @@ function renderPersonDetail(){
   let status='正常';
   if(holidays159[date])status=holidays159[date]+((p.in||p.out||p.dutyIn||p.dutyOut)?'（有打卡）':'');
   else if(fullDay)status='全天請假';
-  else if(wholeMissing)status=campusDays().has(date)?'整天未打卡':'全園無打卡，待核對';
+  else if(wholeMissing)status=(work160[date]||campusDays().has(date))?'整天未打卡':'全園無打卡，待核對';
   else if(isFlexibleCleanerEmployee(selected) && (p.in||p.out||p.dutyIn||p.dutyOut))status='已到班';
   else if((p.in||p.out)&&(!p.in||!p.out))status='缺卡待確認';
   else if(Object.keys(p).length)status=p.workStatus||p.status||'正常';
@@ -494,6 +502,7 @@ function renderPersonDetail(){
 }
 function htmlTime159(t){return String(t||'').replace(/^(\d):/,'0$1:').slice(0,5)}
 function openEdit(date){
+ if(warnings160.length&&!confirm("行事曆可能不完整，已另行核對應出勤日嗎？"))return;
  const p=data.punches.find(x=>x.employeeId===selected.employeeId&&x.date===date)||{};
  document.getElementById('eEmployeeId').value=selected.employeeId;document.getElementById('eDate').value=date;document.getElementById('eName').value=selected.employeeName;document.getElementById('eDateShow').value=date;
  document.getElementById('eScheduledIn').value=htmlTime159(p.scheduledIn)||'08:00';document.getElementById('eScheduledOut').value=htmlTime159(p.scheduledOut)||'17:00';document.getElementById('eActualIn').value=htmlTime159(p.in)||'';document.getElementById('eActualOut').value=htmlTime159(p.out)||'';document.getElementById('eRequired').value=p.requiredMinutes||540;document.getElementById('eOther').value=p.otherShortage||0;document.getElementById('eNote').value=p.adminNote||'';
