@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜薪資計算 v2.5.0</title>
+<title>和美智慧校園｜薪資計算 v2.6.0</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d8e1ea;--soft:#f4f7fa;--green:#16734a;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -121,11 +121,15 @@ main,
 #nhiDialog summary{cursor:pointer;color:#185d86}
 #nhiMsg:empty:before{content:"金額相同就可以關閉。有差異時，系統會先列出明細，等您確認才更新。";font-weight:400;color:#425e72}
 #nhiMsg.done234{background:#e5f6ec;color:#16593f;padding:12px;border-radius:8px}
-</style><style>html[data-password-locked] #nhiDialog{display:none!important}</style></head>
+</style><style>html[data-password-locked] #nhiDialog{display:none!important}</style><style>
+.gap26,.form26{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;margin:6px 0;border:1px solid #ccdce8;background:white;border-radius:12px}
+.gap26 strong{margin-right:auto}.form26 b,.form26 small,.form26 div{width:100%}.form26 label{min-width:120px;flex:1}.form26 input[type=checkbox]{width:auto}
+#fix26 [hidden],#retry26[hidden]{display:none}#status26{color:#085b76;font-weight:bold}
+</style></head>
 <body>
 <header>
  <div class="wrap">
-  <div><h1>薪資計算</h1><p>v2.5.0｜薪資、加項、勞健保、請假扣款與代扣</p></div>
+  <div><h1>薪資計算</h1><p>v2.6.0｜薪資、加項、勞健保、請假扣款與代扣</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -170,10 +174,10 @@ main,
  <div class="modal-card">
   <div class="modal-head"><div><h3 id="profileTitle">薪資設定</h3><div id="profileInfo" class="small"></div></div><button class="light" onclick="closeProfile()">關閉</button></div>
 
-<fieldset id="editor" oninput="updateQuote();quote()">
+<button hidden id="retry26" type="button" onclick="send26()">只重新讀取薪資</button><fieldset id="editor" oninput="updateQuote();quote()">
 <section class="block"><h4>薪資與加項</h4><label>薪資（元）　<input id="pBasic" type="number" min="0"></label>
 <div id="additions"></div><button class="light" onclick="line('additions')">＋ 新增加項</button></section>
-<section class="block"><h4>本月請假及打卡核對</h4><div id="events"></div><details><summary>歷次核對紀錄</summary><div id="history"></div></details><p id="alerts" class="warn"></p>
+<section class="block"><h4>本月請假及打卡核對</h4><div id="events"></div><details><summary>歷次核對紀錄</summary><div id="history"></div></details><p id="alerts" class="warn"></p><div id="status26" role="status"></div><div id="fix26"></div>
 <p>事假含家庭照顧假全扣，公傷病假不扣薪，病假與生理假扣半薪。每月按 30 天，<strong>整月加總後四捨五入，明細以整元顯示。</strong>打卡異常不自動扣薪。</p>
 <div class="adjust"><strong>假單</strong><strong>試算</strong><strong>實扣（留空依試算）</strong><strong>調整原因（老師可見）</strong></div>
 <div id="deduct"></div><div id="manual"></div><button class="light" onclick="line('manual')">＋ 補登請假扣款</button></section>
@@ -548,27 +552,99 @@ function line(group,x={}){
  r.querySelector('button').onclick=()=>{r.remove();quote()};el(group).append(r);quote()
 }
 function rows(group){return Array.from(el(group).children,r=>{const a=r.querySelectorAll('input');return {title:a[0].value.trim(),amount:a[1].value===''?NaN:+a[1].value,note:a[2].value.trim()}})}
-function openProfile(id){
+function draw26(){
+ const box=el('fix26');
+ box.innerHTML='';
+ if(edit.readonly)return;
+ if(!edit.p.repairs){box.textContent='請更新薪資後端以啟用補登';return}
+ box.innerHTML=edit.p.repairs.map((g,i)=>'<div class="gap26"><strong>'+esc(g.date)+'　'+(g.ai?'上班 '+esc(g.ai):g.ao?'下班 '+esc(g.ao):'整天未打卡')+'</strong><button type="button" onclick="form26('+i+',true)">補登請假</button>'+(g.duty?'值班卡請至出缺勤統計處理':'<button type="button" onclick="form26('+i+',false)">補登打卡</button>')+'</div><div id="gap26_'+i+'"></div>').join('');
+}
+function form26(i,leave){
+ if(busy)return;
+ draw26();
+ const g=edit.p.repairs[i],box=el('gap26_'+i);
+ const time=(k,label,v='',lock=false)=>'<label>'+label+'<input type="time" id="'+k+'" value="'+esc(v)+'" '+(lock&&v?'readonly':'')+'></label>';
+ box.innerHTML='<div class="form26"><b>'+esc(selected.employeeName)+' ｜ '+esc(g.date)+'</b>'+
+ (leave?'<label>假別<select id="type26" onchange="toggle26()">'+['事假','病假','特休','公傷病假','公假','婚假','產假','陪產檢及陪產假','喪假','補休','考試週補休'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><label id="fam26"><input type="checkbox" id="family26">家庭照顧假</label><label>時段<select id="period26" onchange="toggle26()">'+(g.ai||g.ao?'<option value="">選擇時段</option>':'<option>全天</option>')+'<option>上午</option><option>下午</option><option id="hour26">小時</option></select></label><div id="span26" hidden>'+time('start26','開始')+time('end26','結束')+'</div>':
+ time('si','預定上班',g.si||'08:00')+time('so','預定下班',g.so||'17:00')+time('ai','實際上班',g.ai,true)+time('ao','實際下班',g.ao,true)+'<label>應計分鐘<input type="number" id="minutes26" min="1" max="1440" value="'+(g.minutes||'')+'" placeholder="預設依班表起訖計算"></label><small>請核對班表。無班表時預填 08:00 至 17:00，實際時間請依查證結果填寫。</small>')+
+ '<label>'+(leave?'請假原因':'查證備註')+'<input id="note26" maxlength="180" required></label><div><button type="button" class="primary" onclick="send26('+i+','+leave+')">確認補登並重新試算</button> <button type="button" onclick="draw26()">取消</button></div></div>';
+}
+function toggle26(){
+ const t=el('type26').value,p=el('period26'),hour=['事假','病假'].includes(t);
+ el('fam26').hidden=t!=='事假';el('hour26').disabled=!hour;
+ if(!hour&&p.value==='小時')p.selectedIndex=0;
+ el('span26').hidden=p.value!=='小時';
+}
+async function send26(i,leave){
+ if(busy||(i!=null&&edit.readonly))return;
+ const id=selected.employeeId,month=monthValue(),name=selected.employeeName;
+ let req,reported='';
+ if(i!=null){
+ const g=edit.p.repairs[i],value=k=>el(k).value.trim();
+ req={operation:'repair26',employeeId:id,name,month,date:g.date,snapshot:JSON.stringify(g),kind:leave?'leave':'clock',note:value('note26')};
+ if(!req.note||req.note.startsWith('='))return alert('請填寫原因或查證備註，不得以等號開頭');
+ let label;
+ if(leave){
+ req.type=value('type26');req.family=req.type==='事假'&&el('family26').checked;req.period=value('period26');
+ if(!req.period)return alert('請選擇時段');
+ if(req.period==='小時'){
+ const a=value('start26'),b=value('end26');
+ if(!a||!b||a>=b)return alert('請確認請假起訖時間');
+ req.period=a+'–'+b;
+ }
+ label=(req.family?'家庭照顧假':req.type)+' '+req.period;
+ }else{
+ for(const k of ['ai','ao','si','so'])req[k]=value(k);
+ if(!req.ai||!req.ao||!req.si||!req.so||req.ai>=req.ao||req.si>=req.so)return alert('請確認預定及實際上下班時間');
+ req.minutes=value('minutes26');label='打卡 '+req.ai+' 至 '+req.ao;
+ }
+ if(!confirm(name+'　'+g.date+'　'+label+'\n補登立即生效並重新試算。薪資仍須另行確認儲存。'))return;
+ }
+ busy=true;el('editor').disabled=true;el('saveProfileBtn').disabled=true;
+ const status=el('status26');status.textContent=req?'正在補登…':'正在更新…';
+ try{
+ if(req){
+ try{const result=await call('saveMonthlySalary',req);
+ if(!result.ok||!(leave?result.leave:result.punch))throw Error(result.message||'未收到補登結果');
+ reported='補登成功。'+(result.warning||'');
+ }catch(e){reported='未確認補登成功，請先核對最新紀錄。'+e.message}
+ }
+ status.textContent=reported+' 正在重新試算…';
+ const fresh=await call('saveMonthlySalary',{operation:'month',month});
+ if(!fresh.ok||!fresh.review?.by?.[id])throw Error(fresh.message||'找不到該員工');
+ const changed=JSON.stringify(edit.m)!==JSON.stringify(fresh.monthly.find(x=>x.employeeId===id)||{});
+ data=fresh;render();openProfile(id,true);
+ if(changed){edit.readonly=true;el('editor').disabled=true;el('saveProfileBtn').disabled=true;status.textContent=reported+' 薪資紀錄同時有異動，請記下未存調整後關閉並重新開啟。';return}
+ status.textContent=reported+' 已更新試算，請核對下方扣款與手動項目，避免重複。';
+ }catch(e){
+ edit.readonly=true;el('editor').disabled=true;el('saveProfileBtn').disabled=true;
+ status.textContent=reported+' 更新失敗，請勿重複補登。'+e.message;
+ el('retry26').hidden=false;
+ }finally{busy=false}
+}
+function openProfile(id,keep26=false){
+ const prev26=keep26?adjustments():[];
+ el('status26').textContent='';el('retry26').hidden=true;
  document.querySelector('main').inert=true;selected=data.employees.find(x=>x.employeeId===id);
  const m=monthlyOf(id),p=info(id),v=rowValues(selected),d=m.detail;
  edit={p,m,lines:hmLines(p.leaves),readonly:p.issued||monthValue()<'2026-12'};
  el('profileTitle').textContent=selected.employeeName+' ｜ '+monthValue();
  el('profileInfo').textContent=[selected.pool,p.state,d?.by,d?.at].filter(Boolean).join('　');
- el('pBasic').value=v.basic;fillCfg(m.salaryId?m:profileOf(id));
- el('defaults').checked=false;
+ if(!keep26){el('pBasic').value=v.basic;fillCfg(m.salaryId?m:profileOf(id));
+ el('defaults').checked=false;}draw26();
  el('events').textContent=p.leaves.map(labelLeave).join('　／　')||'本月無請假紀錄';
  el('alerts').textContent=[...p.alerts,p.pending?'尚有待審或未知狀態，請先處理。':'',p.changed?'舊結算或資料異動，請重新核對。':'',!d&&m.leaveDeduction?'上次已存扣款 '+money(m.leaveDeduction)+'，請核對差額，舊金額不重複加入。':''].filter(Boolean).join(' ｜ ');
  el('history').textContent=(d?.history||[]).map(x=>[x.at,x.by,'扣款 '+money(x.total),...x.rows.filter(l=>l.reason).map(l=>l.date+' '+l.reason+' '+money(l.amount))].join('　')).join(' ／ ')||'尚無前次核對紀錄';
  el('deduct').innerHTML=edit.lines.map((x,i)=>{
-  const old=matchPay25(x,d);
+  const old=matchPay25(x,{rows:prev26})||matchPay25(x,d);
   return '<div class="adjust"><span>'+esc(labelLeave(x))+'</span><b></b><input type="number" min="0" aria-label="實際扣款" placeholder="'+(hmFactor(x)?'依試算':'須核定')+'" value="'+esc(old?.actual??'')+'"><input maxlength="100" placeholder="調整原因（老師可見）" value="'+esc(old?.reason||'')+'"></div>'
  }).join('');
- for(const g of ['additions','manual','other'])el(g).replaceChildren();
+ if(!keep26){for(const g of ['additions','manual','other'])el(g).replaceChildren();
  const groups=d||{additions:v.overtime?[{title:'原有加項',amount:v.overtime}]:[],manual:[],other:tempsOf(id)};
- for(const g of ['additions','manual','other'])for(const x of groups[g])line(g,x);
+ for(const g of ['additions','manual','other'])for(const x of groups[g])line(g,x);}
  el('editor').disabled=edit.readonly;
  el('saveProfileBtn').hidden=edit.readonly;el('saveProfileBtn').disabled=!!p.pending;
- el('profileModal').classList.add('show');document.querySelector('.modal-card').scrollTop=0;quote()
+ el('profileModal').classList.add('show');if(!keep26)document.querySelector('.modal-card').scrollTop=0;quote()
 }
 function adjustments(){
  return edit.lines.map((x,i)=>{const a=el('deduct').children[i].querySelectorAll('input');return {...x,actual:a[0].value===''?null:+a[0].value,reason:a[1].value.trim()}})
@@ -587,7 +663,7 @@ function closeProfile(){if(!busy){document.querySelector('main').inert=false;edi
 async function saveProfile(){
  if(busy||edit.readonly||edit.p.pending)return;
  if(!updateQuote())return alert(el('payHint').textContent);
- if(edit.p.missingDates?.length&&!confirm('以下日期整天未打卡，未自動扣薪：'+edit.p.missingDates.join('、')+'。若未查明請按取消，先至出缺勤統計補正或處理假單。已查證並繼續核對？'))return;
+ if(edit.p.missingDates?.length&&!confirm('以下日期整天未打卡，未自動扣薪：'+edit.p.missingDates.join('、')+'。若未查明請按取消，先補登請假或打卡或處理假單。已查證並繼續核對？'))return;
  const a=adjustments(),m=edit.m;
  if(a.some(x=>x.actual==null?!hmFactor(x):!x.reason||!Number.isSafeInteger(x.actual)||x.actual<0))return alert('人工核定請輸入整數金額及原因。免扣請填 0。');
  if(['pBasic',...keys.map(k=>amountField(k).id)].some(id=>el(id).value===''||!Number.isSafeInteger(+el(id).value)||+el(id).value<0))return alert('請核對薪資與六項負擔金額。');
