@@ -76,14 +76,17 @@
         if(typeof vacation!=='boolean')throw Error('請先更新訊息中心後端至 v1.1.2');
         if(afterSchool){
           mode.options[0].text=vacation?'正常班 08:00–17:00（寒暑假）':'正常班 09:00–18:00';
-          mode.options[3].text='晚值 09:00–19:00';
+          for(const o of Array.from(mode.options)){
+            if(o.value==='late')o.text='晚值 09:00–19:00';
+            else if(o.value!=='normal')o.remove();
+          }
           const tip=document.createElement('p');
           tip.style.cssText='font-size:14px;color:#365671';
           tip.textContent='正常班依行事曆切換，學期中 09:00–18:00，寒暑假 08:00–17:00。晚值全年 09:00–19:00。';
           mode.parentElement.after(tip);
         }
-        mode.value=w?.mode||'normal';start.value=w?.start||tomorrow;am.value=a.am;pm.value=a.pm;
-        msg.textContent='今天為'+Array.from(mode.options).find(o=>o.value===current).text;
+        mode.value=afterSchool&&w?.mode!=='late'?'normal':(w?.mode||'normal');start.value=w?.start||tomorrow;am.value=a.am;pm.value=a.pm;
+        msg.textContent='今天為'+(Array.from(mode.options).find(o=>o.value===current)?.text || mode.options[0].text);
         function update(){
           const normal=mode.value==='normal';
           start.parentElement.hidden=normal;start.disabled=normal;start.required=!normal;
@@ -132,4 +135,5 @@
   window.addEventListener('storage',()=>checkBinding().catch(()=>{}));
   window.addEventListener('pagehide',()=>checkBinding().catch(()=>{}));
 })();
+
 
