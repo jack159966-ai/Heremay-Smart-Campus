@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>和美智慧校園｜請假管理 v1.9.0</title>
+<title>和美智慧校園｜請假管理 v1.9.1</title>
 <style>
 [hidden]{display:none!important}body[data-view="management"] #settingsCard,body[data-view="management"] #personalCard,body[data-view="management"] #balanceCard{display:none!important}body[data-view="settings"] .daily-management{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tabs button{flex:1}.tab-active{background:#245fc2!important;color:white!important}.status{position:sticky;top:0;z-index:2;background:#edf4ff;padding:12px;border-radius:12px;margin:12px 0;white-space:pre-wrap}.daily-form{padding:12px;border:1px solid #dfe8f6;border-radius:16px;margin-bottom:14px}
 
@@ -55,13 +55,19 @@ input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfe
 #editor19 button:disabled,.headerActions button:disabled{opacity:.55}
 #notice19{color:#93401d;white-space:pre-wrap;margin:10px 0}
 .headerActions{flex-wrap:wrap}
+#dialog20::backdrop{background:#102c5077}
+#dialog20 label:not([hidden]){display:block;margin:14px 0;font-weight:700}
+#dialog20 [hidden]{display:none!important}
+#dialog20 input{display:block;margin-top:6px;width:100%;min-width:0;box-sizing:border-box;padding:12px;font-size:16px;border:1px solid #bfd1ec;border-radius:10px}
+#dialog20 #save20{width:100%;background:#245bae;color:white}
+#msg20{color:#914526}.modal .item button{margin:6px 3px 0 0}
 </style>
 </head>
 <body data-view="management">
 <main class="app">
   <header class="header">
     <button class="campus-return" type="button" onclick="location.href='admin.html'" aria-label="返回主管首頁" title="返回主管首頁">← 返回</button>
-    <div><h1>🏖️ 請假管理</h1><small>主管專用｜今天、明天與每月請假總覽</small><span class="header-version">v1.9.0｜2026-12-30</span></div>
+    <div><h1>🏖️ 請假管理</h1><small>主管專用｜今天、明天與每月請假總覽</small><span class="header-version">v1.9.1｜2026-12-30</span></div>
     <div class="headerActions"><button class="back" type="button" onclick="location.href='leave_settings.html'">⚙️ 請假設定</button>
       
       <button class="back" id="add19" disabled onclick="edit19(false)">主管代登</button>
@@ -71,7 +77,7 @@ input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfe
   </header>
 
   <section class="card" id="authCard" hidden><h2 class="title">登入狀態</h2><div id="authStatus" role="status"></div><button class="back" type="button" onclick="location.href='index.html'">返回登入頁</button></section>
-  <div id="loadStatus" class="status" role="status" aria-live="polite">正在讀取…</div>
+  <p class="hint">要更正日期或作廢，請到下方月曆點選原請假日。</p><div id="loadStatus" class="status" role="status" aria-live="polite">正在讀取…</div>
   <nav class="tabs" id="settingTabs" hidden><button class="back tab-active" onclick="showSettingTab('rules',this)">名額規定</button><button class="back" onclick="showSettingTab('personal',this)">個人假別</button><button class="back" onclick="showSettingTab('balance',this)">特休餘額</button></nav>
   <section class="card" id="settingsCard">
     <h2 class="title">平常名額</h2><div class="hint">幼兒部與安親部分別設定上午、下午名額。特殊期間優先；期間以外沿用平常名額。全天占用兩個時段。</div><div id="dailyRules"></div>
@@ -102,7 +108,7 @@ input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfe
     <div class="calendar" id="calendar"></div>
   </section>
 
-  <div class="version">請假管理 v1.9.0｜2026-12-30｜主管代登與變更假別</div>
+  <div class="version">請假管理 v1.9.1｜2026-12-30｜主管代登與變更假別</div>
 </main>
 
 <div class="mask" id="mask" onclick="if(event.target.id==='mask')closeModal()"><section class="modal" id="modal"></section></div>
@@ -110,7 +116,7 @@ input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfe
 <dialog id="editor19" aria-labelledby="title19">
 <form id="form19">
 <div class="bar19"><h2 id="title19">主管代登</h2><button type="button" class="back" id="close19" onclick="ui19('editor19').close()">返回</button></div>
-<label>請假日期<input type="date" id="date19" required></label>
+<label><span id="dateLabel19">請假日期</span><input type="date" id="date19" required></label>
 <label><span id="who19">老師</span><select id="person19" required></select></label>
 <label>假別<select id="type19"><option value="特休">特休</option><option value="事假">事假</option><option value="病假">病假</option><option>公傷病假</option><option value="公假">公假</option><option value="婚假">婚假</option><option value="產假">產假</option><option value="陪產檢及陪產假">陪產檢及陪產假</option><option value="喪假">喪假</option><option value="補休">補休</option><option value="考試週補休">考試週補休</option></select></label>
 <label id="familyBox19" hidden><input type="checkbox" id="fam19"> 本次為家庭照顧假</label>
@@ -120,6 +126,14 @@ input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfe
 <label id="consentBox19"><input type="checkbox" id="consent19"> 已取得老師本人同意變更假別</label>
 <div id="notice19" role="status"></div><button id="commit19">確認代登</button>
 </form></dialog>
+<dialog id="dialog20" style="width:min(92vw,460px);max-height:85dvh;overflow:auto;padding:18px;border:0;border-radius:20px;color:#173f75">
+<form id="form20">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="title20"></h2><button type="button" class="back" id="close20" onclick="ui19('dialog20').close()">返回</button></div>
+<p id="summary20"></p>
+<label id="dest20">正確日期<input type="date" id="new20" required></label>
+<label>操作原因<input id="why20" required maxlength="120"></label>
+<p id="msg20" role="status"></p>
+<button id="save20" class="back"></button></form></dialog>
 <script>
 const SERVICE_URL='https://script.google.com/macros/s/AKfycbzQIkRS3hLLiDMQj6WV6SyeEmFHO80f_Sl9qHciPkWpXZfuzggmfdTRLjtbvhhMZ624Zw/exec';
 const PAGE_VIEW='management';let mutationBusy=false,loading=false;let managementVerified=false;
@@ -132,7 +146,8 @@ function edit19(change,date=dateKey(),index=-1){
  closeModal();swap19Mode=change;ui19('form19').reset();
  ui19('title19').textContent=change?'變更假別':'主管代登';
  ui19('who19').textContent=change?'已核准或自動成立的假單':'老師';
- ui19('date19').value=date;
+ ui19('dateLabel19').textContent=change?'查詢原假單日期（更正日期請從月曆點選原單）':'請假日期（請選實際請假日）';
+ ui19('date19').value=change?date:'';
  ui19('commit19').textContent=change?'確認變更假別':'確認代登';
  ui19('consentBox19').hidden=!change;ui19('consent19').required=change;
  ui19('period19').disabled=ui19('start19').disabled=ui19('end19').disabled=change;
@@ -197,6 +212,40 @@ ui19('form19').onsubmit=async ev=>{
   alert((old?'變更假別':'主管代登')+'已生效'+(confirmPay?'，請重新核對薪資':''))
  }catch(e){ui19('notice19').textContent=e.message+'。請先重新整理確認，避免重複送出。'}
  finally{saving19=false;ui19('close19').disabled=false;ui19('commit19').disabled=false}
+};
+
+let original20=null,void20=false;
+function open20(index,cancel){
+ if(saving19||loading)return;
+ if(!management.correct20)return alert('請先部署新版差勤後端，再重新整理');
+ const r=leaves[index];if(!r||!approved19(r))return;
+ closeModal();original20={...r};void20=cancel;
+ ui19('title20').textContent=cancel?'作廢假單':'更正日期';
+ ui19('summary20').textContent=[r.employeeName,r.family?'家庭照顧假':r.type,r.period,'原日期 '+r.date].join(' ・ ');
+ ui19('dest20').hidden=cancel;ui19('new20').disabled=cancel;ui19('new20').value='';
+ ui19('why20').value=cancel?'':'代登日期誤植';
+ ui19('msg20').textContent=cancel?'作廢後釋放額度，保留異動紀錄。':'原假單移至正確日期，假別及時段不變。';
+ ui19('save20').textContent=cancel?'確認作廢':'確認更正日期';
+ ui19('save20').disabled=false;ui19('dialog20').showModal()
+}
+ui19('dialog20').oncancel=e=>{if(saving19)e.preventDefault()};
+ui19('form20').onsubmit=async event=>{
+ event.preventDefault();if(saving19||!original20)return;
+ const r=original20,to=void20?r.date:ui19('new20').value,why=ui19('why20').value.trim(),msg=ui19('msg20');
+ if(!why||!to||(!void20&&to===r.date)){msg.textContent='請核對新日期及原因';return}
+ if(!void20&&leaves.some(x=>String(x.employeeId)===String(r.employeeId)&&x.date===to&&active(x))){msg.textContent='正確日期已有假單，請先核對，原單未更動。';return}
+ const pay=!!(paid19(r.employeeId,r.date)||paid19(r.employeeId,to));
+ if(!confirm(ui19('summary20').textContent+(void20?'\n確定作廢這筆假單？':'\n確定移到 '+to+'？')+(pay?'\n已有月薪，確認後請重核。':'')))return;
+ const opt={fix:void20?'void':'move',change:'__correction_only__',id:String(r.leaveId),target:String(r.employeeId),from:r.date,to,span:r.period,before:r.type,rev:r.rev,why,pay};
+ saving19=true;ui19('save20').disabled=ui19('close20').disabled=true;msg.textContent='儲存中…';
+ try{
+  const payload={...adminAuth(),date:r.date,type:r.type,period:r.period,reason:'HM13|'+JSON.stringify(opt)};
+  const res=await jsonp('submitLeave',{payload:JSON.stringify(payload)});
+  if(!res?.ok||!res.corrected||String(res.leave?.leaveId)!==opt.id||res.leave.date!==to||(void20&&res.leave.status!=='已取消'))throw Error(res?.message||'結果未確認');
+  ui19('dialog20').close();view=new Date(to+'T12:00:00');await loadData();
+  alert((void20?'原假單已作廢':'已更正為 '+to)+(pay?'，請重核薪資。':'。')+(res.warning||''))
+ }catch(e){msg.textContent=e.message+'。請返回並重新整理核對。'}
+ finally{saving19=false;ui19('close20').disabled=false}
 };
 
 function showSettingTab(tab,btn){document.getElementById('settingsCard').style.display=tab==='rules'?'':'none';document.getElementById('personalCard').style.display=tab==='personal'?'':'none';document.getElementById('balanceCard').style.display=tab==='balance'?'':'none';document.querySelectorAll('#settingTabs button').forEach(b=>b.classList.toggle('tab-active',b===btn));}
@@ -330,7 +379,7 @@ function leaveCountClass(count){
   return 'blue';
 }
 function renderCalendar(){const y=view.getFullYear(),m=view.getMonth(),key=`${y}-${pad(m+1)}`,rows=leaves.filter(x=>String(x.date||'').startsWith(key));document.getElementById('count').textContent=`${rows.length} 筆`;document.getElementById('monthTitle').textContent=`${y} 年 ${m+1} 月`;const box=document.getElementById('calendar');box.innerHTML='';const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();for(let i=0;i<first;i++){const e=document.createElement('div');e.className='day empty';box.appendChild(e)}for(let d=1;d<=days;d++){const dk=`${y}-${pad(m+1)}-${pad(d)}`,dr=rows.filter(x=>x.date===dk&&active(x));let am=0,pm=0;dr.forEach(x=>{const p=String(x.period||'');if(p==='全天'){am++;pm++}else if(p==='上午')am++;else if(p==='下午')pm++;else if(p.includes('–')){const [a,b]=p.split('–');if(a<'12:00')am++;if(b>'12:00')pm++}});const risk=Math.max(am,pm),level=leaveCountClass(risk);const b=document.createElement('button');b.className='day'+(dr.length?' has':'');b.innerHTML=`<span class="num">${d}</span>${dr.length?`<span class="people ${level}">${dr.length} 人</span><span class="split">上午 ${am}｜下午 ${pm}</span>`:''}`;b.onclick=()=>showDay(dk,dr);box.appendChild(b)}}
-function showDay(date,rows){document.getElementById('modal').innerHTML=`<div class="modalHead"><h3>${esc(date)} 請假名單</h3><button class="close" onclick="closeModal()">關閉</button></div>${rows.length?rows.map(x=>`<div class="item"><strong>${esc(x.employeeName||'未具名')}</strong>｜${esc(x.family?'家庭照顧假':x.type||'請假')}｜${esc(x.period||'全天')}<br><small>部門：${esc(x.pool||'')}｜狀態：${esc(x.status||'')}｜申請：${esc(x.created||'')}</small>${approved19(x)?`<button class="back" onclick="edit19(true,'${date}',${leaves.indexOf(x)})">變更假別</button>`:''}</div>`).join(''):'<div class="hint">當天沒有人請假。</div>'}`;document.getElementById('mask').classList.add('show')}
+function showDay(date,rows){document.getElementById('modal').innerHTML=`<div class="modalHead"><h3>${esc(date)} 請假名單</h3><button class="close" onclick="closeModal()">關閉</button></div>${rows.length?rows.map(x=>`<div class="item"><strong>${esc(x.employeeName||'未具名')}</strong>｜${esc(x.family?'家庭照顧假':x.type||'請假')}｜${esc(x.period||'全天')}<br><small>部門：${esc(x.pool||'')}｜狀態：${esc(x.status||'')}｜申請：${esc(x.created||'')}</small>${approved19(x)?`<button class="back" onclick="edit19(true,'${date}',${leaves.indexOf(x)})">變更假別</button> <button class="back" onclick="open20(${leaves.indexOf(x)},false)">更正日期</button> <button class="back" style="color:#ae2937" onclick="open20(${leaves.indexOf(x)},true)">作廢假單</button>`:''}</div>`).join(''):'<div class="hint">當天沒有人請假。</div>'}`;document.getElementById('mask').classList.add('show')}
 function closeModal(){document.getElementById('mask').classList.remove('show')}
 function renderAll(){renderReviewQueue();renderList(dateKey(0),'today');renderList(dateKey(1),'tomorrow');renderCalendar()}
 document.getElementById('refreshBtn').addEventListener('click',loadData);
