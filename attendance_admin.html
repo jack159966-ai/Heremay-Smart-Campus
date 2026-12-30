@@ -1,9 +1,9 @@
 <!doctype html>
-<html data-password-locked lang="zh-Hant">
+<html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>和美智慧校園｜出缺勤統計 v1.5.8</title>
+<title>和美智慧校園｜出缺勤統計 v1.5.9</title>
 <style>
 :root{--blue:#1768ac;--navy:#17324d;--line:#d7e0e9;--soft:#f3f7fb;--red:#b42318;--amber:#a15c00;--green:#16734a}
 *{box-sizing:border-box}body{margin:0;background:#edf3f8;color:#1e2936;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
@@ -72,13 +72,16 @@ th{background:#f5f8fb;color:#40556b;position:sticky;top:0;z-index:1}.name{text-a
  body.print-person .detail-table td{font-size:6.7pt;padding:1.3mm .6mm;line-height:1.15}
  body.print-person .edit{display:none!important}
 }
+ .dates159{white-space:normal;max-width:245px;min-width:125px;margin:auto}
+.chip159{background:#fff4da;color:#874200;border:1px solid #edcd94;border-radius:8px;padding:6px 8px;margin:3px 0;font-weight:bold;cursor:pointer}
+#days159{color:#63542b;line-height:1.65;padding:8px;white-space:normal}
+@media print{.chip159{display:inline!important;padding:1px;border:none;color:black}}
 </style>
-<style>html[data-password-locked] body > :not(dialog){display:none!important}dialog::backdrop{background:#eef3f8}dialog{border:1px solid #c8d6e4;border-radius:14px;padding:24px;color:#17324d}dialog button{margin:4px;padding:8px}</style>
 </head>
 <body>
 <header>
  <div class="wrap">
-  <div><h1>出缺勤統計</h1><p>v1.5.8｜主管密碼認證</p></div>
+  <div><h1>出缺勤統計</h1><p>v1.5.9｜主管密碼認證｜缺卡日期</p></div>
   <button class="light no-print" onclick="location.href='admin.html'">返回主管首頁</button>
  </div>
 </header>
@@ -97,7 +100,7 @@ th{background:#f5f8fb;color:#40556b;position:sticky;top:0;z-index:1}.name{text-a
   <div class="card"><span>在職人數統計</span><b id="cPeople">0</b></div>
  </section>
  <section class="panel">
-  <div class="panel-head"><h2 id="tableTitle">單月考勤統計</h2><span class="small">點選姓名可查閱個人單月或全年度資料</span></div>
+  <div class="panel-head"><div class="small" id="days159"></div><h2 id="tableTitle">單月考勤統計</h2><span class="small">點選姓名可查閱個人單月或全年度資料</span></div>
   <div class="table-wrap"><table><thead><tr>
    <th>姓名</th><th>部門</th><th>扣薪假</th><th>遲到</th><th>早退</th><th>其他不足</th><th>整天未打卡</th><th>未補正缺卡</th><th>本月應扣合計</th>
   </tr></thead><tbody id="summaryBody"></tbody></table></div>
@@ -144,7 +147,18 @@ th{background:#f5f8fb;color:#40556b;position:sticky;top:0;z-index:1}.name{text-a
  </div>
 </div>
 
-<script src="desktop-password.js?v=1"></script>
+<div id="sensitiveAuthModal" class="modal">
+ <div class="modal-card" style="width:min(480px,96vw)">
+  <h3>🔐 請確認主管本人操作</h3>
+  <div class="auth-account">目前登入：<strong id="sensitiveAuthName">—</strong><br>帳號：<span id="sensitiveAuthAccount">—</span></div>
+  <div class="auth-stack" style="display:none"><button class="primary" id="sensitivePasskeyBtn" onclick="verifySensitiveWithPasskey()">使用 Face ID／快速登入</button><button class="light" onclick="showSensitivePassword()">改用 6 位數密碼</button></div>
+  <div class="auth-password" id="sensitivePasswordBox"><input id="sensitivePassword" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="請輸入 6 位數字" oninput="sanitizeSensitivePassword()" onkeydown="if(event.key==='Enter')verifySensitiveWithPassword()"><div id="sensitivePasswordCount" class="small" style="text-align:center;margin-top:6px">已輸入 0／6 位</div><button class="primary" style="width:100%;margin-top:9px" onclick="verifySensitiveWithPassword()">確認密碼</button></div>
+  <div class="auth-error" id="sensitiveAuthError"></div>
+  <div class="small">請使用目前登入的主管帳號驗證。</div>
+  <div class="actions"><button class="light" onclick="cancelSensitiveAuth()">取消</button></div>
+ </div>
+</div>
+
 <script>
 const SERVICE_URL='https://script.google.com/macros/s/AKfycbzQIkRS3hLLiDMQj6WV6SyeEmFHO80f_Sl9qHciPkWpXZfuzggmfdTRLjtbvhhMZ624Zw/exec';
 const PASSKEY_API_BASE='https://heremay-passkey-backend-943533867342.asia-east1.run.app';
@@ -164,13 +178,27 @@ const ATTENDANCE_RULES={
 };
 
 let data={employees:[],punches:[],leaves:[]}, selected=null, detailMode='month';
-let sensitiveGrant=null;
+let sensitiveGrant=null,sensitiveAuthPending=null,adminSessionUnlocked=false;
 
 function currentOperator(){try{return JSON.parse(localStorage.getItem('heremay.currentEmployee')||'null')||{}}catch(e){return{}}}
 function operatorAccount(){const e=currentOperator();return String(localStorage.getItem('heremay.lastFaceAccount')||e.account||e.loginAccount||e.username||e.employeeId||e.id||e['員工編號']||'').trim()}
 function operatorName(){const e=currentOperator();return String(e.name||e['姓名']||'主管').trim()}
+function bytesToBase64url(bytes){let binary='';bytes.forEach(b=>binary+=String.fromCharCode(b));return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function base64urlToBytes(value){const padding='='.repeat((4-value.length%4)%4),binary=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(binary,c=>c.charCodeAt(0))}
+function normalizePublicKeyOptions(options){const copy=typeof structuredClone==='function'?structuredClone(options):JSON.parse(JSON.stringify(options));if(copy.challenge)copy.challenge=base64urlToBytes(copy.challenge);if(Array.isArray(copy.allowCredentials))copy.allowCredentials=copy.allowCredentials.map(x=>({...x,id:base64urlToBytes(x.id)}));return copy}
+function credentialToJSON(credential){const r=credential.response,j={id:credential.id,rawId:bytesToBase64url(new Uint8Array(credential.rawId)),type:credential.type,clientExtensionResults:credential.getClientExtensionResults(),response:{}};if(r.clientDataJSON)j.response.clientDataJSON=bytesToBase64url(new Uint8Array(r.clientDataJSON));if(r.authenticatorData)j.response.authenticatorData=bytesToBase64url(new Uint8Array(r.authenticatorData));if(r.signature)j.response.signature=bytesToBase64url(new Uint8Array(r.signature));if(r.userHandle)j.response.userHandle=bytesToBase64url(new Uint8Array(r.userHandle));return j}
 async function sensitiveApiPost(path,body){const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);try{const response=await fetch(`${PASSKEY_API_BASE}${path}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{}),signal:c.signal});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.message||`驗證服務錯誤 HTTP ${response.status}`);return result}catch(e){if(e&&e.name==='AbortError')throw new Error('驗證連線逾時');throw e}finally{clearTimeout(timer)}}
 function sensitiveFields(){return sensitiveGrant&&sensitiveGrant.token?{sensitiveToken:sensitiveGrant.token,sensitivePurpose:'attendance_admin',authAccount:operatorAccount()}: {}}
+function setSensitiveAuthState(busy,message=''){document.getElementById('sensitivePasskeyBtn').disabled=busy;document.getElementById('sensitiveAuthError').textContent=message}
+function requireSensitiveAuth(){if(adminSessionUnlocked&&sensitiveGrant?.expiresAt>Date.now())return Promise.resolve(true);if(sensitiveAuthPending)return sensitiveAuthPending.promise;const account=operatorAccount();if(!account){alert('找不到目前登入的主管帳號，請返回首頁重新登入。');return Promise.resolve(false)}let resolvePromise;const promise=new Promise(resolve=>resolvePromise=resolve);sensitiveAuthPending={promise,resolve:resolvePromise};document.getElementById('sensitiveAuthName').textContent=operatorName();document.getElementById('sensitiveAuthAccount').textContent=account;document.getElementById('sensitivePassword').value='';document.getElementById('sensitivePasswordCount').textContent='已輸入 0／6 位';document.getElementById('sensitivePasswordBox').classList.add('show');setSensitiveAuthState(false,'');document.getElementById('sensitiveAuthModal').classList.add('show');return promise}
+function finishSensitiveAuth(grant){sensitiveGrant={token:grant.token,expiresAt:Number(grant.expiresAt||0)};adminSessionUnlocked=true;document.getElementById('sensitiveAuthModal').classList.remove('show');const p=sensitiveAuthPending;sensitiveAuthPending=null;if(p)p.resolve(true)}
+function cancelSensitiveAuth(){document.getElementById('sensitiveAuthModal').classList.remove('show');const p=sensitiveAuthPending;sensitiveAuthPending=null;if(p)p.resolve(false)}
+function showSensitivePassword(){document.getElementById('sensitivePasswordBox').classList.add('show');setTimeout(()=>document.getElementById('sensitivePassword').focus(),50)}
+function normalizeDigits(value){return String(value||'').normalize('NFKC').replace(/[^0-9]/g,'').slice(0,6)}
+function sanitizeSensitivePassword(){const input=document.getElementById('sensitivePassword'),password=normalizeDigits(input.value);input.value=password;document.getElementById('sensitivePasswordCount').textContent=`已輸入 ${password.length}／6 位`;document.getElementById('sensitiveAuthError').textContent=''}
+async function verifySensitiveWithPassword(){const password=normalizeDigits(document.getElementById('sensitivePassword').value);document.getElementById('sensitivePassword').value=password;if(password.length!==6){setSensitiveAuthState(false,`目前只有 ${password.length} 位，請輸入完整 6 位數密碼`);return}setSensitiveAuthState(true,'正在確認密碼…');try{finishSensitiveAuth(await sensitiveApiPost('/auth/step-up/password',{account:operatorAccount(),password,purpose:'attendance_admin'}))}catch(e){setSensitiveAuthState(false,e.message||'驗證失敗')}}
+async function verifySensitiveWithPasskey(){if(!window.PublicKeyCredential||!navigator.credentials){showSensitivePassword();setSensitiveAuthState(false,'此裝置不支援快速登入，請使用密碼');return}setSensitiveAuthState(true,'正在啟動快速登入…');try{const options=await sensitiveApiPost('/auth/step-up/passkey/options',{account:operatorAccount(),purpose:'attendance_admin'});const credential=await navigator.credentials.get({publicKey:normalizePublicKeyOptions(options.publicKey)});finishSensitiveAuth(await sensitiveApiPost('/auth/step-up/passkey/verify',{account:operatorAccount(),purpose:'attendance_admin',credential:credentialToJSON(credential)}))}catch(e){setSensitiveAuthState(false,e.message||'快速登入失敗')}}
+
 function pad(n){return String(n).padStart(2,'0')}
 function fmtMin(n){n=Math.max(0,Math.round(Number(n)||0));return n>=60?`${Math.floor(n/60)}時${n%60?`${n%60}分`:''}`:`${n}分`}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -203,7 +231,7 @@ async function jsonpRetry(url,retries=2){
 }
 function yearValue(){return document.getElementById('year').value}
 function monthValue(){return document.getElementById('month').value}
-function activeLeave(x){return !['已取消','駁回','已駁回'].includes(String(x.status||''))}
+function activeLeave(x){return ['自動成立','已核准'].includes(String(x.status||'').trim())}
 function unpaidLeaveMinutes(x){return activeLeave(x)&&UNPAID_TYPES.includes(String(x.type||''))?Math.round(Number(x.hours||0)*60):0}
 function punchDeduct(p){return Number(p.late||0)+Number(p.early||0)+Number(p.otherShortage||0)}
 function missingCard(p){return (!p.in||!p.out)?1:0}
@@ -229,19 +257,20 @@ function init(){
 }
 async function loadData(){
  const y=yearValue();
+ if(!await requireSensitiveAuth())return;
  document.getElementById('status').textContent='正在讀取雲端出勤與請假資料……';
  try{
-  const r=await jsonpRetry(`${SERVICE_URL}?action=getAttendanceAdminBundle&year=${encodeURIComponent(y)}&_=${Date.now()}`,2);
+  const r=await jsonpRetry(`${SERVICE_URL}?action=getAttendanceAdminBundle&${new URLSearchParams(sensitiveFields())}&year=${encodeURIComponent(y)}&_=${Date.now()}`,2);
   if(!r.ok)throw new Error(r.message||'讀取失敗');
   data={employees:r.employees||[],punches:r.punches||[],leaves:r.leaves||[]};
-  localStorage.setItem(`attendance.admin.cache.${y}`,JSON.stringify({savedAt:Date.now(),data}));
+  localStorage.setItem(`attendance.admin.v159.${y}`,JSON.stringify({savedAt:Date.now(),data}));
   renderSummary();
   document.getElementById('status').textContent=`已讀取 ${y} 年資料：${data.punches.length} 筆出勤、${data.leaves.length} 筆請假。整天未打卡依各類人員工作日檢查；一般人員週一～週五，戶外清潔週一～週六，全天請假不列入。`;
  }catch(e){
   console.error(e);
   try{
-   const cache=JSON.parse(localStorage.getItem(`attendance.admin.cache.${y}`)||'null');
-   if(cache&&cache.data){
+   const cache=JSON.parse(localStorage.getItem(`attendance.admin.v159.${y}`)||'null');
+   if(cache&&cache.data&&sensitiveGrant?.expiresAt>Date.now()&&!String(e.message).includes('驗證')){
     data=cache.data;renderSummary();
     const t=new Date(cache.savedAt).toLocaleString('zh-TW');
     document.getElementById('status').textContent=`雲端暫時較慢，先顯示 ${t} 的本機備份資料；請稍後按「更新資料」重試。`;
@@ -255,7 +284,7 @@ async function loadData(){
 function isFlexibleCleanerEmployee(e){
  const id=String(e&&e.employeeId||'').trim().toUpperCase();
  const txt=[e&&e.employeeName,e&&e.pool,e&&e.jobTitle,e&&e.title,e&&e.identity].filter(Boolean).join('｜');
- return id.startsWith('C')||/戶外清潔|清潔人員|責任制清潔/.test(txt);
+ return /^C[0-9]+$/.test(id)||/戶外清潔|清潔人員|責任制清潔/.test(txt);
 }
 function expectedWorkDatesFor(e,year,month){
  const y=Number(year),m=Number(month),last=new Date(y,m,0).getDate(),arr=[];
@@ -304,7 +333,11 @@ function abnormalReasonText(p){
  if(type||reason||note)return [type,reason,note].filter(Boolean).join('｜');
  return '—';
 }
+function todayTW(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+const holidays159={'2026-12-25':'行憲紀念日放假'};
+function campusDays(){return new Set(data.punches.filter(p=>p.in||p.out||p.dutyIn||p.dutyOut).map(p=>p.date))}
 function isMissingWholeDay(e,date,punches=data.punches,leaves=data.leaves){
+ if(holidays159[date]||date>=todayTW())return false;
  const hasPunch=punches.some(x=>x.employeeId===e.employeeId&&x.date===date&&(x.in||x.out||x.dutyIn||x.dutyOut));
  if(hasPunch)return false;
  if(hasFullDayLeave(e.employeeId,date,leaves))return false;
@@ -324,15 +357,22 @@ function employeeStats(e, punches=data.punches, leaves=data.leaves){
  const other=ps.reduce((a,x)=>a+Number(x.otherShortage||0),0);
  const missing=ps.reduce((a,x)=>a+missingCardForEmployee(e,x),0);
 
- let wholeDayMissing=0;
- const prefix=ps.length||ls.length ? String((ps[0]&&ps[0].date)||(ls[0]&&ls[0].date)||'').slice(0,7) : '';
+ const prefix=arguments[3]||String(ps[0]?.date||ls[0]?.date||'').slice(0,7);
+ const dates=[],shared=[],campus=arguments[4]||campusDays();
  if(prefix){
-   const [yy,mm]=prefix.split('-');
-   expectedWorkDatesFor(e,yy,mm).forEach(date=>{
-     if(isMissingWholeDay(e,date,punches,leaves))wholeDayMissing++;
-   });
+  const [y,m]=prefix.split('-');
+  for(const d of expectedWorkDatesFor(e,y,m)){
+   if(isMissingWholeDay(e,d,ps,ls))(campus.has(d)?dates:shared).push(d);
+  }
  }
- return {leave,late,early,other,missing,wholeDayMissing,total:leave+late+early+other};
+ return {leave,late,early,other,missing,wholeDayMissing:dates.length,dates,shared,total:leave+late+early+other};
+}
+function chips159(list,index){
+ return list.map(d=>`<button class="chip159" type="button" onclick="event.stopPropagation();go159(${index},'${d}')">${+d.slice(5,7)}/${+d.slice(8)}</button>`).join(' ')
+}
+function go159(index,date){
+ const emp=data.employees[index];if(!emp)return;
+ detailMode='month';openPerson(emp.employeeId);document.getElementById('detailMonth').value=date.slice(5,7);setDetailMode('month');openEdit(date)
 }
 function visibleEmployees(){
  const pool=document.getElementById('pool').value,q=document.getElementById('keyword').value.trim().toLowerCase();
@@ -341,20 +381,23 @@ function visibleEmployees(){
 function renderSummary(){
  const list=visibleEmployees(),body=document.getElementById('summaryBody');
  const prefix=`${yearValue()}-${monthValue()}`;
+ const campus=campusDays();
  const monthPunches=data.punches.filter(x=>String(x.date||'').startsWith(prefix));
  const monthLeaves=data.leaves.filter(x=>String(x.date||'').startsWith(prefix));
 
  body.innerHTML=list.length?list.map(e=>{
-  const s=employeeStats(e,monthPunches,monthLeaves);
-  return `<tr class="click-row" onclick="openPerson('${esc(e.employeeId)}')"><td class="name">${esc(e.employeeName)}</td><td>${esc(e.pool||'')}</td><td>${fmtMin(s.leave)}</td><td>${fmtMin(s.late)}</td><td>${fmtMin(s.early)}</td><td>${fmtMin(s.other)}</td><td class="${s.wholeDayMissing?'warn':'muted'}">${s.wholeDayMissing}</td><td class="${s.missing?'warn':'muted'}">${s.missing}</td><td class="${s.total?'bad':'ok'}">${fmtMin(s.total)}</td></tr>`;
+  const s=employeeStats(e,monthPunches,monthLeaves,prefix,campus);
+  return `<tr class="click-row" onclick="openPerson('${esc(e.employeeId)}')"><td class="name">${esc(e.employeeName)}</td><td>${esc(e.pool||'')}</td><td>${fmtMin(s.leave)}</td><td>${fmtMin(s.late)}</td><td>${fmtMin(s.early)}</td><td>${fmtMin(s.other)}</td><td class="${s.wholeDayMissing?'warn':'muted'}">${s.wholeDayMissing} 天<div class="dates159">${chips159(s.dates,data.employees.indexOf(e))}</div></td><td class="${s.missing?'warn':'muted'}">${s.missing}</td><td class="${s.total?'bad':'ok'}">${fmtMin(s.total)}</td></tr>`;
  }).join(''):'<tr><td colspan="9" class="muted">沒有符合條件的人員資料</td></tr>';
 
  const totals=list.reduce((a,e)=>{
-  const s=employeeStats(e,monthPunches,monthLeaves);
+  const s=employeeStats(e,monthPunches,monthLeaves,prefix,campus);
   Object.keys(a).forEach(k=>a[k]+=s[k]||0);
   return a;
  },{leave:0,late:0,early:0,total:0});
 
+ const allDays=[...new Set(list.flatMap(e=>expectedWorkDatesFor(e,yearValue(),monthValue())))].filter(d=>!holidays159[d]&&d<todayTW()&&!campus.has(d)).sort();
+ document.getElementById('days159').textContent=(prefix==='2026-12'?'12/25 行憲紀念日放假。':'')+'整天未打卡統計至昨天。點選日期可補正。'+(allDays.length?' 全園無打卡，請核對休園或系統異常（另列）：'+allDays.map(d=>d.slice(5).replace('-','/')).join('、'):'');
  document.getElementById('cPeople').textContent=list.length;
  document.getElementById('tableTitle').textContent=`${yearValue()} 年 ${Number(monthValue())} 月考勤統計`;
 }
@@ -392,8 +435,8 @@ function renderPersonDetail(){
    const m=pad(i+1),prefix=`${yearValue()}-${m}`;
    const ps=allPs.filter(x=>String(x.date||'').startsWith(prefix));
    const ls=allLs.filter(x=>String(x.date||'').startsWith(prefix));
-   const s=employeeStats(selected,ps,ls);
-   return `<tr><td>${i+1}月</td><td>${fmtMin(s.leave)}</td><td>${fmtMin(s.late)}</td><td>${fmtMin(s.early)}</td><td>${fmtMin(s.other)}</td><td class="${s.wholeDayMissing?'warn':'muted'}">${s.wholeDayMissing}</td><td class="${s.missing?'warn':'muted'}">${s.missing}</td><td class="${s.total?'bad':'ok'}">${fmtMin(s.total)}</td></tr>`;
+   const s=employeeStats(selected,ps,ls,prefix);
+   return `<tr><td>${i+1}月</td><td>${fmtMin(s.leave)}</td><td>${fmtMin(s.late)}</td><td>${fmtMin(s.early)}</td><td>${fmtMin(s.other)}</td><td class="${s.wholeDayMissing?'warn':'muted'}">${s.wholeDayMissing} 天<div class="dates159">${chips159(s.dates,data.employees.indexOf(selected))}</div></td><td class="${s.missing?'warn':'muted'}">${s.missing}</td><td class="${s.total?'bad':'ok'}">${fmtMin(s.total)}</td></tr>`;
   }).join('');
   return;
  }
@@ -401,7 +444,7 @@ function renderPersonDetail(){
  const prefix=`${yearValue()}-${document.getElementById('detailMonth').value}`;
  const ps=data.punches.filter(x=>x.employeeId===selected.employeeId&&String(x.date||'').startsWith(prefix));
  const ls=data.leaves.filter(x=>x.employeeId===selected.employeeId&&String(x.date||'').startsWith(prefix)&&activeLeave(x));
- const stat=employeeStats(selected,ps,ls);
+ const stat=employeeStats(selected,ps,ls,prefix);
 
  document.getElementById('personInfo').textContent=`${selected.pool||''}｜${yearValue()}年${Number(document.getElementById('detailMonth').value)}月｜整天未打卡 ${stat.wholeDayMissing||0} 天`;
  document.getElementById('personSummary').innerHTML=`<div><span>扣薪假</span><b>${fmtMin(stat.leave)}</b></div><div><span>遲到</span><b>${fmtMin(stat.late)}</b></div><div><span>早退</span><b>${fmtMin(stat.early)}</b></div><div><span>其他不足</span><b>${fmtMin(stat.other)}</b></div><div><span>應扣合計</span><b>${fmtMin(stat.total)}</b></div>`;
@@ -413,8 +456,9 @@ function renderPersonDetail(){
   const fullDay=hasFullDayLeave(selected.employeeId,date,ls);
   const wholeMissing=isMissingWholeDay(selected,date,ps,ls);
   let status='正常';
-  if(fullDay)status='全天請假';
-  else if(wholeMissing)status='整天未打卡';
+  if(holidays159[date])status=holidays159[date]+((p.in||p.out||p.dutyIn||p.dutyOut)?'（有打卡）':'');
+  else if(fullDay)status='全天請假';
+  else if(wholeMissing)status=campusDays().has(date)?'整天未打卡':'全園無打卡，待核對';
   else if(isFlexibleCleanerEmployee(selected) && (p.in||p.out||p.dutyIn||p.dutyOut))status='已到班';
   else if((p.in||p.out)&&(!p.in||!p.out))status='缺卡待確認';
   else if(Object.keys(p).length)status=p.workStatus||p.status||'正常';
@@ -448,20 +492,22 @@ function renderPersonDetail(){
   </tr>`;
  }).join(''):'<tr><td colspan="13" class="muted">此月份沒有出勤或請假紀錄</td></tr>';
 }
+function htmlTime159(t){return String(t||'').replace(/^(\d):/,'0$1:').slice(0,5)}
 function openEdit(date){
  const p=data.punches.find(x=>x.employeeId===selected.employeeId&&x.date===date)||{};
  document.getElementById('eEmployeeId').value=selected.employeeId;document.getElementById('eDate').value=date;document.getElementById('eName').value=selected.employeeName;document.getElementById('eDateShow').value=date;
- document.getElementById('eScheduledIn').value=p.scheduledIn||'08:00';document.getElementById('eScheduledOut').value=p.scheduledOut||'17:00';document.getElementById('eActualIn').value=p.in||'';document.getElementById('eActualOut').value=p.out||'';document.getElementById('eRequired').value=p.requiredMinutes||540;document.getElementById('eOther').value=p.otherShortage||0;document.getElementById('eNote').value=p.adminNote||'';
+ document.getElementById('eScheduledIn').value=htmlTime159(p.scheduledIn)||'08:00';document.getElementById('eScheduledOut').value=htmlTime159(p.scheduledOut)||'17:00';document.getElementById('eActualIn').value=htmlTime159(p.in)||'';document.getElementById('eActualOut').value=htmlTime159(p.out)||'';document.getElementById('eRequired').value=p.requiredMinutes||540;document.getElementById('eOther').value=p.otherShortage||0;document.getElementById('eNote').value=p.adminNote||'';
  document.getElementById('editModal').classList.add('show');
 }
 function closeEdit(){document.getElementById('editModal').classList.remove('show')}
 async function saveAdjustment(){
  let payload={employeeId:document.getElementById('eEmployeeId').value,employeeName:selected.employeeName,pool:selected.pool,date:document.getElementById('eDate').value,scheduledIn:document.getElementById('eScheduledIn').value,scheduledOut:document.getElementById('eScheduledOut').value,actualIn:document.getElementById('eActualIn').value,actualOut:document.getElementById('eActualOut').value,requiredMinutes:Number(document.getElementById('eRequired').value||0),otherShortage:Number(document.getElementById('eOther').value||0),adminNote:document.getElementById('eNote').value};
+ if(!data.punches.some(x=>x.employeeId===payload.employeeId&&x.date===payload.date)&&(!payload.actualIn||!payload.actualOut||!payload.adminNote.trim()))return alert('整天補登請填實際上下班時間，並在備註填寫原因與查證依據。');
  if(!confirm(`確定儲存 ${payload.employeeName} ${payload.date} 的出勤補正嗎？`))return;
- if(!sensitiveGrant)return;
+ if(!await requireSensitiveAuth())return;
  payload={...payload,...sensitiveFields()};
  try{
-  const r=await jsonpRetry(`${SERVICE_URL}?action=saveAttendanceAdjustment&payload=${encodeURIComponent(JSON.stringify(payload))}`,2);
+  const r=await jsonp(`${SERVICE_URL}?action=saveAttendanceAdjustment&payload=${encodeURIComponent(JSON.stringify(payload))}`,45000);
   if(!r.ok)throw new Error(r.message||'儲存失敗');
   closeEdit();await loadData();openPerson(selected.employeeId);alert('出勤資料已補正。');
  }catch(e){alert('儲存失敗：'+e.message)}
@@ -474,7 +520,7 @@ async function adminCancelLeave(leaveId,date,leaveType){
  if(!String(reason).trim()){alert('請填寫撤銷原因。');return}
  if(!confirm(`確定由主管撤銷 ${selected.employeeName} ${date} 的${leaveType}嗎？\n\n原申請會保留，狀態改為已取消。`))return;
  const employeeId=selected.employeeId;
- if(!sensitiveGrant)return;
+ if(!await requireSensitiveAuth())return;
  const payload={leaveId,employeeId,reason:`主管撤銷：${String(reason).trim()}`,cancelledBy:operatorName(),operatorRole:'admin',...sensitiveFields()};
  try{
   const r=await jsonpRetry(`${SERVICE_URL}?action=cancelLeave&payload=${encodeURIComponent(JSON.stringify(payload))}`,2);
@@ -497,14 +543,6 @@ function printPerson(){
  setTimeout(()=>{if(document.body.classList.contains('print-person'))restore()},1200);
 }
 
-let initialized=false;
-desktopPassword.page(grant=>{
- sensitiveGrant=grant;
- if(!initialized){initialized=true;init();}
-}, async (account,password)=>{
- const grant=await sensitiveApiPost('/auth/step-up/password',{account,password,purpose:'attendance_admin'});
- if(!grant.token)throw Error('身分認證失敗');
- return grant;
-},()=>{sensitiveGrant=null;});
+requireSensitiveAuth().then(ok=>{if(ok)init();else location.href='admin.html'});
 </script>
 </body></html>
