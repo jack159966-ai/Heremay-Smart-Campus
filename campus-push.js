@@ -46,6 +46,10 @@
       if(s)await s.unsubscribe();localStorage.removeItem(BINDING);
     }
   }
+  function alarmChoices116(afterSchool,vacation){
+    if(afterSchool)return [['normal',vacation?'正常班 08:00–17:00（寒暑假）':'正常班 09:00–18:00'],['late','晚值 09:00–19:00']];
+    return [['normal','正常班 08:00–17:00'],['early','早值 07:00–16:00（A、B）'],['half','早值 07:30–16:30（AB）'],['late','晚值 08:00–18:00']];
+  }
   function addAlarm(tip){
     const btn=document.createElement('button');
     btn.type='button';btn.textContent='⏰ 打卡鬧鈴設定';
@@ -55,9 +59,9 @@
       const box=document.createElement('dialog');
       box.style.cssText='width:min(340px,85vw);box-sizing:border-box;padding:20px;color:#173d60;background:white;border:0;border-radius:20px;max-height:85dvh;overflow:auto;text-align:left;font:16px/1.6 sans-serif';
       box.innerHTML=`<style>#alarm34 label{display:block;margin:12px 0;font-weight:bold}#alarm34 select,#alarm34 input,#alarm34 button{display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #bed1e4;border-radius:10px;background:white;color:#173d60;font:16px sans-serif;margin-top:4px}#alarm34 [hidden]{display:none!important}</style>
-      <div id="alarm34"><button type="button" style="float:right;width:auto;margin:0">返回</button><strong style="font-size:20px">打卡鬧鈴設定</strong>
+      <div id="alarm34"><button type="button" style="float:right;width:auto;margin:0">返回</button><strong style="font-size:20px">打卡鬧鈴設定</strong><div id="alarmBuild" style="font-size:14px;color:#486480">v1.1.6</div>
       <p role="status" style="clear:both">正在讀取…</p>
-      <form hidden><label>班別<select name="mode"><option value="normal">正常班 08:00–17:00</option><option value="early">早值 07:00–16:00（A、B）</option><option value="half">早值 07:30–16:30（AB）</option><option value="late">晚值 08:00–18:00</option></select></label>
+      <form hidden><label>班別<select name="mode"></select></label>
       <label>開始日期<input type="date" name="start"></label><small></small>
       <label>上班提前幾分鐘<input name="am" type="number" inputmode="numeric" min="0" max="30" required></label>
       <label>下班提前幾分鐘<input name="pm" type="number" inputmode="numeric" min="0" max="30" required></label>
@@ -74,12 +78,11 @@
       try{
         const {a,current,tomorrow,today,vacation,afterSchool}=await call(),w=a.weeks[0];
         if(typeof vacation!=='boolean')throw Error('請先更新訊息中心後端至 v1.1.2');
+        if(typeof afterSchool!=='boolean')throw Error('未取得班別資料，請重新登入');
+        const choices=alarmChoices116(afterSchool,vacation);
+        mode.replaceChildren(...choices.map(([key,label])=>new Option(label,key)));
+        box.querySelector('#alarmBuild').textContent='v1.1.6 ｜ '+(afterSchool?'安親部':'一般班別');
         if(afterSchool){
-          mode.options[0].text=vacation?'正常班 08:00–17:00（寒暑假）':'正常班 09:00–18:00';
-          for(const o of Array.from(mode.options)){
-            if(o.value==='late')o.text='晚值 09:00–19:00';
-            else if(o.value!=='normal')o.remove();
-          }
           const tip=document.createElement('p');
           tip.style.cssText='font-size:14px;color:#365671';
           tip.textContent='正常班依行事曆切換，學期中 09:00–18:00，寒暑假 08:00–17:00。晚值全年 09:00–19:00。';
@@ -135,5 +138,6 @@
   window.addEventListener('storage',()=>checkBinding().catch(()=>{}));
   window.addEventListener('pagehide',()=>checkBinding().catch(()=>{}));
 })();
+
 
 
