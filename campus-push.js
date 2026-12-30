@@ -16,17 +16,21 @@
     try {
       if(!window.isSecureContext||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw new Error('請從支援通知的瀏覽器或手機桌面的智慧校園開啟。');
       const e=employee(),login=account(e);if(!login)throw new Error('請先登入智慧校園。');
-      // Request permission directly from the user's click, before network operations.
+      const grant=JSON.parse(sessionStorage.getItem('heremay.attendanceLoginGrant')||'null');
+      if(!grant?.token||!(grant.expiresAt>Date.now())||String(grant.employeeNo)!==employeeId(e)){
+        if(confirm('請先回智慧校園登入頁，使用已設定的快速登入（刷臉／指紋）或園方帳密登入，再回來開啟推播。現在前往登入？'))location.href='./index.html';
+        return;
+      }
+      if(!confirm('將這台裝置綁定給「'+(e.name||e['姓名']||employeeId(e))+'」接收通知？請只在本人使用的裝置開啟。無須輸入手機解鎖密碼。'))return;
       if(Notification.permission!=='granted' && await Notification.requestPermission()!=='granted')throw new Error('請在裝置設定中允許智慧校園通知。');
-      const password=window.prompt('首次開啟訊息推播，請輸入本人登入密碼以確認收件帳號：');
-      if(!password)return;
       await navigator.serviceWorker.register('./sw.js');
       const registration=await navigator.serviceWorker.ready;
       const {publicKey}=await json('/api/push/public-key');
       let s=await registration.pushManager.getSubscription();
       if(s&&s.options.applicationServerKey&&String(new Uint8Array(s.options.applicationServerKey))!==String(bytes(publicKey))){await s.unsubscribe();s=null;}
       if(!s)s=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(publicKey)});
-      const result=await json('/api/push/subscriptions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:login,password,subscription:s.toJSON()})});
+      const result=await json('/api/push/subscriptions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:grant.account||grant.employeeNo,loginToken:grant.token,subscription:s.toJSON()})});
+      if(String(result.employeeId)!==employeeId(employee())){await s.unsubscribe();throw Error('帳號已切換，請重新登入後再開啟')}
       localStorage.setItem(BINDING,JSON.stringify({employeeId:result.employeeId,account:login}));
       if(button)button.textContent='✅ 訊息推播已開啟';
       alert('已開啟訊息推播。通知聲音與震動依手機、手錶的設定。');
@@ -42,12 +46,56 @@
       if(s)await s.unsubscribe();localStorage.removeItem(BINDING);
     }
   }
+  function addAlarm(tip){
+    const btn=document.createElement('button');
+    btn.type='button';btn.textContent='⏰ 打卡鬧鈴設定';
+    btn.style.cssText='background:#edf5ff;color:#184b85;border:1px solid #b4d1f6;border-radius:14px;padding:12px;font:bold 16px sans-serif';
+    tip.after(btn);
+    btn.onclick=async()=>{
+      const box=document.createElement('dialog');
+      box.style.cssText='width:min(340px,85vw);box-sizing:border-box;padding:20px;color:#173d60;background:white;border:0;border-radius:20px;max-height:85dvh;overflow:auto;text-align:left;font:16px/1.6 sans-serif';
+      box.innerHTML=`<style>#alarm34 label{display:block;margin:12px 0;font-weight:bold}#alarm34 select,#alarm34 input,#alarm34 button{display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #bed1e4;border-radius:10px;background:white;color:#173d60;font:16px sans-serif;margin-top:4px}#alarm34 [hidden]{display:none!important}</style>
+      <div id="alarm34"><button type="button" style="float:right;width:auto;margin:0">返回</button><strong style="font-size:20px">打卡鬧鈴設定</strong>
+      <p role="status" style="clear:both">正在讀取…</p>
+      <form hidden><label>班別<select name="mode"><option value="normal">正常班 08:00–17:00</option><option value="early">早值 07:00–16:00（A、B）</option><option value="half">早值 07:30–16:30（AB）</option><option value="late">晚值 08:00–18:00</option></select></label>
+      <label>開始日期<input type="date" name="start"></label><small></small>
+      <label>上班提前幾分鐘<input name="am" type="number" inputmode="numeric" min="0" max="30" required></label>
+      <label>下班提前幾分鐘<input name="pm" type="number" inputmode="numeric" min="0" max="30" required></label>
+      <small>可填 0～30，0 表示準時。請先開啟訊息推播。週末及休園日不提醒。</small>
+      <button style="background:#175da5;color:white;margin-top:16px">儲存設定</button></form></div>`;
+      document.body.append(box);box.onclose=()=>box.remove();box.querySelector('button').onclick=()=>box.close();box.showModal();
+      const msg=box.querySelector('p'),f=box.querySelector('form'),{mode,start,am,pm}=f.elements,desc=f.querySelector('small'),save=f.querySelector('button');
+      async function call(value){
+        const g=JSON.parse(sessionStorage.getItem('heremay.attendanceLoginGrant')||'null');
+        if(!g?.token||g.expiresAt<=Date.now()||String(g.employeeNo)!==employeeId(employee()))throw Error('請回首頁重新登入智慧校園。');
+        const r=await fetch('https://script.google.com/macros/s/AKfycbwhJsU-5QiZ3uDd9UCnECd16jpHG_LoweHRIC7TrSf_AH-bDLPUFVeAGB2urQo25zzoVg/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'alarm34',account:g.account,token:g.token,value}),signal:AbortSignal.timeout(30000)});
+        const j=await r.json();if(!j.ok||!j.a)throw Error(j.error||'無法讀取設定');return j
+      }
+      try{
+        const {a,current,tomorrow,today}=await call(),w=a.weeks[0];
+        mode.value=w?.mode||'normal';start.value=w?.start||tomorrow;am.value=a.am;pm.value=a.pm;
+        msg.textContent='今天為'+Array.from(mode.options).find(o=>o.value===current).text;
+        function update(){
+          const normal=mode.value==='normal';
+          start.parentElement.hidden=normal;start.disabled=normal;start.required=!normal;
+          start.min=w?.mode===mode.value&&start.value===w.start?w.start:tomorrow;
+          desc.textContent=normal?(w?'儲存後立即恢復正常班並取消已安排的值班。':'每天沿用正常班。'):start.value?'從開始日算 7 天，'+new Date(Date.parse(start.value)+604800000).toISOString().slice(0,10)+' 恢復正常班。':'請選擇明天起的日期。';
+        }
+        mode.onchange=()=>{if(start.value<tomorrow)start.value=tomorrow;update()};start.oninput=update;update();f.hidden=false;
+        f.onsubmit=async e=>{
+          e.preventDefault();save.disabled=true;save.textContent='儲存中…';
+          try{await call({mode:mode.value,start:start.value,am:+am.value,pm:+pm.value,rev:a.rev});f.hidden=true;msg.textContent='已儲存。'+desc.textContent;box.scrollTop=0}
+          catch(err){save.disabled=false;save.textContent='儲存設定';msg.textContent=err.message;box.scrollTop=0}
+        }
+      }catch(err){msg.textContent=err.message}
+    }
+  }
   function setup(){
     let button=document.getElementById('pushEnableButton');
     if(!button){
       const anchor=document.querySelector('[onclick*="openMessageCenter"]');
       if(!anchor){
-        const container=document.querySelector('.welcome');
+        const container=document.querySelector('.welcome')||document.querySelector('#discussionHomeCard');
         if(container){
           const center=document.createElement('button');center.type='button';center.textContent='🔔 訊息中心';
           center.style.cssText='padding:12px;border:1px solid #80bca2;border-radius:14px;background:#eaf8ef;color:#216642;font-weight:900';
@@ -57,13 +105,17 @@
       }
       button=document.createElement('button');button.id='pushEnableButton';button.type='button';
       button.style.cssText='margin:8px 0;padding:10px 14px;border:1px solid #80bca2;border-radius:14px;background:#eaf8ef;color:#216642;font-weight:900';
-      const placement=anchor||document.querySelector('.welcome');if(!placement)return;placement.insertAdjacentElement('afterend',button);
+      const placement=anchor||document.querySelector('.welcome')||document.querySelector('#discussionHomeCard');if(!placement)return;placement.insertAdjacentElement('afterend',button);
     }
+    const tip=document.createElement('p');
+    tip.style.cssText='font-size:14px;color:#365671;line-height:1.6;margin:6px 0';
+    tip.textContent='使用目前登入的智慧校園帳號。刷臉或帳密登入皆可，不用輸入手機解鎖密碼。';
+    button.insertAdjacentElement('afterend',tip);addAlarm(tip);
     button.textContent='🔔 開啟訊息推播';button.onclick=()=>enable(button);
     checkBinding().then(async()=>{
       const old=JSON.parse(localStorage.getItem(BINDING)||'null');
       const r=await navigator.serviceWorker?.getRegistration('./');
-      if(old && await r?.pushManager.getSubscription())button.textContent='✅ 訊息推播已開啟';
+      if(old && window.Notification?.permission==='granted' && await r?.pushManager.getSubscription())button.textContent='✅ 訊息推播已開啟';
     }).catch(()=>{});
   }
   window.CampusPush={enable,checkBinding};

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>訊息中心 v1.5.8｜2026-12-09</title>
+  <title>訊息中心 v1.6.0｜2026-12-30</title>
   <style>
     :root{--blue:#4774b3;--ink:#23344e;--muted:#728096;--line:#d8e4f2;--bg:#edf5fc;--card:#fff;--new:#fff9e9}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
@@ -21,8 +21,10 @@
   <div class="person" id="person"></div>
   <div class="toolbar"><span class="count" id="count">讀取中…</span><button class="action" id="allRead" onclick="markAllRead()" hidden>全部已讀</button><button class="action" id="history" type="button" aria-pressed="false" onclick="toggleReadMessages()">查看已讀</button></div>
   <section class="list" id="list"><div class="loading">正在讀取訊息…</div></section>
-  <div style="text-align:center;color:#728096;font-size:12px;margin-top:20px">v1.5.8｜2026-12-09</div>
+  <div style="text-align:center;color:#728096;font-size:12px;margin-top:20px">v1.6.0｜2026-12-30</div>
 </main>
+<style>.label33{display:inline-block;background:#e0eff6;color:#20597a;padding:3px 9px;border-radius:9px;margin-right:6px;font-size:14px}.orange33{background:#fff0d6;color:#894000}.red33{background:#ffe3e4;color:#98242e}.ack33,#submit33{background:#076857;color:white;margin:8px 6px 0 0}#check33{max-width:min(92vw,420px);border:0;border-radius:18px;color:#153952;padding:22px}#check33::backdrop{background:#11283f99}#check33 input{display:block;width:100%;padding:12px;border:1px solid #bcc8d8;border-radius:10px;font-size:18px}#error33{color:#994326}</style>
+<dialog id="check33"><form onsubmit="accept33(event)"><strong id="topic33"></strong><p>確認後停止後續提醒。缺卡仍須另行補正。</p><p role="status" id="error33"></p><button type="button" onclick="if(!busy33)$33('check33').close()">取消</button><button id="submit33" type="submit">確認收到</button></form></dialog>
 <script src="./notification-read-sync.js?v=1.0.0"></script>
 <script>
   const PARAMS = Object.fromEntries(new URLSearchParams(location.search).entries());
@@ -111,7 +113,9 @@
     try{save('.homeUnread',{state:{general:unreadItems.length,...sourceCounts},updatedAt:Date.now()})}catch(error){}
     document.getElementById('allRead').hidden=!unreadItems.length;
     const box=document.getElementById('list');
-    const visible=showReadMessages?items.filter(x=>x.source!=='私訊'):unreadItems;
+    const visible=items.filter(x=>x.source!=='私訊'&&(showReadMessages||!x.isRead||pending33(x))).sort((a,b)=>rank33(b)-rank33(a));
+    function rank33(x){return pending33(x)?x.priority==='緊急'?2:1:0}
+    const n33=visible.filter(pending33).length;if(n33)document.getElementById('count').textContent+=' ｜ 待確認 '+n33+' 則';
     const sources=sourceCards();
     if(!visible.length){
       box.innerHTML=sources+(generalVerified?(sources?'':`<div class="empty">${showReadMessages?'目前沒有通知':'目前沒有未讀訊息'}</div>`):'<div class="loading">正在更新一般通知；其他入口可先使用。</div>');
@@ -125,6 +129,49 @@
     button.textContent=showReadMessages?'只看未讀':'查看已讀';
     button.setAttribute('aria-pressed',String(showReadMessages));
     render();
+  }
+  function pending33(x){return !!x.receiverId&&['重要','緊急'].includes(x.priority)}
+  function badge33(x){
+    const p=String(x.priority||'一般'),urgent=p.startsWith('緊急'),imp=p.startsWith('重要');
+    if(!urgent&&!imp)return '<span class="label33">一般</span>';
+    return '<span class="label33 '+(urgent?'red33':'orange33')+'">'+html(p)+'</span>'
+  }
+  function action33(x){
+    return pending33(x)&&/^[a-zA-Z0-9-]{8,100}$/.test(x.id)?'<button class="open ack33" data-confirm33="'+x.id+'" onclick="event.stopPropagation();ask33(this.dataset.confirm33)">我已確認</button>':''
+  }
+  let target33='',busy33=false;
+  const $33=id=>document.getElementById(id);
+  function ask33(id){
+    if(busy33)return;
+    const x=items.find(y=>y.id===id);if(!x)return;
+    target33=id;$33('topic33').textContent=x.title;
+    $33('error33').textContent='';
+    const g=grant33();
+    $33('submit33').textContent=g?'確認收到':'回登入頁';
+    if(!g)$33('error33').textContent='請先用快速登入或園方帳號登入，再從訊息中心確認。不需輸入手機解鎖密碼。';
+    $33('check33').showModal()
+  }
+  function grant33(){
+    try{const g=JSON.parse(sessionStorage.getItem('heremay.attendanceLoginGrant'));
+      if(g?.token&&g.account&&g.employeeNo&&g.expiresAt>Date.now()+10000)return g
+    }catch(_){}
+    return null
+  }
+  async function accept33(e){
+    e.preventDefault();if(busy33)return;
+    const id=target33,account=identity.account||identity.employeeId;
+    busy33=true;$33('submit33').disabled=true;$33('error33').textContent='正在核對…';
+    try{
+      const g=grant33();
+      if(!g){location.href='./index.html';return}
+      const response=await fetch(MESSAGE_SERVICE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'ackCampus33',id,account:g.account,token:g.token}),signal:AbortSignal.timeout(30000)});
+      const result=await response.json();
+      if(!result.ok||result.id!==id)throw Error('尚未確認，請檢查帳號與訊息中心部署版本');
+      const item=items.find(y=>y.id===id);
+      if(item){item.priority=item.priority.split('・')[0]+'・已確認';item.isRead=true}
+      $33('check33').close();render();load()
+    }catch(err){$33('error33').textContent=err.message+'。請重新整理核對。'}
+    finally{busy33=false;$33('submit33').disabled=false}
   }
   function renderNotification(x){
     const patrol=x.source==='巡堂';
@@ -140,7 +187,7 @@
     const actions=patrol&&links
       ? links+(x.isRead?'':`<button class="open" onclick="readOne('${esc(x.id)}')">標記已讀</button>`)
       : `<button class="open" onclick="event.stopPropagation();openMessage('${esc(x.id)}')">${x.link||/粉專|投稿|素材/.test([x.source,x.title].join(' '))?'查看內容':'標記已讀'}</button>`;
-    return `<article ${patrol&&links?'':`onclick="openMessage('${esc(x.id)}')"`} class="item${x.isRead?'':' new'}"><div class="top"><i class="dot"></i><div class="title">${html(x.title)}</div><time class="time">${html(x.createdAt)}</time></div>${body?`<div class="body">${html(body)}</div>`:''}<div class="meta">${html(x.source||'系統')}${x.senderName?'・'+html(x.senderName):''}</div>${actions}</article>`;
+    return `<article ${patrol&&links?'':`onclick="openMessage('${esc(x.id)}')"`} class="item${x.isRead?'':' new'}"><div class="top"><i class="dot"></i><div class="title">${badge33(x)}${html(x.title)}</div><time class="time">${html(x.createdAt)}</time></div>${body?`<div class="body">${html(body)}</div>`:''}<div class="meta">${html(x.source||'系統')}${x.senderName?'・'+html(x.senderName):''}</div>${action33(x)}${actions}</article>`;
   }
   async function readOne(id){
     const x=items.find(v=>v.id===id);if(!x||x.isRead)return;
@@ -223,6 +270,7 @@
   function html(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function attr(v){return html(v).replace(/`/g,'&#96;')}
   function esc(v){return String(v||'').replace(/['\\]/g,'\\$&')}
+  
   const cached=stored('.items',null);
   if(cached&&Array.isArray(cached.items)&& (identity.employeeId||identity.account||identity.groups)){
     items=cached.items;generalVerified=true;messageSyncNote='暫存 '+new Date(cached.updatedAt).toLocaleString('zh-TW')+'，背景更新中';applyPending();render(0);loadedOnce=true;
@@ -235,4 +283,5 @@
 </script>
 </body>
 </html>
+
 
