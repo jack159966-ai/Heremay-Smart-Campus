@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>和美智慧校園｜請假管理 v1.9.1</title>
+<title>和美智慧校園｜請假管理 v1.9.2</title>
 <style>
 [hidden]{display:none!important}body[data-view="management"] #settingsCard,body[data-view="management"] #personalCard,body[data-view="management"] #balanceCard{display:none!important}body[data-view="settings"] .daily-management{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tabs button{flex:1}.tab-active{background:#245fc2!important;color:white!important}.status{position:sticky;top:0;z-index:2;background:#edf4ff;padding:12px;border-radius:12px;margin:12px 0;white-space:pre-wrap}.daily-form{padding:12px;border:1px solid #dfe8f6;border-radius:16px;margin-bottom:14px}
 
@@ -67,7 +67,7 @@ input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfe
 <main class="app">
   <header class="header">
     <button class="campus-return" type="button" onclick="location.href='admin.html'" aria-label="返回主管首頁" title="返回主管首頁">← 返回</button>
-    <div><h1>🏖️ 請假管理</h1><small>主管專用｜今天、明天與每月請假總覽</small><span class="header-version">v1.9.1｜2026-12-30</span></div>
+    <div><h1>🏖️ 請假管理</h1><small>主管專用｜今天、明天與每月請假總覽</small><span class="header-version">v1.9.2｜2026-12-30</span></div>
     <div class="headerActions"><button class="back" type="button" onclick="location.href='leave_settings.html'">⚙️ 請假設定</button>
       
       <button class="back" id="add19" disabled onclick="edit19(false)">主管代登</button>
@@ -108,7 +108,7 @@ input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfe
     <div class="calendar" id="calendar"></div>
   </section>
 
-  <div class="version">請假管理 v1.9.1｜2026-12-30｜主管代登與變更假別</div>
+  <div class="version">請假管理 v1.9.2｜2026-12-30｜主管代登與變更假別</div>
 </main>
 
 <div class="mask" id="mask" onclick="if(event.target.id==='mask')closeModal()"><section class="modal" id="modal"></section></div>
@@ -257,8 +257,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&
 function dateKey(offset=0){const d=new Date();d.setDate(d.getDate()+offset);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
 function jsonp(action,params={}){return new Promise((resolve,reject)=>{const cb='leaveCb_'+Date.now()+'_'+Math.random().toString(36).slice(2),s=document.createElement('script'),t=setTimeout(()=>{cleanup();reject(new Error('讀取逾時'))},45000);function cleanup(){clearTimeout(t);delete window[cb];s.remove()}window[cb]=d=>{cleanup();resolve(d)};s.onerror=()=>{cleanup();reject(new Error('雲端連線失敗'))};s.src=SERVICE_URL+'?'+new URLSearchParams({action,callback:cb,...params,_:Date.now()});document.head.appendChild(s)})}
 function active(x){return !['已取消','駁回','已駁回'].includes(String(x.status||''))}
+let current22=false,reviewing22=false;
 async function loadData(){
-  if(loading||mutationBusy)return;loading=true;
+  if(loading||mutationBusy||reviewing22)return false;loading=true;current22=false;
   const btn=document.getElementById('refreshBtn');
   const status=document.getElementById('loadStatus');
   if(btn){btn.disabled=true;btn.textContent='⏳ 讀取中…'}
@@ -267,14 +268,15 @@ async function loadData(){
     if(!adminGrant)throw new Error('請先驗證主管身分');
     const r=await jsonp('getLeaveManagementBundle',{payload:JSON.stringify({...adminAuth(),view:PAGE_VIEW,deskVersion:'1.9',year:document.getElementById('balanceYear').value+'學年度'})});
     if(!r||!r.ok)throw new Error((r&&r.message)||'讀取失敗');
-    leaves=Array.isArray(r.leaves)?r.leaves:[];
+    if(!Array.isArray(r.leaves))throw Error('未取得請假清單');
+    leaves=r.leaves;current22=true;
     ui19('add19').disabled=ui19('swap19').disabled=!(r.people?.length&&Array.isArray(r.paid));
     management=r;managementVerified=true;lockManagement(false);document.getElementById('authCard').hidden=true;if(PAGE_VIEW==='settings'){renderSettings();renderPersonalSettings();}
 
     if(ui19('add19').disabled&&PAGE_VIEW==='management')status.textContent='請確認差勤後端已更新及主管名冊已載入';else if(status)status.textContent=PAGE_VIEW==='settings'?`✅ 設定讀取成功，共 ${management.rules.length} 筆名額規定`:`✅ 雲端讀取成功，共 ${leaves.length} 筆請假紀錄`;
   }catch(e){
     ui19('add19').disabled=ui19('swap19').disabled=true;
-    lockManagement(!managementVerified);
+    current22=false;lockManagement(!managementVerified);
     if(!adminGrant||Number(adminGrant.expiresAt)<=Date.now())authFailed('登入已失效，請返回登入頁重新登入。');
     else document.getElementById('authCard').hidden=true;
     let cached=[];
@@ -283,11 +285,12 @@ async function loadData(){
     console.error('請假資料讀取失敗',e);
   }finally{
     loading=false;if(managementVerified&&PAGE_VIEW==='management')renderAll();
+    if(!current22)document.querySelectorAll('.reviewBtn').forEach(b=>b.disabled=true);
     if(btn){btn.disabled=false;btn.textContent='🔄 重新整理'}
   }
 }
 
-function isStaffingReviewPending(x){return active(x)&&(x.status==='待審核'||x.staffingReviewResult==='待覆核')}
+function isStaffingReviewPending(x){return active(x)&&!approved19(x)&&(x.status==='待審核'||x.staffingReviewResult==='待覆核')}
 function renderReviewQueue(){
   const rows=leaves.filter(isStaffingReviewPending)
     .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.created||'').localeCompare(String(b.created||'')));
@@ -307,7 +310,7 @@ function renderReviewQueue(){
         <div><strong>${esc(x.date||'')}｜${esc(x.employeeName||'未具名')}｜${esc(x.family?'家庭照顧假':x.type||'請假')}・${esc(x.period||'全天')}</strong></div>
         <span class="reviewBadge">${esc(alertText)}</span>
       </div>
-      <div class="reviewMeta critical">部門：${esc(x.pool||'')}｜上午缺勤 ${am} 人｜下午缺勤 ${pm} 人｜狀態：${esc(x.status||'待審核')}</div>
+      <div class="reviewMeta critical">部門：${esc(x.pool||'')}｜含本單上午 ${am} 人｜下午 ${pm} 人｜狀態：${esc(x.status||'待審核')}</div>
       ${x.reason?`<div class="reviewMeta">原因：${esc(x.reason)}</div>`:''}
       ${note?`<div class="reviewMeta critical">人力備註：${esc(note)}</div>`:''}
       <div class="reviewActions">
@@ -327,6 +330,7 @@ function reviewerName(){
   }
 }
 async function chooseReview(leaveId,result){
+  if(reviewing22||loading||!current22)return;
   const row=leaves.find(x=>String(x.leaveId||'')===String(leaveId||''));
   if(!row)return;
 
@@ -346,10 +350,12 @@ async function chooseReview(leaveId,result){
   );
   if(!ok)return;
 
+  reviewing22=true;
   document.querySelectorAll('.reviewBtn').forEach(b=>b.disabled=true);
   const status=document.getElementById('loadStatus');
   if(status)status.textContent='正在寫入主管覆核結果…';
 
+  let error22='',reply22='';
   try{
     const payload={
       leaveId:String(leaveId||''),
@@ -361,14 +367,28 @@ async function chooseReview(leaveId,result){
     const r=await jsonp('reviewLeaveStaffing',{payload:JSON.stringify(payload)});
     if(!r||!r.ok)throw new Error((r&&r.message)||'覆核寫入失敗');
 
-    if(status)status.textContent=`✅ ${r.message||'人力覆核已完成'}`;
-    await loadData();
-  }catch(e){
-    if(status)status.textContent=`⚠️ 覆核失敗：${e.message}`;
-    alert('覆核失敗：'+e.message);
-    document.querySelectorAll('.reviewBtn').forEach(b=>b.disabled=false);
+    reply22=r.message||'已送出';
+  }catch(e){error22=e.message||'連線中斷'}
+  finally{reviewing22=false}
+  await loadData();
+  const matches=leaves.filter(x=>String(x.leaveId)===String(leaveId));
+  const latest=matches[0];
+  let msg;
+  if(!current22||matches.length!==1||latest.date!==row.date||String(latest.employeeId)!==String(row.employeeId)){
+    msg='尚未確認最新結果，請重新整理核對，先勿重送。';
+    document.querySelectorAll('.reviewBtn').forEach(b=>b.disabled=true);
+  }else if(approved19(latest)){
+    msg=latest.status+'，無須再次送出。';
+  }else if(!active(latest)){
+    msg='目前狀態為「'+latest.status+'」，請核對。';
+  }else{
+    msg='仍待審核。'+(error22||reply22);
   }
+  msg=row.employeeName+' '+row.date+' ｜ '+msg;
+  if(status)status.textContent=msg;
+  alert(msg);
 }
+window.addEventListener('pageshow',event=>{if(event.persisted&&adminGrant&&!saving19&&!ui19('editor19').open&&!ui19('dialog20').open)loadData()});
 function renderList(day,id){const rows=leaves.filter(x=>x.date===day&&active(x)),box=document.getElementById(id);box.innerHTML=rows.length?rows.map(x=>`<div class="item">${esc(x.employeeName||'未具名')}｜${esc(x.period||'全天')}｜${esc(x.family?'家庭照顧假':x.type||'請假')}｜${esc(x.status||'')}</div>`).join(''):'<div class="hint">無人請假。</div>'}
 function changeMonth(n){view.setDate(1);view.setMonth(view.getMonth()+n);renderCalendar()}
 function leaveCountClass(count){
@@ -378,8 +398,8 @@ function leaveCountClass(count){
   if(n===2)return 'yellow';
   return 'blue';
 }
-function renderCalendar(){const y=view.getFullYear(),m=view.getMonth(),key=`${y}-${pad(m+1)}`,rows=leaves.filter(x=>String(x.date||'').startsWith(key));document.getElementById('count').textContent=`${rows.length} 筆`;document.getElementById('monthTitle').textContent=`${y} 年 ${m+1} 月`;const box=document.getElementById('calendar');box.innerHTML='';const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();for(let i=0;i<first;i++){const e=document.createElement('div');e.className='day empty';box.appendChild(e)}for(let d=1;d<=days;d++){const dk=`${y}-${pad(m+1)}-${pad(d)}`,dr=rows.filter(x=>x.date===dk&&active(x));let am=0,pm=0;dr.forEach(x=>{const p=String(x.period||'');if(p==='全天'){am++;pm++}else if(p==='上午')am++;else if(p==='下午')pm++;else if(p.includes('–')){const [a,b]=p.split('–');if(a<'12:00')am++;if(b>'12:00')pm++}});const risk=Math.max(am,pm),level=leaveCountClass(risk);const b=document.createElement('button');b.className='day'+(dr.length?' has':'');b.innerHTML=`<span class="num">${d}</span>${dr.length?`<span class="people ${level}">${dr.length} 人</span><span class="split">上午 ${am}｜下午 ${pm}</span>`:''}`;b.onclick=()=>showDay(dk,dr);box.appendChild(b)}}
-function showDay(date,rows){document.getElementById('modal').innerHTML=`<div class="modalHead"><h3>${esc(date)} 請假名單</h3><button class="close" onclick="closeModal()">關閉</button></div>${rows.length?rows.map(x=>`<div class="item"><strong>${esc(x.employeeName||'未具名')}</strong>｜${esc(x.family?'家庭照顧假':x.type||'請假')}｜${esc(x.period||'全天')}<br><small>部門：${esc(x.pool||'')}｜狀態：${esc(x.status||'')}｜申請：${esc(x.created||'')}</small>${approved19(x)?`<button class="back" onclick="edit19(true,'${date}',${leaves.indexOf(x)})">變更假別</button> <button class="back" onclick="open20(${leaves.indexOf(x)},false)">更正日期</button> <button class="back" style="color:#ae2937" onclick="open20(${leaves.indexOf(x)},true)">作廢假單</button>`:''}</div>`).join(''):'<div class="hint">當天沒有人請假。</div>'}`;document.getElementById('mask').classList.add('show')}
+function renderCalendar(){const y=view.getFullYear(),m=view.getMonth(),key=`${y}-${pad(m+1)}`,rows=leaves.filter(x=>String(x.date||'').startsWith(key));document.getElementById('count').textContent=`${rows.length} 筆`;document.getElementById('monthTitle').textContent=`${y} 年 ${m+1} 月`;const box=document.getElementById('calendar');box.innerHTML='';const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();for(let i=0;i<first;i++){const e=document.createElement('div');e.className='day empty';box.appendChild(e)}for(let d=1;d<=days;d++){const dk=`${y}-${pad(m+1)}-${pad(d)}`,dr=rows.filter(x=>x.date===dk&&active(x));let am=0,pm=0;const pending=dr.filter(isStaffingReviewPending).length;dr.forEach(x=>{const p=String(x.period||'');if(p==='全天'){am++;pm++}else if(p==='上午')am++;else if(p==='下午')pm++;else if(p.includes('–')){const [a,b]=p.split('–');if(a<'12:00')am++;if(b>'12:00')pm++}});const risk=Math.max(am,pm),level=leaveCountClass(risk);const b=document.createElement('button');b.className='day'+(dr.length?' has':'');b.innerHTML=`<span class="num">${d}</span>${dr.length?`<span class="people ${level}">${dr.length} 人</span>${pending?`<span class="split" style="color:#a34910">待審 ${pending}</span>`:''}<span class="split">上午 ${am}｜下午 ${pm}</span>`:''}`;b.onclick=()=>showDay(dk,dr);box.appendChild(b)}}
+function showDay(date,rows){document.getElementById('modal').innerHTML=`<div class="modalHead"><h3>${esc(date)} 請假名單<br><small>已成立 ${rows.filter(approved19).length} 人・待審 ${rows.filter(isStaffingReviewPending).length} 人</small></h3><button class="close" onclick="closeModal()">關閉</button></div>${rows.length?rows.map(x=>`<div class="item"><strong>${esc(x.employeeName||'未具名')}</strong>｜${esc(x.family?'家庭照顧假':x.type||'請假')}｜${esc(x.period||'全天')}<br><small>部門：${esc(x.pool||'')}｜狀態：${esc(x.status||'')}｜申請：${esc(x.created||'')}</small>${approved19(x)?`<button class="back" onclick="edit19(true,'${date}',${leaves.indexOf(x)})">變更假別</button> <button class="back" onclick="open20(${leaves.indexOf(x)},false)">更正日期</button> <button class="back" style="color:#ae2937" onclick="open20(${leaves.indexOf(x)},true)">作廢假單</button>`:''}</div>`).join(''):'<div class="hint">當天沒有人請假。</div>'}`;document.getElementById('mask').classList.add('show')}
 function closeModal(){document.getElementById('mask').classList.remove('show')}
 function renderAll(){renderReviewQueue();renderList(dateKey(0),'today');renderList(dateKey(1),'tomorrow');renderCalendar()}
 document.getElementById('refreshBtn').addEventListener('click',loadData);
