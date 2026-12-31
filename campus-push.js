@@ -59,7 +59,7 @@
       const box=document.createElement('dialog');
       box.style.cssText='width:min(340px,85vw);box-sizing:border-box;padding:20px;color:#173d60;background:white;border:0;border-radius:20px;max-height:85dvh;overflow:auto;text-align:left;font:16px/1.6 sans-serif';
       box.innerHTML=`<style>#alarm34 label{display:block;margin:12px 0;font-weight:bold}#alarm34 select,#alarm34 input,#alarm34 button{display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #bed1e4;border-radius:10px;background:white;color:#173d60;font:16px sans-serif;margin-top:4px}#alarm34 [hidden]{display:none!important}</style>
-      <div id="alarm34"><button type="button" style="float:right;width:auto;margin:0">返回</button><strong style="font-size:20px">打卡鬧鈴設定</strong><div id="alarmBuild" style="font-size:14px;color:#486480">v1.1.6</div>
+      <div id="alarm34"><button type="button" style="float:right;width:auto;margin:0">返回</button><strong style="font-size:20px">打卡鬧鈴設定</strong><div id="alarmBuild" style="font-size:14px;color:#486480">v1.1.7</div>
       <p role="status" style="clear:both">正在讀取…</p>
       <form hidden><label>班別<select name="mode"></select></label>
       <label>開始日期<input type="date" name="start"></label><small></small>
@@ -69,6 +69,12 @@
       <button style="background:#175da5;color:white;margin-top:16px">儲存設定</button></form></div>`;
       document.body.append(box);box.onclose=()=>box.remove();box.querySelector('button').onclick=()=>box.close();box.showModal();
       const msg=box.querySelector('p'),f=box.querySelector('form'),{mode,start,am,pm}=f.elements,desc=f.querySelector('small'),save=f.querySelector('button');
+      function problem(err,saving){
+        if(['AbortError','TimeoutError','TypeError'].includes(err.name)||/aborted/i.test(err.message)){
+          return saving?'尚未確認是否儲存，請返回再開啟核對。':'讀取中斷或逾時，請確認網路後返回再開啟。';
+        }
+        return err.message;
+      }
       async function call(value){
         const g=JSON.parse(sessionStorage.getItem('heremay.attendanceLoginGrant')||'null');
         if(!g?.token||g.expiresAt<=Date.now()||String(g.employeeNo)!==employeeId(employee()))throw Error('請回首頁重新登入智慧校園。');
@@ -76,12 +82,14 @@
         const j=await r.json();if(!j.ok||!j.a)throw Error(j.error||'無法讀取設定');return j
       }
       try{
-        const {a,current,tomorrow,today,vacation,afterSchool}=await call(),w=a.weeks[0];
+        const {a,current,tomorrow,today,vacation,afterSchool,support}=await call(),w=a.weeks[0];
         if(typeof vacation!=='boolean')throw Error('請先更新訊息中心後端至 v1.1.2');
         if(typeof afterSchool!=='boolean')throw Error('未取得班別資料，請重新登入');
-        const choices=alarmChoices116(afterSchool,vacation);
+        if(typeof support!=='boolean')throw Error('請先部署訊息中心 v1.1.7');
+        const choices=support?[['normal','正常班 08:00–17:00']]:alarmChoices116(afterSchool,vacation);
+        if(support){mode.parentElement.hidden=true;desc.hidden=true}
         mode.replaceChildren(...choices.map(([key,label])=>new Option(label,key)));
-        box.querySelector('#alarmBuild').textContent='v1.1.6 ｜ '+(afterSchool?'安親部':'一般班別');
+        box.querySelector('#alarmBuild').textContent='v1.1.7 ｜ '+(support?'庶務組':afterSchool?'安親部':'一般班別');
         if(afterSchool){
           const tip=document.createElement('p');
           tip.style.cssText='font-size:14px;color:#365671';
@@ -89,7 +97,7 @@
           mode.parentElement.after(tip);
         }
         mode.value=afterSchool&&w?.mode!=='late'?'normal':(w?.mode||'normal');start.value=w?.start||tomorrow;am.value=a.am;pm.value=a.pm;
-        msg.textContent='今天為'+(Array.from(mode.options).find(o=>o.value===current)?.text || mode.options[0].text);
+        msg.textContent=(support?'固定':'今天為')+(Array.from(mode.options).find(o=>o.value===current)?.text || mode.options[0].text);
         function update(){
           const normal=mode.value==='normal';
           start.parentElement.hidden=normal;start.disabled=normal;start.required=!normal;
@@ -100,9 +108,9 @@
         f.onsubmit=async e=>{
           e.preventDefault();save.disabled=true;save.textContent='儲存中…';
           try{await call({mode:mode.value,start:start.value,am:+am.value,pm:+pm.value,rev:a.rev});f.hidden=true;msg.textContent='已儲存。'+desc.textContent;box.scrollTop=0}
-          catch(err){save.disabled=false;save.textContent='儲存設定';msg.textContent=err.message;box.scrollTop=0}
+          catch(err){save.disabled=false;save.textContent='儲存設定';msg.textContent=problem(err,true);box.scrollTop=0}
         }
-      }catch(err){msg.textContent=err.message}
+      }catch(err){msg.textContent=problem(err,false)}
     }
   }
   function setup(){
@@ -138,6 +146,7 @@
   window.addEventListener('storage',()=>checkBinding().catch(()=>{}));
   window.addEventListener('pagehide',()=>checkBinding().catch(()=>{}));
 })();
+
 
 
 
