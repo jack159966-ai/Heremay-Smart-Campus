@@ -50,6 +50,20 @@ export function installPushRelay(app, { db, lookupEmployee, listEmployees }) {
     if(!account||![e.employeeNo,e.account].map(v=>String(v).trim().toLowerCase()).includes(account))return null;
     return e;
   }
+  app.post('/api/push/admin-summary',async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    try{
+      const user=await pushUser33(req.body);
+      if(!user||user.role!=='admin')return res.status(403).json({ok:false});
+      const snap=await subscriptions.get();
+      const ids=new Set();
+      for(const doc of snap.docs){
+        const x=doc.data();
+        if(x.employeeId&&validSubscription(x.subscription))ids.add(String(x.employeeId));
+      }
+      return res.json({ok:true,employeeNo:user.employeeNo,registered:[...ids]});
+    }catch{return res.status(503).json({ok:false});}
+  });
   app.post('/api/push/receipt/validate',async(req,res)=>{
     try{
       const e=await pushUser33(req.body);
