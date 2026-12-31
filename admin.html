@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Heremay 和美智慧校園｜主管工作台 v24.77</title>
+  <title>Heremay 和美智慧校園｜主管工作台 v24.78</title>
   <style>
     :root{
       --bg1:#eaf7ff;
@@ -625,7 +625,7 @@
     </header>
 
     <div class="refreshVersionRow">
-      <div class="versionStamp">主管工作台 v24.77｜2026-12-31</div>
+      <div class="versionStamp">主管工作台 v24.78｜2026-12-31</div>
       <button class="refreshVersionBtn refreshVersionWide" type="button" onclick="refreshLatestVersion()">
         🔄 檢查並重新整理最新版
       </button>
@@ -1960,6 +1960,22 @@ setInterval(refreshAdminPrivateUnread,60000);
   const grid=node(body,'section');
   const sets=[['已登記推播',reg],['未登記推播',all.filter(x=>!x.push)],['鬧鈴已開',on],['鬧鈴未開',all.filter(x=>!x.alarm)]];
   node(body,'small','鬧鈴依個人設定統計，未開含不適用人員。'+(d.live?'目前為正式模式。':'目前未啟用正式排程。'));
+  const week=node(body,'details');week.open=true;
+  week.style.cssText='background:white;border-radius:14px;padding:12px;margin:14px 0;border:1px solid #c7dfec';
+  const summary=node(week,'summary','未來七天鬧鈴排程');
+  summary.style.cssText='cursor:pointer;font-weight:bold;font-size:19px';
+  node(week,'small','從明天起，依台灣時間。正常檢查時，僅提醒已開鬧鈴且符合出勤條件的人員。');
+  if(!d.live)node(week,'strong','正式排程未啟用，以下僅列日曆規則。');
+  if(!Array.isArray(d.week))node(week,'strong','請更新訊息中心的 PushManager 並重新部署。');
+  else for(const day of d.week){
+   const row=node(week,'div');row.style.cssText='padding:10px 0;border-top:1px solid #dfebf2';
+   const line=node(row,'div');line.style.cssText='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;font-size:16px';
+   node(line,'strong',day.label);
+   const badge=node(line,'strong',day.state);
+   const colors=day.state==='放假停發'?['#fff0e0','#914309']:day.state==='正常檢查'?['#def6ec','#125c45']:['#ffe7ed','#902040'];
+   badge.style.cssText='padding:3px 7px;border-radius:8px;background:'+colors[0]+';color:'+colors[1];
+   if(day.reason!=='平日')node(row,'small',day.reason).style.margin='4px 0 0';
+  }
   node(body,'strong','通知已讀查詢');
   node(body,'small','最近 30 則有共同事件編號的多人通知，限在職收件人。已讀不代表已確認。');
   const sel=node(body,'select');sel.setAttribute('aria-label','選擇通知');
