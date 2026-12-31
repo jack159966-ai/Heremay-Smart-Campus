@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Heremay 和美智慧校園｜主管工作台 v24.76</title>
+  <title>Heremay 和美智慧校園｜主管工作台 v24.77</title>
   <style>
     :root{
       --bg1:#eaf7ff;
@@ -625,7 +625,7 @@
     </header>
 
     <div class="refreshVersionRow">
-      <div class="versionStamp">主管工作台 v24.76｜2026-12-09</div>
+      <div class="versionStamp">主管工作台 v24.77｜2026-12-31</div>
       <button class="refreshVersionBtn refreshVersionWide" type="button" onclick="refreshLatestVersion()">
         🔄 檢查並重新整理最新版
       </button>
@@ -636,6 +636,8 @@
         <span class="messageUnreadBadge" id="messageUnreadBadge" aria-label="未讀訊息"></span>
         <span class="homeMessageCenterIcon">🔔</span><span><strong>訊息中心</strong><small>公告、投稿、討論、登記與私訊通知</small></span><span class="homeMessageCenterArrow">›</span>
       </button>
+      <button type="button" id="pmOpen">推播管理　›</button>
+      <button type="button" id="pmMine" style="width:100%;padding:12px;background:#eaf8ef;color:#165738;border:1px solid #87bea5;border-radius:12px;font-size:18px;font-weight:bold;margin-top:8px">查看本機推播設定</button>
     </section>
 
     <section class="dashCard">
@@ -1921,9 +1923,94 @@ setTimeout(refreshAdminPrivateUnread,1100);
 setInterval(refreshAdminPrivateUnread,60000);
 
 </script>
-<script src="./campus-push.js?v=1.0.0"></script>
+<script src="./campus-push.js?v=1.1.9"></script>
 
 <script>(()=>{let e={};try{e=JSON.parse(localStorage.getItem('heremay.currentEmployee')||'{}')||{}}catch(_){}const kind=[e.category,e.identity,e.identityType,e.jobTitle,e.title,e.group,e.department,e.homeType,e['身分類別'],e['職稱']].filter(Boolean).join(' ');if(/鐘點|庶務/.test(kind))document.getElementById('leaveRosterEntry').hidden=true})();</script>
+<style>
+#pm42{width:min(94vw,640px);max-height:89dvh;box-sizing:border-box;border:none;border-radius:22px;background:#f3f8fc;color:#193d55;padding:0;font:17px/1.55 system-ui;text-align:left}
+#pm42::backdrop{background:#092c48ab}
+#pm42 header{display:flex;align-items:center;gap:6px;background:white;padding:14px;position:sticky;top:0;z-index:1}
+#pm42 button,#pm42 select,#pm42 input,#pmOpen{font:inherit;color:#14547e;border:1px solid #b4d0e2;border-radius:12px;padding:10px;background:white;box-sizing:border-box}
+#pm42 button,#pmOpen{font-weight:700;cursor:pointer}
+#pmOpen{width:100%;margin-top:12px;font-size:19px;padding:14px;background:#edf7ff}
+#pmBody{padding:14px}
+#pmBody :is(select,input){width:100%;margin:6px 0}
+#pmBody small{display:block;font-size:15px;color:#476376;margin:8px 0}
+#pmBody section{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#pmBody button[aria-pressed=true]{background:#155984;color:white}
+#pmBody b{display:block;font-size:25px}
+#pmBody article{background:white;border-radius:12px;margin:6px 0;padding:11px 14px;overflow-wrap:anywhere}
+#pmBody article small{margin:2px 0}
+</style>
+<dialog id="pm42" aria-label="推播管理"><header><strong style="flex:1;font-size:20px">推播管理</strong><button id="pmSync">更新</button><button id="pmBack">返回</button></header><div id="pmBody" aria-live="polite"></div></dialog>
+<script>
+(()=>{
+ const el=id=>document.getElementById(id),dlg=el('pm42'),body=el('pmBody');
+ const mine=el('pmMine'),orig=el('pushEnableButton');
+ function mirror(){mine.textContent=orig.textContent.includes('已開啟')?'✅ 本機訊息推播已開啟':'🔔 開啟本機訊息推播';mine.disabled=orig.disabled}
+ new MutationObserver(mirror).observe(orig,{subtree:true,childList:true,attributes:true});mirror();
+ mine.onclick=()=>{if(orig.textContent.includes('已開啟')){orig.closest('details').open=true;orig.scrollIntoView({block:'center'})}else orig.click()};
+ let seq=0;
+ function node(p,t,s){const x=document.createElement(t);x.textContent=s||'';p.append(x);return x}
+ function render(d){
+  body.replaceChildren();
+  const all=d.staff,reg=all.filter(x=>x.push),on=all.filter(x=>x.alarm);
+  node(body,'strong','全園在職 '+all.length+' 人 · '+new Date().toLocaleTimeString('zh-TW')+' 更新');
+  node(body,'small','每人只計一次。已登記代表有裝置訂閱紀錄，實際收件仍受手機設定影響。');
+  const grid=node(body,'section');
+  const sets=[['已登記推播',reg],['未登記推播',all.filter(x=>!x.push)],['鬧鈴已開',on],['鬧鈴未開',all.filter(x=>!x.alarm)]];
+  node(body,'small','鬧鈴依個人設定統計，未開含不適用人員。'+(d.live?'目前為正式模式。':'目前未啟用正式排程。'));
+  node(body,'strong','通知已讀查詢');
+  node(body,'small','最近 30 則有共同事件編號的多人通知，限在職收件人。已讀不代表已確認。');
+  const sel=node(body,'select');sel.setAttribute('aria-label','選擇通知');
+  node(sel,'option',d.events.length?'選擇通知查看名單':'目前沒有可查詢的多人通知');
+  d.events.forEach(e=>node(sel,'option',e.date+' '+e.title));
+  const tabs=node(body,'section'),title=node(body,'strong'),q=node(body,'input'),list=node(body,'div');
+  q.placeholder='搜尋姓名、編組或員工編號';q.type='search';q.setAttribute('aria-label',q.placeholder);
+  function show(label,rows,btn){
+   body.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+   q.value='';title.textContent=label+' · '+rows.length+' 人';
+   q.oninput=()=>{
+    list.replaceChildren();
+    for(const x of rows){
+     const s=[x.name,x.team,x.id].join('  ');
+     if(!s.toLowerCase().includes(q.value.trim().toLowerCase()))continue;
+     const item=node(list,'article',s);
+     node(item,'small',(x.push?'已登記推播':'未登記推播')+' ｜ '+(x.alarm?'鬧鈴已開':'鬧鈴未開'));
+    }
+    if(!list.childElementCount)node(list,'small','沒有符合的人員');
+   };q.oninput();
+  }
+  function card(p,label,rows){
+   const b=node(p,'button',label);node(b,'b',rows.length+' 人');
+   b.onclick=()=>{if(p===grid){sel.selectedIndex=0;tabs.replaceChildren()}show(label,rows,b)};
+  }
+  sets.forEach(s=>card(grid,...s));
+  sel.onchange=()=>{
+   tabs.replaceChildren();const e=d.events[sel.selectedIndex-1];if(!e)return grid.children[1].click();
+   card(tabs,'已讀',all.filter(x=>e.read.includes(x.id)));card(tabs,'未讀',all.filter(x=>e.unread.includes(x.id)));tabs.lastChild.click();
+  };
+  grid.children[1].click();
+ }
+ async function load(){
+  const n=++seq;body.textContent='正在核對在職名單和推播紀錄…';
+  try{
+   const grant=()=>sessionStorage.getItem('heremay.attendanceLoginGrant'),raw=grant(),g=JSON.parse(raw||'null');
+   const emp=JSON.parse(localStorage.getItem('heremay.currentEmployee')||'{}');
+   if(!g?.token||!(g.expiresAt>Date.now())||g.employeeNo!==(emp.employeeNo||emp.employeeId||emp.id||emp['員工編號'])){body.textContent='請重新登入主管帳號。';return}
+   const r=await fetch('https://script.google.com/macros/s/AKfycbwhJsU-5QiZ3uDd9UCnECd16jpHG_LoweHRIC7TrSf_AH-bDLPUFVeAGB2urQo25zzoVg/exec',{method:'POST',cache:'no-store',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'pushManager42',account:g.account||g.employeeNo,token:g.token}),signal:AbortSignal.timeout(45000)});
+   const d=await r.json();if(n!==seq||!dlg.open)return;
+   if(grant()!==raw){dlg.close();return}
+   if(!d.ok||!Array.isArray(d.staff)){body.textContent=d.error||'請確認訊息中心已更新部署。';return}
+   render(d);
+  }catch{if(n===seq)body.textContent='載入失敗，請檢查網路及部署，再按「更新」。'}
+ }
+ el('pmOpen').onclick=()=>{dlg.showModal();load()};el('pmSync').onclick=load;el('pmBack').onclick=()=>dlg.close();
+ dlg.onclose=()=>{seq++;body.replaceChildren()};
+ for(const evt of ['pagehide','storage'])window.addEventListener(evt,e=>{if(dlg.open&&(!e.key||e.key==='heremay.currentEmployee'))dlg.close()});
+})();
+</script>
+
 </body>
 </html>
 
