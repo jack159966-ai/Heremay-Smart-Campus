@@ -149,19 +149,26 @@
     const teachers=/[\/](teacher|support)\.html$/i.test(location.pathname);
     const notice=document.createElement('div');
     if(teachers){
-      notice.style.cssText='margin:12px 0;padding:14px;border-radius:14px;background:#fff3d6;color:#744100;font-size:16px;line-height:1.6;text-align:left';
-      notice.innerHTML='<strong>園方訊息推播（必開）</strong><div>請在本人手機開啟通知。打卡鬧鈴可另外選擇。</div>';
+      button.style.cssText+=';display:block;width:100%;box-sizing:border-box;padding:14px 6px;font-size:20px;line-height:1.45;white-space:normal;border:2px solid #287951;color:#145437;background:#def6e8';
+      tip.style.fontSize='16px';
+      notice.style.cssText='margin:12px 0;padding:14px;border-radius:14px;background:#fff3d6;color:#744100;font-size:17px;line-height:1.6;text-align:left;border:2px solid #cb810e';
+      notice.innerHTML='<strong style="font-size:21px;font-weight:900">園方訊息推播（必開）</strong><div>請在本人手機開啟通知。打卡鬧鈴可另外選擇。</div>';
       button.before(notice);
       notice.hidden=true;
     }
     async function refresh118(){
-      if(teachers)notice.hidden=false;
+      if(teachers){
+        notice.hidden=false;
+        tip.textContent='請使用智慧校園帳號登入，無須輸入手機解鎖密碼。';
+        notice.querySelector('div').textContent='請在本人手機開啟通知。打卡鬧鈴可自行開關。';
+      }
       button.textContent='🔔 開啟訊息推播';
       await checkBinding();
       const old=JSON.parse(localStorage.getItem(BINDING)||'null');
       const r=await navigator.serviceWorker?.getRegistration('./');
       if(old && String(old.employeeId)===employeeId(employee()) && window.Notification?.permission==='granted' && await r?.pushManager.getSubscription()){
-        button.textContent='✅ 訊息推播已開啟';notice.hidden=true;
+        button.textContent=teachers?'✅ 園方訊息推播已開啟':'✅ 訊息推播已開啟';notice.hidden=true;
+        if(teachers)tip.textContent='全員必開園方訊息推播。打卡鬧鈴可自行開關。';
       }else if(teachers&&window.Notification?.permission==='denied'){
         notice.querySelector('div').textContent='請到手機設定允許智慧校園通知，再回來開啟訊息推播。';
       }
