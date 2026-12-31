@@ -33,7 +33,7 @@
       if(String(result.employeeId)!==employeeId(employee())){await s.unsubscribe();throw Error('帳號已切換，請重新登入後再開啟')}
       localStorage.setItem(BINDING,JSON.stringify({employeeId:result.employeeId,account:login}));
       if(button)button.textContent='✅ 訊息推播已開啟';
-      alert('已開啟訊息推播。通知聲音與震動依手機、手錶的設定。');
+      window.dispatchEvent(new Event('campusPushReady'));alert('已開啟訊息推播。通知聲音與震動依手機、手錶的設定。');
     }catch(error){alert(error.message||'無法啟用通知');}
     finally{enabling=false;if(button)button.disabled=false;}
   }
@@ -59,14 +59,16 @@
       const box=document.createElement('dialog');
       box.style.cssText='width:min(340px,85vw);box-sizing:border-box;padding:20px;color:#173d60;background:white;border:0;border-radius:20px;max-height:85dvh;overflow:auto;text-align:left;font:16px/1.6 sans-serif';
       box.innerHTML=`<style>#alarm34 label{display:block;margin:12px 0;font-weight:bold}#alarm34 select,#alarm34 input,#alarm34 button{display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #bed1e4;border-radius:10px;background:white;color:#173d60;font:16px sans-serif;margin-top:4px}#alarm34 [hidden]{display:none!important}</style>
-      <div id="alarm34"><button type="button" style="float:right;width:auto;margin:0">返回</button><strong style="font-size:20px">打卡鬧鈴設定</strong><div id="alarmBuild" style="font-size:14px;color:#486480">v1.1.7</div>
+      <div id="alarm34"><button type="button" style="float:right;width:auto;margin:0">返回</button><strong style="font-size:20px">打卡鬧鈴設定</strong><div id="alarmBuild" style="font-size:14px;color:#486480">v1.1.8</div>
       <p role="status" style="clear:both">正在讀取…</p>
-      <form hidden><label>班別<select name="mode"></select></label>
+      <form hidden><label style="display:flex;align-items:center;gap:10px;background:#edf6ff;padding:12px;border-radius:12px"><input name="opt" type="checkbox" style="width:24px;height:24px;margin:0;accent-color:#175da5">開啟打卡鬧鈴（選用）</label>
+      <p style="font-size:15px">關閉鬧鈴仍可接收園方訊息。請按下方按鈕儲存。</p>
+      <fieldset style="border:0;padding:0;margin:0;min-width:0"><label>班別<select name="mode"></select></label>
       <label>開始日期<input type="date" name="start"></label><small></small>
       <label>上班提前幾分鐘<input name="am" type="number" inputmode="numeric" min="0" max="30" required></label>
       <label>下班提前幾分鐘<input name="pm" type="number" inputmode="numeric" min="0" max="30" required></label>
       <small>可填 0～30，0 表示準時。請先開啟訊息推播。週末及休園日不提醒。</small>
-      <button style="background:#175da5;color:white;margin-top:16px">儲存設定</button></form></div>`;
+      </fieldset><button style="background:#175da5;color:white;margin-top:16px">儲存設定</button></form></div>`;
       document.body.append(box);box.onclose=()=>box.remove();box.querySelector('button').onclick=()=>box.close();box.showModal();
       const msg=box.querySelector('p'),f=box.querySelector('form'),{mode,start,am,pm}=f.elements,desc=f.querySelector('small'),save=f.querySelector('button');
       function problem(err,saving){
@@ -82,14 +84,14 @@
         const j=await r.json();if(!j.ok||!j.a)throw Error(j.error||'無法讀取設定');return j
       }
       try{
-        const {a,current,tomorrow,today,vacation,afterSchool,support}=await call(),w=a.weeks[0];
+        const {a,current,tomorrow,today,vacation,afterSchool,support,alarmVersion}=await call(),w=a.weeks[0];
         if(typeof vacation!=='boolean')throw Error('請先更新訊息中心後端至 v1.1.2');
         if(typeof afterSchool!=='boolean')throw Error('未取得班別資料，請重新登入');
-        if(typeof support!=='boolean')throw Error('請先部署訊息中心 v1.1.7');
+        if(alarmVersion!=='1.1.8'||typeof support!=='boolean')throw Error('請先部署訊息中心 v1.1.8');
         const choices=support?[['normal','正常班 08:00–17:00']]:alarmChoices116(afterSchool,vacation);
         if(support){mode.parentElement.hidden=true;desc.hidden=true}
         mode.replaceChildren(...choices.map(([key,label])=>new Option(label,key)));
-        box.querySelector('#alarmBuild').textContent='v1.1.7 ｜ '+(support?'庶務組':afterSchool?'安親部':'一般班別');
+        box.querySelector('#alarmBuild').textContent='v1.1.8 ｜ '+(support?'庶務組':afterSchool?'安親部':'一般班別');
         if(afterSchool){
           const tip=document.createElement('p');
           tip.style.cssText='font-size:14px;color:#365671';
@@ -104,11 +106,20 @@
           start.min=w?.mode===mode.value&&start.value===w.start?w.start:tomorrow;
           desc.textContent=normal?(w?'儲存後立即恢復正常班並取消已安排的值班。':'每天沿用正常班。'):start.value?'從開始日算 7 天，'+new Date(Date.parse(start.value)+604800000).toISOString().slice(0,10)+' 恢復正常班。':'請選擇明天起的日期。';
         }
+        const opt=f.elements.opt,fields=f.querySelector('fieldset');
+        opt.checked=a.enabled===true;
+        opt.onchange=()=>{fields.disabled=fields.hidden=!opt.checked;};
+        opt.onchange();
         mode.onchange=()=>{if(start.value<tomorrow)start.value=tomorrow;update()};start.oninput=update;update();f.hidden=false;
         f.onsubmit=async e=>{
           e.preventDefault();save.disabled=true;save.textContent='儲存中…';
-          try{await call({mode:mode.value,start:start.value,am:+am.value,pm:+pm.value,rev:a.rev});f.hidden=true;msg.textContent='已儲存。'+desc.textContent;box.scrollTop=0}
-          catch(err){save.disabled=false;save.textContent='儲存設定';msg.textContent=problem(err,true);box.scrollTop=0}
+          try{
+            const on=opt.checked;
+            opt.disabled=true;fields.disabled=true;
+            const data=await call(on?{enabled:true,mode:mode.value,start:start.value,am:+am.value,pm:+pm.value,rev:a.rev}:{enabled:false,mode:'normal',rev:a.rev});
+            if(data.a.enabled!==on)throw Error('未確認開關狀態，請重新開啟設定。');
+            f.hidden=true;msg.textContent=on?'已儲存，打卡鬧鈴已開啟。'+desc.textContent:'打卡鬧鈴已關閉，園方訊息推播維持原設定。';box.scrollTop=0}
+          catch(err){opt.disabled=false;opt.onchange();save.disabled=false;save.textContent='儲存設定';msg.textContent=problem(err,true);box.scrollTop=0}
         }
       }catch(err){msg.textContent=problem(err,false)}
     }
@@ -135,17 +146,36 @@
     tip.textContent='使用目前登入的智慧校園帳號。刷臉或帳密登入皆可，不用輸入手機解鎖密碼。';
     button.insertAdjacentElement('afterend',tip);addAlarm(tip);
     button.textContent='🔔 開啟訊息推播';button.onclick=()=>enable(button);
-    checkBinding().then(async()=>{
+    const teachers=/[\/](teacher|support)\.html$/i.test(location.pathname);
+    const notice=document.createElement('div');
+    if(teachers){
+      notice.style.cssText='margin:12px 0;padding:14px;border-radius:14px;background:#fff3d6;color:#744100;font-size:16px;line-height:1.6;text-align:left';
+      notice.innerHTML='<strong>園方訊息推播（必開）</strong><div>請在本人手機開啟通知。打卡鬧鈴可另外選擇。</div>';
+      button.before(notice);
+      notice.hidden=true;
+    }
+    async function refresh118(){
+      if(teachers)notice.hidden=false;
+      button.textContent='🔔 開啟訊息推播';
+      await checkBinding();
       const old=JSON.parse(localStorage.getItem(BINDING)||'null');
       const r=await navigator.serviceWorker?.getRegistration('./');
-      if(old && window.Notification?.permission==='granted' && await r?.pushManager.getSubscription())button.textContent='✅ 訊息推播已開啟';
-    }).catch(()=>{});
+      if(old && String(old.employeeId)===employeeId(employee()) && window.Notification?.permission==='granted' && await r?.pushManager.getSubscription()){
+        button.textContent='✅ 訊息推播已開啟';notice.hidden=true;
+      }else if(teachers&&window.Notification?.permission==='denied'){
+        notice.querySelector('div').textContent='請到手機設定允許智慧校園通知，再回來開啟訊息推播。';
+      }
+    }
+    const refresh=()=>refresh118().catch(()=>{if(teachers)notice.hidden=false});
+    refresh();window.addEventListener('campusPushReady',refresh);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!enabling)refresh()});
   }
   window.CampusPush={enable,checkBinding};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
   window.addEventListener('storage',()=>checkBinding().catch(()=>{}));
   window.addEventListener('pagehide',()=>checkBinding().catch(()=>{}));
 })();
+
 
 
 
